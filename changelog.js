@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"18.9.3", text:"Revision task: each card or quiz question has its own colour and pattern button, its picture sits on the right while it is written, and pictures fade and pulse while one is being found. Key words fold to two lines, the photo option is a small line under the choices, and the task sits beside the knowledge organiser on an iPad held upright too. Testing: swipe a card right or left, and the button now says I didn't know it." },
   { v:"18.9.2", text:"After a teacher presses Reset password, the student types their username, leaves the password box empty and presses Sign in, then chooses a new password. No starting password needed." },
   { v:"18.9.1", text:"Handing in a Photoshop or Blender file has two short steps now. The screenshot option only appears if a student opens the file box and closes it without choosing anything, or picks a file that cannot be read, so nobody skips straight to a screenshot." },
   { v:"18.9", text:"Reset password, the key beside each student in a class list and a button on their profile. It signs them out everywhere and they choose a new password next time they sign in, with their username and the class starting password. Nothing to approve, so it works for home learning. They have 7 days, and the class list shows who has not done it yet." },
