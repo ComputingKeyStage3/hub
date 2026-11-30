@@ -4329,10 +4329,16 @@ body.allmode .tracker,body.allmode .trackmeta,body.allmode .crumbbar{display:non
   scrollbar-width:none}
 .buildbar-scroll::-webkit-scrollbar{display:none}
 .buildbar-scroll > *{flex:0 0 auto}
-/* The preview switch never scrolls away with the rest, and stands clear of
-   whatever is sliding past behind it. */
-.prevtoggle{flex:0 0 auto; position:relative; z-index:2; background:var(--panel);
-  margin-left:4px; padding-left:12px; border-left:1px solid var(--line)}
+.prevfloat{display:none}
+/* Preview on a narrow screen: floating, bottom right to start with, and
+   draggable (author.html). Above the full-screen preview, which it closes.
+   touch-action:none so dragging it on an iPad moves it, not the page. */
+html[data-build=compact] .prevfloat{display:block; position:fixed; z-index:60;
+  right:16px; bottom:16px; bottom:calc(16px + env(safe-area-inset-bottom));
+  min-height:44px; padding:10px 18px; border-radius:var(--rad-pill);
+  box-shadow:0 6px 18px rgba(0,0,0,.22); touch-action:none; cursor:grab}
+html[data-build=compact] .prevfloat:active{cursor:grabbing}
+html[data-bank=yes] .prevfloat{display:none}
 /* Inside the scrolling row the tabs stay on one line. The mobile rules make
    every strip of controls wrap, which stacked them three deep here. */
 html[data-build=compact] .buildbar .subtabs{

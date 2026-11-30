@@ -103,14 +103,15 @@
   <button class="btn-ghost iconbtn" id="setBtn" title="Settings">&#9881;&#65038;</button>
 </div>
 
-<!-- On a narrow screen this is the only row of controls: the assessment tabs
-     where there are any, and the preview switch pinned to the right of it. It
-     scrolls sideways rather than wrapping. Pages are added from the strip
-     below, beside the pages themselves, rather than from here as well. -->
+<!-- On a narrow screen, the assessment or practical tabs where there are
+     any. It scrolls sideways rather than wrapping, and is not drawn at all
+     for an ordinary lesson, which has nothing to put in it. -->
 <div class="buildbar" id="buildBar" hidden>
   <div class="buildbar-scroll" id="buildBarScroll"></div>
-  <button class="btn-ghost bmini2 prevtoggle" id="prevToggle">Preview</button>
 </div>
+<!-- Preview on a narrow screen: a floating button that can be dragged out of
+     the way, so it needs no row of its own (dragPreviewButton below). -->
+<button class="btn-primary prevfloat" id="prevToggle" type="button">Preview</button>
 
 <div class="build-top">
   <div class="build-titles">
@@ -8538,8 +8539,7 @@ function applyBuildLayout(){
   homeSlot.insertBefore(actions, cog);
   topSlot.hidden = true;
   $("saveSite").textContent = "Save";
-  $("buildBar").hidden = !compact;
-  if (!compact) stopPreviewing();
+  if (!compact){ $("buildBar").hidden = true; stopPreviewing(); }
   paintBuildBar();
   fitPreview();
 }
@@ -8556,12 +8556,18 @@ function paintBuildBar(){
   /* The tab strip is moved in beside New page rather than copied, so the
      three buttons keep working exactly as they do on a desktop. */
   const tabs = $("assessTabs");
-  if ((assess || practical) && !bankOpen){
+  const withTabs = (assess || practical) && !bankOpen;
+  if (withTabs){
     tabs.hidden = false;
     if (tabs.parentNode !== scroll) scroll.appendChild(tabs);
   } else {
     tabs.hidden = true;
   }
+  /* The bar is only there for the tabs now Preview floats, so a lesson has
+     no bar, and what sticks under it (the page strip) moves up to the top. */
+  $("buildBar").hidden = !withTabs;
+  document.documentElement.style.setProperty("--buildbar-h",
+    withTabs ? Math.round($("buildBar").getBoundingClientRect().height || 54) + "px" : "0px");
 }
 /* The chip says what kind of work this is, in both layouts, and on the bank
    there is no kind: a bank task is not part of a lesson at all. */
@@ -8651,15 +8657,61 @@ function stopPreviewing(){
   const t = $("prevToggle");
   if (t) t.textContent = "Preview";
 }
+/* The floating Preview can be dragged anywhere and stays where it was put,
+   in this browser. A press that moves less than a few pixels is a click; one
+   that moves further is a drag and does not also open the preview. */
+let prevDragged = false;
+function placePreviewButton(x, y){
+  const b = $("prevToggle");
+  const w = b.offsetWidth || 110, h = b.offsetHeight || 44;
+  b.style.left = Math.min(Math.max(8, x), innerWidth - w - 8) + "px";
+  b.style.top = Math.min(Math.max(8, y), innerHeight - h - 8) + "px";
+  b.style.right = b.style.bottom = "auto";
+}
+(function dragPreviewButton(){
+  const b = $("prevToggle");
+  if (!b) return;
+  try{
+    const at = JSON.parse(localStorage.getItem("hub_prev_btn") || "null");
+    if (at) requestAnimationFrame(() => placePreviewButton(at.x * innerWidth, at.y * innerHeight));
+  }catch(e){}
+  let start = null;
+  b.addEventListener("pointerdown", (e) => {
+    const r = b.getBoundingClientRect();
+    start = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    prevDragged = false;
+    b.setPointerCapture(e.pointerId);
+  });
+  b.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    if (!prevDragged && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+    prevDragged = true;
+    placePreviewButton(e.clientX - start.dx, e.clientY - start.dy);
+  });
+  const end = () => {
+    if (start && prevDragged){
+      const r = b.getBoundingClientRect();
+      /* kept as a share of the screen, so turning a tablet round keeps it on screen */
+      try{ localStorage.setItem("hub_prev_btn", JSON.stringify({ x: r.left / innerWidth, y: r.top / innerHeight })); }catch(e){}
+    }
+    start = null;
+  };
+  b.addEventListener("pointerup", end);
+  b.addEventListener("pointercancel", end);
+  window.addEventListener("resize", () => {
+    if (b.style.left) placePreviewButton(parseFloat(b.style.left), parseFloat(b.style.top));
+  });
+})();
 on("prevToggle", "click", () => {
+  if (prevDragged){ prevDragged = false; return; }
   previewFull = !previewFull;
   document.documentElement.dataset.preview = previewFull ? "full" : "";
   $("prevToggle").textContent = previewFull ? "Back to editing" : "Preview";
-  /* The bar's real height, so the preview starts underneath it however many
-     buttons the bar happens to be carrying. */
+  /* The bar's real height, so the preview starts underneath it, or nothing
+     when there is no bar. */
   const bar = $("buildBar");
   if (bar) document.documentElement.style.setProperty("--buildbar-h",
-             Math.round(bar.getBoundingClientRect().height) + "px");
+             (bar.hidden ? 0 : Math.round(bar.getBoundingClientRect().height)) + "px");
   if (previewFull) refreshPreview();
   fitPreview();
 });
