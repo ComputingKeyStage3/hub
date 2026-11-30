@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"18.9.4", text:"Forgot password from a home learning link now sends the new password to the teacher, where it waits 7 days, and the student is signed in next time they open the link once it is approved. The console checks every minute and points at Passwords when one of your students is waiting, and Passwords lists My students (in a lesson first, then from home) above Other students." },
   { v:"18.9.3", text:"Revision task: each card or quiz question has its own colour and pattern button, its picture sits on the right while it is written, and pictures fade and pulse while one is being found. Key words fold to two lines, the photo option is a small line under the choices, and the task sits beside the knowledge organiser on an iPad held upright too. Testing: swipe a card right or left, and the button now says I didn't know it." },
   { v:"18.9.2", text:"After a teacher presses Reset password, the student types their username, leaves the password box empty and presses Sign in, then chooses a new password. No starting password needed." },
   { v:"18.9.1", text:"Handing in a Photoshop or Blender file has two short steps now. The screenshot option only appears if a student opens the file box and closes it without choosing anything, or picks a file that cannot be read, so nobody skips straight to a screenshot." },
