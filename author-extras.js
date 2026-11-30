@@ -43,8 +43,13 @@ let restoring = false;           // the lesson is being replaced by undo, not by
 function paintSaveState(){
   const s = document.getElementById("saveState");
   if (!s || typeof lesson === "undefined") return;
-  if (savedJson === null){ s.textContent = ""; s.className = "savestate"; return; }
+  if (savedJson === null){
+    /* another lesson opening: the last one's Saved is not this one's */
+    if (window.hubMotion && window.hubMotion.untick) window.hubMotion.untick(document.getElementById("saveSite"));
+    s.textContent = ""; s.className = "savestate"; return; }
   const changed = lessonJson() !== savedJson;
+  /* Save shows Saved after saving, until there is something new to save. */
+  if (changed && window.hubMotion && window.hubMotion.untick) window.hubMotion.untick(document.getElementById("saveSite"));
   if (changed){
     s.textContent = "Unsaved changes";
     s.className = "savestate unsaved";

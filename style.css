@@ -535,6 +535,15 @@ details.answers pre{white-space:pre-wrap; font-family:var(--mono); font-size:var
    rather than a comma beside the dots above, since a browser that does not
    know :-webkit-autofill throws away the whole selector it appears in. */
 @media (prefers-reduced-motion:reduce){ #keyIn:-webkit-autofill{animation:var(--fill-tick) !important} }
+/* Forgot username sits small under the box it is about */
+.signin-field .signin-small{display:block; margin-top:6px; font-size:var(--text-sm)}
+/* Forgot password after more than two wrong tries: a slow blue outline that
+   comes and goes. It carries meaning, so it is exempt from reduced motion,
+   which every school PC reports; it fades rather than moves. */
+@keyframes forgotNudge{ 0%,100%{ box-shadow:0 0 0 2px transparent } 50%{ box-shadow:0 0 0 2px var(--brand) } }
+#forgotBtn.nudge{--forgot-nudge:forgotNudge 1.6s ease-in-out infinite; animation:var(--forgot-nudge);
+  border-radius:6px; padding:2px 6px; color:var(--brand)}
+@media (prefers-reduced-motion:reduce){ #forgotBtn.nudge{animation:var(--forgot-nudge) !important} }
 
 @media print{
   body.lesson{height:auto; display:block; overflow:visible}
@@ -4422,6 +4431,15 @@ html[data-build=compact] .homebar{gap:8px; flex-wrap:wrap; row-gap:8px}
 
 html[data-build=compact] .homebar #consoleLink{order:5}
 html[data-build=compact] .build-actions{display:flex; align-items:center; gap:6px}
+/* Options, Slides and Documents sit in the top bar beside Save; on a narrow
+   screen they go into the three dot menu and Save stays. Matched to the
+   selector the old row used, which set flex:1 and a 280px minimum. */
+.homebar .build-titles{flex:0 0 auto; min-width:0; gap:8px; flex-wrap:nowrap}
+.homebar .build-titles button, .homebar .build-actions button:not(.iconbtn){font-size:var(--text-base); padding:8px 14px}
+.homebar .build-actions{flex-wrap:nowrap}
+html[data-build=compact] .homebar .build-titles{display:none}
+#moreMenu .narrow-only{display:none}
+html[data-build=compact] #moreMenu .narrow-only:not([hidden]){display:block}
 html[data-build=compact] #saveSite{padding:8px 14px; font-size:var(--text-base)}
 /* the tab strip that was folded into the row above */
 html[data-build=compact] > body #assessTabs{margin:0}

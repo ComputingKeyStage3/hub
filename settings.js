@@ -90,11 +90,9 @@
       try{ localStorage.setItem("hub_prefs", JSON.stringify(p)); }catch(e){}
     }
     if (p.font) document.documentElement.dataset.font = p.font; else delete document.documentElement.dataset.font;
-    /* The site's own switch for movement. Windows' Animation effects cannot
-       be it: the school has that off on every machine, so the site runs its
-       small movements regardless (motion.css, motion.js), and this is how
-       somebody who needs them gone turns them off. */
-    if (p.motion === "less") document.documentElement.dataset.motion = "less"; else delete document.documentElement.dataset.motion;
+    /* There was a Reduce animation switch here. It went in 18.9.5, so one
+       left on in hub_prefs is let go rather than stuck with no way back. */
+    delete document.documentElement.dataset.motion;
     applyTint(p);
     /* editors on the page follow along */
     try{ window.dispatchEvent(new Event("hubprefs")); }catch(e){}
@@ -139,11 +137,7 @@
       '<input type="range" id="tintAmt" min="5" max="60" step="5">' +
       '<span id="tintAmtOut"></span></div></div>' +
       '<div class="set-group"><span class="set-label">Font</span>' +
-      '<button class="btn-ghost set-look" type="button" id="setDys" role="switch" style="width:100%; font-family:\'Lexend\',sans-serif"></button>' +
-      '<p class="subnote" style="margin:8px 0 0">Lexend, a font with wider letters and more space between them, which many people with dyslexia find easier to read.</p></div>' +
-      '<div class="set-group"><span class="set-label">Movement</span>' +
-      '<button class="btn-ghost set-look" type="button" id="setMotion" role="switch" style="width:100%"></button>' +
-      '<p class="subnote" style="margin:8px 0 0">Stops buttons, pop-ups and menus moving. Turn this on if movement on the screen makes you feel unwell or is hard to follow.</p></div>' +
+      '<button class="btn-ghost set-look" type="button" id="setDys" role="switch" style="font-family:\'Lexend\',sans-serif; display:block; margin:0"></button></div>' +
       /* The one layout choice left from trying the new console out: the
          side menu, or the console the way it was. Only on the teacher's
          pages, and only once ui.js is there. */
@@ -152,14 +146,24 @@
           '<button class="btn-ghost" type="button" id="setOldView" style="width:100%"></button></div>'
         : "") +
       '<div class="set-group" id="pwGroup" hidden><span class="set-label">Your password</span>' +
-      '<div class="field"><label>New password (12\u201325 characters)</label><input type="password" id="pwNew" autocomplete="new-password"></div>' +
-      '<div class="field"><label>Type it again</label><input type="password" id="pwNew2" autocomplete="new-password"></div>' +
-      '<button class="btn-ghost" id="pwGo">Change password</button>' +
-      '<p class="hint" id="pwMsg" style="margin-top:10px"></p>' +
-      '<p class="subnote">It must be at least 12 characters long.</p></div>' +
+      '<button class="btn-ghost" type="button" id="pwOpen">Change my password</button></div>' +
       '</div>' +
       '<button class="btn-primary modal-cta" id="setDone">Done</button></div>';
     document.body.appendChild(back);
+    /* Changing a password is its own pop-up, opened from Settings, so the
+       boxes are not sitting open among the colours. */
+    const pwBack = document.createElement("div");
+    pwBack.className = "modal-back no-print"; pwBack.id = "setPwModal"; pwBack.hidden = true;
+    pwBack.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true">' +
+      '<h2 style="margin-top:0">Change my password</h2>' +
+      '<div class="modal-scroll">' +
+      '<div class="field"><label for="pwNew">New password (12\u201325 characters)</label><input type="password" id="pwNew" autocomplete="new-password"></div>' +
+      '<div class="field"><label for="pwNew2">Type it again</label><input type="password" id="pwNew2" autocomplete="new-password"></div>' +
+      '<p class="hint" id="pwMsg"></p></div>' +
+      '<button class="btn-primary modal-cta" id="pwGo">Change password</button>' +
+      '<button class="btn-ghost modal-stay" id="pwCancel">Cancel</button></div>';
+    document.body.appendChild(pwBack);
     function paint(){
       const p = prefs();
       back.querySelectorAll(".swatch[data-bg]").forEach(b => b.classList.toggle("on", (p.bg || "") === b.dataset.bg));
@@ -176,13 +180,6 @@
         dy.textContent = "Dyslexia friendly font: " + (dysNow ? "on" : "off");
         dy.setAttribute("aria-checked", dysNow ? "true" : "false");
         dy.classList.toggle("on", dysNow);
-      }
-      const mo = back.querySelector("#setMotion");
-      if (mo){
-        const less = p.motion === "less";
-        mo.textContent = "Reduce animation: " + (less ? "on" : "off");
-        mo.setAttribute("aria-checked", less ? "true" : "false");
-        mo.classList.toggle("on", less);
       }
       const ov = back.querySelector("#setOldView");
       if (ov) ov.textContent = window.hubUI.oldView() ? "Switch to new view" : "Switch to old view";
@@ -214,10 +211,6 @@
     const dysBtn = back.querySelector("#setDys");
     if (dysBtn) dysBtn.addEventListener("click", () => {
       const p = prefs(); p.font = p.font === "lexend" ? "" : "lexend"; save(p); paint();
-    });
-    const motionBtn = back.querySelector("#setMotion");
-    if (motionBtn) motionBtn.addEventListener("click", () => {
-      const p = prefs(); if (p.motion === "less") delete p.motion; else p.motion = "less"; save(p); paint();
     });
     /* Saved as they type. Only the name changes: the work already on this
        machine is theirs, so correcting a spelling must not throw it away.
@@ -257,12 +250,21 @@
     if (typeof window.settingsSection === "function"){
       try{ window.settingsSection(back.querySelector(".modal-scroll")); }catch(e){}
     }
-    back.querySelector("#pwGo").addEventListener("click", async () => {
-      const msg = back.querySelector("#pwMsg");
-      const next = back.querySelector("#pwNew").value, again = back.querySelector("#pwNew2").value;
+    const closePw = () => { pwBack.hidden = true; back.hidden = false; };
+    back.querySelector("#pwOpen").addEventListener("click", () => {
+      pwBack.querySelector("#pwNew").value = pwBack.querySelector("#pwNew2").value = "";
+      pwBack.querySelector("#pwMsg").textContent = "";
+      back.hidden = true; pwBack.hidden = false;
+      pwBack.querySelector("#pwNew").focus();
+    });
+    pwBack.querySelector("#pwCancel").addEventListener("click", closePw);
+    pwBack.addEventListener("mousedown", (e) => { if (e.target === pwBack) closePw(); });
+    pwBack.querySelector("#pwGo").addEventListener("click", async () => {
+      const msg = pwBack.querySelector("#pwMsg");
+      const next = pwBack.querySelector("#pwNew").value, again = pwBack.querySelector("#pwNew2").value;
       if (next.length < 12 || next.length > 25){ msg.textContent = "Your password must be 12 to 25 characters."; return; }
       if (next !== again){ msg.textContent = "The two new passwords don't match."; return; }
-      const busy = window.hubMotion ? window.hubMotion.busy(back.querySelector("#pwGo"), "Saving") : null;
+      const busy = window.hubMotion ? window.hubMotion.busy(pwBack.querySelector("#pwGo"), "Saving") : null;
       msg.textContent = "";
       try{
         const r = await fetch(API + "/api/login", { method:"POST",
@@ -279,7 +281,8 @@
         }
         if (busy) await busy.done("Changed");
         msg.textContent = "Password changed \u2713";
-        back.querySelector("#pwNew").value = back.querySelector("#pwNew2").value = "";
+        pwBack.querySelector("#pwNew").value = pwBack.querySelector("#pwNew2").value = "";
+        setTimeout(closePw, 1200);
       }catch(e){ if (busy) busy.fail(); msg.textContent = e.message; }
     });
     back.querySelector("#setDone").addEventListener("click", () => { back.hidden = true; });

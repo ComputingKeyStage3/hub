@@ -103,6 +103,17 @@
         btn.classList.remove("mo-dotted");
         tick(btn, text || "Done");
         const wait = hold === undefined ? (off() ? 350 : 520) : hold;
+        /* "keep": the tick and its word stay, with the button pressable
+           again, until untick() puts it back. The builder's Save says Saved
+           this way until the lesson changes. */
+        if (hold === "keep") return new Promise(r => setTimeout(() => {
+          btn.disabled = was.disabled;
+          btn.removeAttribute("aria-busy");
+          btn.classList.remove("mo-busy");
+          delete btn.dataset.moBusy;
+          btn._moWas = was;
+          r();
+        }, off() ? 350 : 520));
         return new Promise(r => setTimeout(() => {
           r();
           /* The caller usually closes the pop-up the moment this resolves.
@@ -361,5 +372,13 @@
       glide(was.isConnected && was.parentElement === holder ? was : ghost, btn, holder);
     }, 0);
   }, true);
-  window.hubMotion = { off, busy, tick, nudge, pop, arrive, reveal, breathe, stagger, glide, settle, slideAcross, leave: fadeOut };
+  /* Back from a done(text, "keep"). Nothing happens to a button not left that way. */
+  function untick(btn){
+    if (!btn || !btn._moWas || btn.dataset.moBusy === "1") return;
+    btn.innerHTML = btn._moWas.html;
+    btn.style.minWidth = btn._moWas.minW;
+    btn.classList.remove("mo-done");
+    delete btn._moWas;
+  }
+  window.hubMotion = { off, busy, tick, untick, nudge, pop, arrive, reveal, breathe, stagger, glide, settle, slideAcross, leave: fadeOut };
 })();

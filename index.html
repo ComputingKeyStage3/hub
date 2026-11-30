@@ -48,6 +48,7 @@
       <div class="signin-field">
         <label for="u">Username</label>
         <input type="text" id="u" name="username" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <button class="crumb signin-small" id="forgotUserBtn" type="button">Forgot username?</button>
       </div>
       <div class="signin-pass open" id="passWrap">
         <div class="signin-pass-inner">
@@ -59,7 +60,6 @@
       </div>
       <div class="signin-acts">
         <button class="btn-primary" id="loginBtn" type="submit">Sign in</button>
-        <button class="crumb" id="forgotUserBtn" type="button">Forgot username?</button>
         <button class="crumb" id="forgotBtn" type="button">Forgot password?</button>
       </div>
       <p class="err" id="loginErr" role="alert"></p>
@@ -456,8 +456,21 @@ function resetSignIn(){
 
 on("loginForm", "submit", (e) => { e.preventDefault(); signIn(); });
 let signingIn = false;
+let failedTries = 0, failedFor = "";
+/* A school email is the username with @ and the domain after it, and
+   autofill often offers the email. Everything from the @ on is dropped, in
+   the box itself so the student can see what is being used. */
+function cleanUsername(){
+  const box = $("u");
+  const at = box.value.indexOf("@");
+  if (at >= 0) box.value = box.value.slice(0, at);
+  return box.value.trim();
+}
+on("u", "change", cleanUsername);
+on("u", "blur", cleanUsername);
 async function signIn(){
   if (signingIn) return;
+  cleanUsername();
   $("loginErr").textContent = "";
   if (!ready){ $("loginErr").textContent = "Site not connected to its server yet (config.js)."; return; }
   const username = $("u").value.trim();
@@ -482,8 +495,19 @@ async function signIn(){
     const d = await r.json();
     if (!r.ok){
       if (!password && r.status === 400){ $("p").focus(); throw new Error("Type your password."); }
+      /* More than two wrong tries in a row on this name: point them at
+         Forgot password rather than let them keep guessing into the lockout. */
+      if (r.status === 401 && d.error === WRONG_SIGN_IN){
+        failedTries = failedFor === username.toLowerCase() ? failedTries + 1 : 1;
+        failedFor = username.toLowerCase();
+        if (failedTries > 2){
+          $("forgotBtn").classList.add("nudge");
+          throw new Error("Username or password incorrect. You may want to try resetting your password by clicking Forgot password?");
+        }
+      }
       throw new Error(d.error || "Sign-in failed.");
     }
+    failedTries = 0; $("forgotBtn").classList.remove("nudge");
     /* Shared computers: if this is a DIFFERENT student from the last one to
        sign in here, drop the cached work so nobody sees someone else's answers.
        (Signing out deliberately leaves the cache alone, the same student
@@ -1032,7 +1056,7 @@ let coverOn = null;
 let rsReset = null;      // { state, words } when their teacher has pressed Reset password
 
 on("forgotBtn", "click", async () => {
-  const u = $("u").value.trim();
+  const u = cleanUsername();
   if (!u){ $("loginErr").textContent = "Type your username first, then press Forgot password?"; return; }
   if (!ready){ $("loginErr").textContent = "Site not connected to its server yet (config.js)."; return; }
   $("loginErr").textContent = "";

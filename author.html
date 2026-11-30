@@ -114,7 +114,7 @@
 
 <div class="build-top">
   <div class="build-titles">
-    <button class="btn-ghost" id="optionsBtn">Lesson options</button>
+    <button class="btn-ghost" id="optionsBtn">Options</button>
     <button class="btn-ghost" id="slidesBtn" type="button" title="Slides students can open beside the lesson">Slides</button>
     <button class="btn-ghost" id="docsBtn" type="button" title="Word documents shown beside the lesson">Documents</button>
   </div>
@@ -136,6 +136,10 @@
     <span class="menuwrap">
       <button class="btn-ghost iconbtn" id="moreBtn" title="More">&#8942;</button>
       <span class="menu" id="moreMenu" hidden>
+        <!-- Only on a narrow screen, where these three leave the bar -->
+        <button class="narrow-only" id="menuOptions">Options</button>
+        <button class="narrow-only" id="menuSlides">Slides</button>
+        <button class="narrow-only" id="menuDocs">Documents</button>
         <button id="copyBtn">Save a copy</button>
         <button id="jsonBtn">JSON</button>
         <button id="importLesson">Import a lesson</button>
@@ -4523,7 +4527,7 @@ function showTitle(){
      from, so the version's name goes up here too. */
   const v = lesson.versionOf ? " \u2022 " + (lesson.versionName || "Version") : "";
   $("titleShow").textContent = t ? " \u2022 " + t + v : v;
-  $("optionsBtn").textContent = t ? "Lesson options" : "Set a title";
+  $("optionsBtn").textContent = t ? "Options" : "Set a title";
 }
 /* Everything that belongs to the lesson rather than to a page: what it is
    called, where it sits in the hub, and how its work is saved. One pop-up in
@@ -4582,7 +4586,7 @@ function openLessonOptions(){
   const titles = document.querySelector(".build-titles");
   openModal(box => {
     box.classList.add("lessonopts");
-    box.appendChild(el("h2","","Lesson options"));
+    box.appendChild(el("h2","","Options"));
 
     /* ---- what it is ---- */
     const secKind = optSection("What this is");
@@ -6004,7 +6008,11 @@ function showBank(on){
      half of one view showing behind the other. */
   const hide = (sel, yes) => document.querySelectorAll(sel).forEach(e => { e.hidden = yes; });
   hide(".build", bankOpen);
-  hide(".build-top", bankOpen);
+  /* the row under the bar is empty now its buttons are in the bar */
+  hide(".build-top", true);
+  /* Options, Slides, Save and the menu live in the top bar now, and they
+     are the lesson's, not a bank task's. */
+  hide(".homebar .build-titles, .homebar .build-actions", bankOpen);
   $("bankView").hidden = !bankOpen;
   if (bankOpen) $("assessTabs").hidden = true;
   else setMode(!!lesson.assessment, !!lesson.practical);
@@ -7004,6 +7012,7 @@ async function bankPicker(){
     return;
   }
   openModal(box => {
+    box.classList.add("roomy");
     box.appendChild(el("h2","","Add a task from the bank"));
     if (!tasks.length){
       box.appendChild(el("p","modal-text",
@@ -7218,7 +7227,13 @@ on("moreBtn", "click", (e) => {
      so. "Delete lesson" over a version read as the whole lesson going. */
   const delWord = lesson.versionOf ? "Delete version" : "Delete lesson";
   $("delLesson").textContent = delWord;
-  const items = [["Save a copy", () => $("copyBtn").click()],
+  $("menuDocs").hidden = !$("docsBtn") || $("docsBtn").hidden;
+  /* On a narrow screen these three are not in the bar, so they are here. */
+  const narrowOnes = isCompact() && !bankOpen ? [["Options", () => $("optionsBtn").click()],
+                       ["Slides", () => $("slidesBtn").click()],
+                       ...($("docsBtn") && !$("docsBtn").hidden ? [["Documents", () => $("docsBtn").click()]] : [])] : [];
+  const items = [...narrowOnes,
+                 ["Save a copy", () => $("copyBtn").click()],
                  ["JSON", () => $("jsonBtn").click()],
                  ["Import a lesson", () => $("importLesson").click()],
                  ["Import a page", () => $("importPage").click()],
@@ -7311,6 +7326,12 @@ function openModal(build){
   const box = $("mBox");
   homePickers();               // whatever this pop-up is, it is not that one
   box.innerHTML = "";
+  /* Every pop-up starts at the ordinary width, with nothing kept from the
+     last one. The box used to be "modal wide" in the markup, so the sign-in
+     and every yes-or-no question opened 1500px across, and a class a pop-up
+     added (narrow, kindpop, wide) stayed on for whichever came next. A
+     pop-up that needs room says so itself. */
+  box.className = "modal";
   build(box);
   /* a phone pop-up fills the screen, so there must always be a way out */
   if (!box.querySelector(".modal-x")){
@@ -7348,6 +7369,7 @@ on("jsonBtn", "click", () => {
   openModal(box => {
     const x = el("button","btn-ghost iconbtn modal-x","\u2715");
     x.addEventListener("click", closeModal); box.appendChild(x);
+    box.classList.add("roomy");
     box.appendChild(el("h2","","Lesson file"));
     box.appendChild(el("p","hint","Save this as lessons/" + fileName() +
       ", add it to lessons/index.json, then publish it in the teacher console."));
@@ -7859,6 +7881,8 @@ async function saveImportedTask(t, level){
                            data: JSON.stringify(block) }) });
   if (!r.ok) throw new Error((await r.json()).error || "Could not save that task.");
 }
+[["menuOptions","optionsBtn"],["menuSlides","slidesBtn"],["menuDocs","docsBtn"]].forEach(([item, real]) =>
+  on(item, "click", () => { $("moreMenu").hidden = true; $(real).click(); }));
 on("importLesson", "click", () => { $("moreMenu").hidden = true; importLessonFile(); });
 on("importPage", "click", () => { $("moreMenu").hidden = true; importPageFile(); });
 /* Every uploaded picture, where each is used, and a way to delete the
@@ -8073,16 +8097,9 @@ async function saveToSite(){
     lesson.savedAs = d.id;
     dirty = false;                       // saved, and nothing changed since
     builderSaved();
-    await busy.done("Saved");
-    if (lesson.versionOf){
-      say("Saved as a version", "It is under \u201C" + parentTitle() + "\u201D in the lesson hub, behind the "
-          + "Versions button. Give it to a class from your teacher console.");
-    } else {
-      say(d.published ? "Saved, it's live" : "Saved to the site",
-          d.published
-            ? "Students in classes that already have this lesson will see the new version straight away."
-            : "It's in your teacher console under " + lesson.unit + ". Press Publish there when a class should see it.");
-    }
+    /* No pop-up after saving: the button's tick says it, and it keeps saying
+       Saved until the lesson changes (paintSaveState puts it back). */
+    await busy.done("Saved", "keep");
   }catch(e){ busy.fail(); say("Could not save", e.message); }
 }
 on("saveSite", "click", () => {
@@ -8512,26 +8529,17 @@ function applyBuildLayout(){
   if (!actions || !titles || !homeSlot || !topSlot){ paintBuildBar(); return; }
   /* The top row is display:none below 1100px, so the one button on it that a
      teacher still needs moves into the bar rather than being duplicated. */
-  const options = $("optionsBtn");
-  if (compact){
-    /* Save and the menu sit beside the cog; Lesson options joins the bar. */
-    homeSlot.appendChild(actions);
-    if (options) $("buildBarScroll").appendChild(options);
-    /* Slides goes wherever Lesson options goes, so it is there in both */
-    if ($("slidesBtn")) $("buildBarScroll").appendChild($("slidesBtn"));
-    if ($("docsBtn")) $("buildBarScroll").appendChild($("docsBtn"));
-    $("buildBar").hidden = false;
-    $("saveSite").textContent = "Save";
-  } else {
-    if (options) titles.insertBefore(options, titles.firstChild);
-    if ($("slidesBtn") && options) titles.insertBefore($("slidesBtn"), options.nextSibling);
-    if ($("docsBtn") && $("slidesBtn")) titles.insertBefore($("docsBtn"), $("slidesBtn").nextSibling);
-    topSlot.appendChild(titles);
-    topSlot.appendChild(actions);
-    $("buildBar").hidden = true;
-    $("saveSite").textContent = "Save to the site";
-    stopPreviewing();
-  }
+  /* Options, Slides, Documents, Save and the menu all sit in the top bar,
+     beside the cog, in both layouts: the row they had under it is gone. On
+     a narrow screen Options, Slides and Documents are hidden (CSS) and
+     offered in the menu instead, so Save is the one always on show. */
+  const cog = $("setBtn");
+  homeSlot.insertBefore(titles, cog);
+  homeSlot.insertBefore(actions, cog);
+  topSlot.hidden = true;
+  $("saveSite").textContent = "Save";
+  $("buildBar").hidden = !compact;
+  if (!compact) stopPreviewing();
   paintBuildBar();
   fitPreview();
 }
@@ -8560,7 +8568,8 @@ function paintBuildBar(){
 function paintKindChip(){
   const chip = $("modeChip"), name = $("modeChipName");
   if (!chip || !name) return;
-  chip.hidden = !!bankOpen;
+  /* The kind is shown in Options; a chip saying it again was taken out. */
+  chip.hidden = true;
   const k = KINDS.find(x => x.id === kindNow());
   name.textContent = k ? k.name : "Lesson";
   chip.dataset.kind = kindNow();
