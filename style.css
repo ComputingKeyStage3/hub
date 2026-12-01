@@ -8992,6 +8992,14 @@ body.dc-pin-right.sl-pin-right .hp-fab, body.dc-pin-right.sl-pin-right .hp-float
 .sharewords{ display:block; width:100%; margin:0 0 12px; padding:10px 12px; resize:none;
              font-size:var(--text-sm); line-height:1.45; background:var(--panel-2);
              border:1px solid var(--line); border-radius:var(--rad-md); color:inherit }
+/* The title Arbor asks for, one line with a copy button on its right. */
+.sharetitle{ display:flex; gap:6px; margin:0 0 8px }
+.sharetitle input{ flex:1; min-width:0; padding:8px 12px; font-size:var(--text-sm); background:var(--panel-2);
+                   border:1px solid var(--line); border-radius:var(--rad-md); color:inherit }
+.sharetitle-copy{ flex:none; width:38px; display:flex; align-items:center; justify-content:center; padding:0;
+                  background:var(--panel-2); border:1px solid var(--line); border-radius:var(--rad-md);
+                  color:var(--muted); cursor:pointer }
+.sharetitle-copy:hover{ color:inherit; border-color:var(--muted) }
 /* Who has done their home learning, in the mark book. */
 .hlstate{ display:inline-block; padding:2px 10px; border-radius:var(--rad-pill); white-space:nowrap;
           font-size:var(--text-sm); font-weight:700; border:1px solid var(--line); color:var(--muted) }
