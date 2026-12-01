@@ -9575,3 +9575,34 @@ body.rv-only .home-page{max-width:none}
 .glance-binrow{display:flex; flex-direction:column; gap:6px; padding:8px 0; border-bottom:1px solid var(--line)}
 .glance-binpics{display:flex; gap:8px; flex-wrap:wrap}
 .glance-binpics img{max-width:220px; max-height:220px; object-fit:contain; background:#fff}
+
+/* Manage lesson as a page (trial, Settings > Console layout). Only these
+   classes, all new, so nothing earlier in the file is beaten by them. The
+   list and the preview side by side on a wide screen, the preview under
+   the list below 900px. */
+#manageView{position:relative}
+.mg-cols{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; align-items:start}
+.mg-main{min-width:0}
+.mg-side{min-width:0; position:sticky; top:12px; border:1.5px solid var(--line-2); border-radius:var(--rad-md); padding:12px; background:var(--card, transparent)}
+.mg-head{display:flex; flex-direction:column; gap:2px; margin-bottom:8px}
+.mg-head .sub{font-size:.85em; opacity:.75}
+.mg-frame{position:relative; width:100%; aspect-ratio:4/3; overflow:hidden; border-radius:var(--rad-md); border:1px solid var(--line-2); background:#fff}
+/* by id, because a wider rule caps every iframe at its box, which drew
+   the lesson at a phone's width */
+#mgSide .mg-frame iframe{position:absolute; left:0; top:0; max-width:none; max-height:none; border:0; transform-origin:0 0; pointer-events:none}
+.mg-tools{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0}
+.mg-sum{font-weight:600; margin:6px 0}
+.mg-count{font-weight:600}
+.mg-count.none{font-weight:400}
+.taskrow.mg-pickable{cursor:pointer}
+/* by id: the pace rows set their own outline and shadow more specifically */
+#manageView .mg-picked{box-shadow:0 0 0 3px var(--amber)}
+@media (max-width:900px){
+  .mg-cols{grid-template-columns:minmax(0,1fr)}
+  .mg-side{position:static}
+}
+/* A lesson shrunk to a phone's width is too small to read, so on a phone
+   the side is the names only. */
+@media (max-width:600px){
+  #mgSide .mg-frame{display:none}
+}

@@ -200,6 +200,19 @@ setTimeout(function(){
     <div id="resBody"></div>
   </div>
 
+  <!-- ============ manage, as a page ============
+       The trial of Manage lesson as a screen rather than a pop-up, only for
+       a teacher who has turned it on in Settings (hub_prefs.ui.managePage).
+       openManage() fills it; the pop-up is untouched for everyone else. -->
+  <div id="manageView" hidden>
+    <button class="btn-ghost iconbtn refresh" id="refManage" title="Refresh">&#8635;</button>
+    <h2 id="mgTitle" style="margin:14px 0 4px"></h2>
+    <div class="mg-cols">
+      <div class="mg-main" id="mgMain"></div>
+      <aside class="mg-side" id="mgSide"></aside>
+    </div>
+  </div>
+
   <!-- ============ practice ============
        Work nobody set and nobody marks, which is exactly why it has no other
        way in: a sandbox program is not on a class's lesson list and never
@@ -701,6 +714,9 @@ function paintCrumbs(){
                                           { name:"Students", go: () => { show("studentsView"); loadStudents(); } },
                                           { name: (window.studentProfile && window.studentProfile.name()) || "Student" }]);
   if (v === "coverView") return crumbs([home, { name: cls }]);
+  if (v === "manageView") return crumbs([home, { name: cls, go: () => { forgetManaging(); toClass(); } },
+                                         { name: unit || subunit || "Lessons", go: leaveManage },
+                                         { name: titleOf(lessonId) }]);
   if (v === "progressView") return crumbs([home, { name: cls }]);
   if (v === "partsView") return crumbs([home, { name: cls, go: toClass }, { name: unit || "Not in a unit" }]);
   /* One crumb longer when the unit was divided, so the trail says which part
@@ -722,7 +738,7 @@ function crumbName(id){
 }
 
 /* ---------- view switching ---------- */
-const VIEWS = ["keyView","whoView","homeView","hubView","hubUnitsView","hubCompView","hubPointView","hubPointLessonsView","hubLessonsView","classesView","classView","studentsView","coverView","partsView","lessonsView","keepView","pwView","practiceView","progressView","timetableView","studentView","resultsView"];
+const VIEWS = ["keyView","whoView","homeView","hubView","hubUnitsView","hubCompView","hubPointView","hubPointLessonsView","hubLessonsView","classesView","classView","studentsView","coverView","partsView","lessonsView","keepView","pwView","practiceView","progressView","timetableView","studentView","resultsView","manageView"];
 let goingBack = false;          // set while the browser's Back is driving
 function show(view, quiet){
   /* Signing in and choosing who is teaching are pop-ups over Home, so Home
@@ -790,7 +806,10 @@ function show(view, quiet){
   /* Kept in sessionStorage, so refreshing lands back where you were but
      closing the browser does not. localStorage would put a teacher back into
      last Tuesday's class the next time they opened the console. */
-  if (view !== "keyView" && view !== "whoView"){
+  /* Manage as a page is not a spot of its own: hub_manage brings it back
+     over the class's lessons on a refresh, the way the pop-up comes back. */
+  if (view !== "manageView") stopManagePoll();
+  if (view !== "keyView" && view !== "whoView" && view !== "manageView"){
     try{
       sessionStorage.setItem("hub_spot", JSON.stringify(
         { view: view, cls: cls, unit: unit, subunit: subunit, hubYear: hubYear, hubUnit: hubUnit,
@@ -874,6 +893,7 @@ try{
       else if (st.view === "studentsView") loadStudents();
       else if (st.view === "progressView") openProgressView();
       else if (st.view === "resultsView") toResults();
+      else if (st.view === "manageView"){ if (lessonJson) openManage(); else leaveManage(); }
       else if (st.view === "classView") openClass(cls);
       else if (st.view === "timetableView" && window.timetable) window.timetable.paintEditor();
       else if (st.view === "studentView" && window.studentProfile) window.studentProfile.reopen(st.stu);
@@ -4378,6 +4398,12 @@ async function toResults(){
 /* Offline there are no results to read, the same as Practice. */
 if (!OFFLINE){ const tile = $("openResults"); if (tile) tile.hidden = false; }
 on("openResults", "click", toResults);
+on("refManage", "click", async () => {
+  if (!lessonId || !lessonJson) return;
+  await refreshRelease();
+  await loadManageRows(true);
+  paintTasks(); paintManageSide();
+});
 on("refResults", "click", async () => {
   try{ await loadCatalogue(true); }catch(e){}
   toResults().then(() => window.resultsBook.refresh());
@@ -6210,7 +6236,17 @@ function lastManaged(){ try{ return sessionStorage.getItem("hub_manage") || ""; 
 async function manageLesson(id){
   lessonId = id;
   workCache = { key: "", rows: [], t: 0 };
-  openModal(box => {                       // something to look at while it loads
+  mgPick = -1; mgCounts = null; mgWho = []; mgFailed = "";
+  if (managePageOn()){
+    /* The page shows itself straight away with a wait in it, as the pop-up
+       does, and the lesson fills it once it has arrived. */
+    lessonJson = null;
+    $("mgTitle").textContent = titleOf(id);
+    $("mgMain").innerHTML = ""; $("mgSide").innerHTML = "";
+    $("mgMain").appendChild(waiting("Loading the lesson", true));
+    show("manageView");
+    rememberManaging(id);
+  } else openModal(box => {                // something to look at while it loads
     box.classList.add("wide");
     modalTitle(box, titleOf(id));
     box.appendChild(waiting("Loading the lesson", true));
@@ -6220,6 +6256,11 @@ async function manageLesson(id){
     await refreshRelease();
     openManage();
   }catch(e){
+    if (managePageOn()){
+      $("mgMain").innerHTML = "";
+      $("mgMain").appendChild(el("p","hint","Could not open that lesson. " + e.message));
+      return;
+    }
     openModal(box => {
       modalTitle(box, "Could not open that lesson");
       box.appendChild(el("p","modal-text", e.message));
@@ -6230,12 +6271,32 @@ async function manageLesson(id){
   }
 }
 function openManage(){
+  if (managePageOn()){
+    /* Everything that reopens Manage after a pop-up (Who has done it,
+       Publish, Unpublish) lands here, so the page is simply redrawn under
+       whatever closed. */
+    const main = $("mgMain");
+    main.innerHTML = "";
+    $("mgTitle").textContent = titleOf(lessonId);
+    fillManage(main);
+    if ($("manageView").hidden) show("manageView");
+    rememberManaging(lessonId);
+    paintManageSide();
+    startManagePoll();
+    return;
+  }
   openModal(box => {
     box.classList.add("wide");
     modalTitle(box, titleOf(lessonId));
     const x = el("button","btn-ghost iconbtn modal-x","\u2715"); x.title = "Close";
     x.addEventListener("click", closeModal);
     box.appendChild(x);
+    fillManage(box);
+  });
+}
+/* What Manage holds, the same in the pop-up and on the page. */
+function fillManage(box){
+  {
     /* First, because it is the thing a teacher opens Manage for once the
        class has handed in. */
     if (lessonJson && lessonJson.assessment){
@@ -6298,7 +6359,145 @@ function openManage(){
        push this off the bottom again. */
     const foot = el("div","modal-foot"); foot.id = "summaryFoot"; box.appendChild(foot);
     paintTasks();
+  }
+}
+
+/* ---------- Manage as a page (trial) ----------
+   Off unless a teacher turns it on in Settings, and per device, so trying
+   it changes nothing for anyone else. Beside the task list it shows how
+   many students are on each page and a small preview of one page: the one
+   most of the class is on until a row is picked. Where a student is comes
+   from __step in their work row, so it is as fresh as their last save, and
+   says "last saved" rather than pretending to be live. */
+function managePageOn(){
+  try{ return !!((JSON.parse(localStorage.getItem("hub_prefs") || "{}").ui || {}).managePage); }
+  catch(e){ return false; }
+}
+let mgPick = -1;           // the page a teacher picked; -1 follows the class
+let mgCounts = null;       // students on each page, finished, not started
+let mgWho = [];            // { st, row, idx, step, done } for each student
+let mgRowsAll = [];
+let mgTimer = null;
+let mgFailed = "";
+function mgShown(){
+  if (mgPick >= 0) return mgPick;
+  const n = lessonJson ? lessonJson.blocks.length : 0;
+  let best = 0;
+  if (mgCounts) for (let i = 1; i < n; i++) if ((mgCounts[i] || 0) > (mgCounts[best] || 0)) best = i;
+  return best;
+}
+async function loadManageRows(fresh){
+  if (fresh) workCache.t = 0;
+  try{
+    const roster = await getRoster(), rows = await getWorkRows();
+    const n = lessonJson.blocks.length;
+    const counts = { finished: 0, notStarted: 0 };
+    const who = [];
+    roster.forEach(st => {
+      const idx = rows.findIndex(w => w.username === st.username);
+      const row = rows[idx], d = row && row.data;
+      if (!d){ counts.notStarted++; who.push({ st, row: null, idx: -1, step: -1, done: false }); return; }
+      const done = !!d.__done;
+      const step = Math.min(Math.max(typeof d.__step === "number" ? d.__step : 0, 0), n - 1);
+      if (done) counts.finished++; else counts[step] = (counts[step] || 0) + 1;
+      who.push({ st, row, idx, step, done, saved: d.__saved });
+    });
+    mgCounts = counts; mgWho = who; mgRowsAll = rows; mgFailed = "";
+  }catch(e){ mgFailed = e.message || "Could not load the class."; }
+}
+function stopManagePoll(){ clearInterval(mgTimer); mgTimer = null; }
+async function startManagePoll(){
+  stopManagePoll();
+  const tick = async (fresh) => {
+    if ($("manageView").hidden || !lessonJson) return;
+    await loadManageRows(fresh);
+    paintTasks(); paintManageSide();
+  };
+  tick(false);
+  /* Slow on purpose: one teacher's screen asking every 25 seconds is nothing,
+     and a count that jumps about every few seconds is harder to read. Not
+     while the tab is in the background. */
+  mgTimer = setInterval(() => { if (!document.hidden) tick(true); }, 25000);
+}
+function leaveManage(){
+  stopManagePoll();
+  forgetManaging();
+  const sp = lastSpot();
+  if (sp) restoreSpot(sp); else toClass();
+}
+function sinceSaved(iso){
+  const t = Date.parse(iso || ""); if (!t) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "saved just now" : m < 60 ? "saved " + m + " min ago" : "saved over an hour ago";
+}
+function paintManageSide(){
+  const side = $("mgSide"); if (!side || !lessonJson) return;
+  const i = mgShown(), b = lessonJson.blocks[i];
+  if (!b){ side.innerHTML = ""; return; }
+  /* The frame is kept between repaints and only pointed somewhere new when
+     the page changes, or every count refresh would reload the lesson. */
+  let frameBox = side.querySelector(".mg-frame");
+  const src = "lesson.html?id=" + encodeURIComponent(lessonId) + "&preview=" + i;
+  const head = side.querySelector(".mg-head") || el("div","mg-head");
+  head.innerHTML = "";
+  head.appendChild(el("b","", "Task " + (i + 1) + " · " + stepTitle(b, i)));
+  head.appendChild(el("span","sub", mgPick >= 0 ? "Picked from the list" : "Where most of the class is"));
+  if (!frameBox){
+    side.innerHTML = "";
+    side.appendChild(head);
+    frameBox = el("div","mg-frame");
+    const f = document.createElement("iframe");
+    f.title = "Preview of this task"; f.tabIndex = -1;
+    /* drawn at a laptop's size and scaled to the column in fitManageFrame */
+    f.style.width = "1200px"; f.style.height = "900px";
+    frameBox.appendChild(f);
+    side.appendChild(frameBox);
+    side.appendChild(el("div","mg-tools"));
+    side.appendChild(el("div","mg-who"));
+    window.addEventListener("resize", fitManageFrame);
+  }
+  const f = frameBox.querySelector("iframe");
+  if (f.dataset.src !== src){ f.dataset.src = src; f.src = src; }
+  fitManageFrame();
+
+  const tools = side.querySelector(".mg-tools"); tools.innerHTML = "";
+  const full = el("button","btn-ghost","Open full size");
+  full.addEventListener("click", () => consoleNav.go(src));
+  tools.appendChild(full);
+  if (mgPick >= 0){
+    const follow = el("button","btn-ghost","Follow the class");
+    follow.addEventListener("click", () => { mgPick = -1; paintTasks(); paintManageSide(); });
+    tools.appendChild(follow);
+  }
+
+  const whoBox = side.querySelector(".mg-who"); whoBox.innerHTML = "";
+  if (mgFailed){ whoBox.appendChild(el("p","hint", mgFailed)); return; }
+  if (!mgCounts){ whoBox.appendChild(waiting("Loading the class", true)); return; }
+  const here = mgWho.filter(w => !w.done && w.step === i);
+  whoBox.appendChild(el("p","mg-sum", here.length
+    ? here.length + (here.length === 1 ? " student is" : " students are") + " on this task"
+    : "Nobody is on this task"));
+  here.forEach(w => {
+    const line = el("div","who-row");
+    line.appendChild(el("span","nm", w.st.display_name));
+    line.appendChild(el("span","st", sinceSaved(w.saved)));
+    const v = el("button","btn-ghost iconbtn","\u{1F441}"); v.title = "View their work at this task";
+    v.addEventListener("click", () => inspect(mgRowsAll, w.idx, i));
+    line.appendChild(v);
+    whoBox.appendChild(line);
   });
+  const extra = [];
+  if (mgCounts.finished) extra.push(mgCounts.finished + " finished");
+  if (mgCounts.notStarted) extra.push(mgCounts.notStarted + " not started");
+  if (extra.length) whoBox.appendChild(el("p","hint", extra.join(", ") + "."));
+}
+/* The lesson is drawn at a laptop's width and shrunk to the column, so the
+   preview looks like what a student sees rather than a phone's layout. */
+function fitManageFrame(){
+  const box = document.querySelector("#mgSide .mg-frame"); if (!box) return;
+  const f = box.querySelector("iframe");
+  const w = box.clientWidth; if (!w) return;
+  f.style.transform = "scale(" + (w / 1200) + ")";
 }
 async function refreshRelease(){
   if (!lessonId) return;
@@ -6385,6 +6584,19 @@ function paintTasks(){
     const row = el("div","taskrow" + (open ? "" : " shut"));
     row.appendChild(el("span","tn", (i+1) + "."));
     const t = el("span","", stepTitle(b, i)); t.style.flex = "1"; row.appendChild(t);
+    if (managePageOn() && $("taskList").closest("#manageView")){
+      /* How many are on this page, and picking the row shows it on the
+         right. The row is the button, so the lock and the rest stop their
+         clicks reaching it. */
+      const n = mgCounts ? (mgCounts[i] || 0) : null;
+      if (n !== null) row.appendChild(el("span","mg-count" + (n ? "" : " none"),
+                                         n + (n === 1 ? " student" : " students")));
+      row.classList.add("mg-pickable");
+      if (i === mgShown()) row.classList.add("mg-picked");
+      row.tabIndex = 0;
+      row.addEventListener("click", e => { if (e.target.closest(".taskbtns")) return; mgPick = i; paintTasks(); paintManageSide(); });
+      row.addEventListener("keydown", e => { if (e.key === "Enter" && e.target === row){ mgPick = i; paintTasks(); paintManageSide(); } });
+    }
     row.appendChild(el("span","statechip " + (open ? "open" : "shut"), open ? "Open" : "Locked"));
     const btns = el("span","taskbtns");
     const canLock = canLockPages();
@@ -6427,6 +6639,8 @@ function summaryRow(){
   t.appendChild(el("span","sumname","Summary page"));
   t.appendChild(el("span","sub", open ? "Students can finish the lesson" : "Students cannot finish yet"));
   row.appendChild(t);
+  if (mgCounts && $("summaryFoot") && $("summaryFoot").closest("#manageView"))
+    row.appendChild(el("span","mg-count" + (mgCounts.finished ? "" : " none"), mgCounts.finished + " finished"));
   row.appendChild(el("span","statechip " + (open ? "open" : "shut"), open ? "Open" : "Locked"));
   const btns = el("span","taskbtns");
   const lock = el("button","btn-ghost iconbtn", open ? "\u{1F513}" : "\u{1F512}");

@@ -527,12 +527,33 @@
      card, so nothing else is here. */
   const basePaintTasks = paintTasks;
   window.openManage = function(){
+    /* The trial in Settings: the same pacing, drawn into a page of its own
+       with the class's whereabouts and a preview beside it (admin.html). */
+    if (window.managePageOn && window.managePageOn()){
+      const main = $("mgMain");
+      main.innerHTML = "";
+      main.classList.add("pacebox");
+      $("mgTitle").textContent = titleOf(lessonId);
+      fillPace(main);
+      if ($("manageView").hidden) show("manageView");
+      rememberManaging(lessonId);
+      paintManageSide();
+      startManagePoll();
+      return;
+    }
     openModal(box => {
       box.classList.add("wide", "pacebox");
       const x = el("button","btn-ghost iconbtn modal-x","✕"); x.title = "Close";
       x.addEventListener("click", closeModal);
       box.appendChild(x);
       modalTitle(box, titleOf(lessonId));
+      fillPace(box);
+    });
+    /* after openModal, so the pop-up it replaced closing does not undo it */
+    rememberManaging(lessonId);
+  };
+  function fillPace(box){
+    {
       const top = el("div","pace-top"); box.appendChild(top);
       const sub = el("p","pace-sub"); sub.id = "paceSub"; top.appendChild(sub);
       /* Presenting is part of teaching the lesson, the same as pacing it, so
@@ -553,16 +574,15 @@
          the list where it can always be reached, however long the lesson. */
       const foot = el("div","modal-foot pace-foot"); foot.id = "paceFoot"; box.appendChild(foot);
       window.paintTasks();
-    });
-    /* after openModal, so the pop-up it replaced closing does not undo it */
-    rememberManaging(lessonId);
-  };
+    }
+  }
   /* Everything that changes the locks ends by calling paintTasks, so the
      pacing view is drawn from here whenever it is the one on screen. */
   window.paintTasks = function(){
     const list = $("paceList");
     if (!list || !lessonJson) return basePaintTasks.apply(this, arguments);
     const blocks = lessonJson.blocks || [];
+    const onPage = !!list.closest("#manageView");
     const head = $("paceHead"), sub = $("paceSub"), msg = $("relMsg"), foot = $("paceFoot");
     list.innerHTML = ""; head.innerHTML = ""; if (foot) foot.innerHTML = "";
     const mine = assigns.find(a => a.lesson_id === lessonId && a.group_name.toLowerCase() === cls.toLowerCase());
@@ -639,8 +659,27 @@
       r.appendChild(n);
       const w = el("div","pace-words");
       w.appendChild(el("b","", title));
-      if (kind) w.appendChild(el("span","", kind));
+      /* On the Manage page (the Settings trial): how many are on this page,
+         on the line under the title so the title keeps its width, and the
+         row picks what the preview shows. The buttons in the row keep their
+         own clicks. */
+      const kindLine = el("span","", kind || "");
+      if (onPage && mgCounts){
+        const c = i < blocks.length ? (mgCounts[i] || 0) : mgCounts.finished;
+        if (kind) kindLine.appendChild(document.createTextNode(" · "));
+        kindLine.appendChild(el("span","mg-count" + (c ? "" : " none"),
+          i < blocks.length ? c + (c === 1 ? " student here" : " students here") : c + " finished"));
+      }
+      if (kindLine.textContent) w.appendChild(kindLine);
       r.appendChild(w);
+      if (onPage && i < blocks.length){
+        r.classList.add("mg-pickable");
+        if (i === mgShown()) r.classList.add("mg-picked");
+        r.tabIndex = 0;
+        const pick = () => { mgPick = i; window.paintTasks(); paintManageSide(); };
+        r.addEventListener("click", e => { if (!e.target.closest("button")) pick(); });
+        r.addEventListener("keydown", e => { if (e.key === "Enter" && e.target === r) pick(); });
+      }
       /* on a locked task below the first locked one, a way to open the run
          of them in one go */
       if (!isOpen && firstShut !== undefined && i > firstShut){
