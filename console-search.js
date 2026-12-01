@@ -160,7 +160,7 @@
     const card = holder.querySelector('[data-lesson="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
     if (!card) return;
     card.scrollIntoView({ block:"center", behavior:"smooth" });
-    hubMotion.glow(card);
+    hubGlow(card);
     if (card.tabIndex >= 0) card.focus({ preventScroll:true });
   }
   /* A student is shown in their class's list, with that list narrowed to
@@ -184,7 +184,7 @@
     const row = rows.find(r => r.textContent.indexOf(st.username) >= 0);
     if (row){
       row.scrollIntoView({ block:"center", behavior:"smooth" });
-      hubMotion.glow(row);
+      hubGlow(row);
     }
   }
 

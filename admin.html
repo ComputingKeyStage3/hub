@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="motion.css">
-<script src="motion.js"></script>
+<script src="motion.js?v=19.0.2"></script>
 <script src="icons.js"></script>
 <script>try{var _p=JSON.parse(localStorage.getItem("hub_prefs")||"{}");document.documentElement.dataset.look="new";if(_p.bg)document.documentElement.dataset.bg=_p.bg;if(_p.font)document.documentElement.dataset.font=_p.font;}catch(e){}</script>
 <script src="config.js"></script>
@@ -5180,6 +5180,18 @@ function openUnit(name, kind){
 /* A lesson on its class's lessons page, picked out: the class named, the
    catalogue there, the unit and the part it is filed under, then the card
    glows. Used by a student's profile. */
+/* hubMotion.glow, or the bare class where a browser still holds a motion.js
+   from before glow existed: one such copy threw inside View lesson and
+   dropped the teacher on the class page instead. */
+window.hubGlow = window.hubGlow || function(el, since){
+  if (!el) return;
+  if (window.hubMotion && hubMotion.glow) return hubMotion.glow(el, since);
+  since = Math.max(0, since || 0);
+  if (since >= 3000) return;
+  el.style.animationDelay = since ? -since + "ms" : "";
+  el.classList.remove("jump-found"); void el.offsetWidth; el.classList.add("jump-found");
+  setTimeout(() => { el.classList.remove("jump-found"); el.style.animationDelay = ""; }, 3100 - since);
+};
 let flashLesson = "", flashUntil = 0;
 async function showLessonInClass(group, id){
   try{
@@ -5204,10 +5216,10 @@ function flashCard(){
   const card = document.querySelector('#lessonGrid .lessonpill[data-lesson="' + CSS.escape(flashLesson) + '"]');
   if (!card) return;
   if (!flashUntil){
-    flashUntil = Date.now() + hubMotion.GLOW_MS;
+    flashUntil = Date.now() + 3000;
     card.scrollIntoView({ block:"center", behavior:"smooth" });
   }
-  hubMotion.glow(card, hubMotion.GLOW_MS - (flashUntil - Date.now()));
+  hubGlow(card, 3000 - (flashUntil - Date.now()));
 }
 
 /* One part of a unit, or everything filed against the whole of it. */
@@ -6773,9 +6785,9 @@ window.consoleReady = true;
 <!-- the newer layout, built on top of everything above -->
 <script src="console-ui.js"></script>
 <script src="arbor-import.js"></script>
-<script src="timetable.js"></script>
+<script src="timetable.js?v=19.0.2"></script>
 <script src="student-profile.js"></script>
-<script src="console-search.js"></script>
+<script src="console-search.js?v=19.0.2"></script>
 <script src="voice.js"></script>
 <script src="year-voice.js"></script>
 </body>

@@ -380,5 +380,25 @@
     btn.classList.remove("mo-done");
     delete btn._moWas;
   }
-  window.hubMotion = { off, busy, tick, untick, nudge, pop, arrive, reveal, breathe, stagger, glide, settle, slideAcross, leave: fadeOut };
+  /* THE glow for "here it is": a card, row or button the hub has just taken
+     someone to. One look and one length (GLOW_MS, matched by jumpfound in
+     style.css) everywhere, teacher and student side alike, so any new place
+     that points something out calls this rather than making its own. Pressed
+     twice, it starts again. */
+  const GLOW_MS = 3000;
+  /* since: how far into its 3 seconds it already is, for a card drawn again
+     part way through, so a repaint carries the glow on instead of restarting it */
+  function glow(target, since){
+    if (!target) return;
+    since = Math.max(0, since || 0);
+    if (since >= GLOW_MS) return;
+    target.style.animationDelay = since ? -since + "ms" : "";
+    target.classList.remove("jump-found");
+    void target.offsetWidth;
+    target.classList.add("jump-found");
+    clearTimeout(target._glowT);
+    /* a timer as well as animationend: with less motion there is no animation to end */
+    target._glowT = setTimeout(() => { target.classList.remove("jump-found"); target.style.animationDelay = ""; }, GLOW_MS - since + 100);
+  }
+  window.hubMotion = { glow, GLOW_MS, off, busy, tick, untick, nudge, pop, arrive, reveal, breathe, stagger, glide, settle, slideAcross, leave: fadeOut };
 })();
