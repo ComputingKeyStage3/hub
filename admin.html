@@ -5200,13 +5200,10 @@ function flashCard(){
   const card = document.querySelector('#lessonGrid .lessonpill[data-lesson="' + CSS.escape(flashLesson) + '"]');
   if (!card) return;
   if (!flashUntil){
-    flashUntil = Date.now() + 2300;
+    flashUntil = Date.now() + hubMotion.GLOW_MS;
     card.scrollIntoView({ block:"center", behavior:"smooth" });
   }
-  card.classList.remove("jump-found");
-  void card.offsetWidth;
-  card.classList.add("jump-found");
-  card.addEventListener("animationend", () => card.classList.remove("jump-found"), { once:true });
+  hubMotion.glow(card, hubMotion.GLOW_MS - (flashUntil - Date.now()));
 }
 
 /* One part of a unit, or everything filed against the whole of it. */
@@ -6579,52 +6576,42 @@ async function loadResetQueue(){
     const r = await fetch(API + "/api/teacher/resets", { headers: H(), cache: "no-store" });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Could not load requests.");
-    const list = d.requests || [];
-    const locked = d.lockouts || [];
+    const isMine = (x) => !!myClasses([{ name: x.group_name || "" }]).length;
+    const allAsks = d.requests || [], allLocked = d.lockouts || [];
+    const list = allAsks.filter(isMine), locked = allLocked.filter(isMine);
+    const otherAsks = allAsks.filter(x => !isMine(x)), otherLocked = allLocked.filter(x => !isMine(x));
+    /* Only this teacher's own students count on the badge. Another teacher's
+       request is theirs to approve, and a number that never went down because
+       of someone else's class taught everyone to ignore it. */
     $("pwCount").textContent = list.length + locked.length;
     $("pwCount").hidden = !(list.length + locked.length);
     const box = $("pwList"); box.innerHTML = "";
+    const inLessonFirst = (rows) => rows.filter(x => !x.home).concat(rows.filter(x => x.home));
     /* First, because a child locked out is sat there doing nothing until a
        teacher presses this. Shown only while somebody is. */
     if (locked.length){
       box.appendChild(el("b","","Locked out of signing in"));
       box.appendChild(el("p","hint","Too many wrong passwords. Letting them back in keeps their password as it is; if they have forgotten it, they can press Forgot password."));
-      locked.forEach(x => {
-        const line = el("div","who-row");
-        const mins = Math.max(1, Math.ceil(x.left / 60000));
-        line.appendChild(el("span","nm", x.display_name + " · " + x.username + (x.group_name ? " · " + x.group_name : "")));
-        line.appendChild(el("span","st no", x.fails + " wrong tries · " + mins + " minute" + (mins === 1 ? "" : "s") + " left"));
-        const go = el("button","btn-primary","Let them back in");
-        go.addEventListener("click", async () => {
-          go.disabled = true; go.textContent = "…";
-          try{
-            const r2 = await fetch(API + "/api/teacher/unlock-signin", { method:"POST", headers: HJ(),
-              body: JSON.stringify({ username: x.username }) });
-            if (!r2.ok) throw new Error();
-          }catch(e){ go.disabled = false; go.textContent = "Try again"; return; }
-          loadResetQueue();
-        });
-        line.appendChild(go);
-        box.appendChild(line);
-      });
+      locked.forEach(x => box.appendChild(lockRow(x)));
       if (list.length) box.appendChild(el("b","","Password help requested"));
     }
     paintPwNotice(list);
-    if (!list.length){
-      if (!locked.length) box.appendChild(el("p","hint","Nothing waiting. A request from a lesson waits 5 minutes, and one from a home learning link waits " +
+    if (!list.length && !locked.length) box.appendChild(el("p","hint","Nothing waiting from your classes. A request from a lesson waits 5 minutes, and one from a home learning link waits " +
                                                          (d.homeDays || 7) + " days."));
-      return;
+    inLessonFirst(list).forEach(x => box.appendChild(resetRow(x)));
+    /* Other teachers' students, folded away. Kept open across the five second
+       repaint once a teacher has opened it, or it would shut under them. */
+    if (otherAsks.length || otherLocked.length){
+      const fold = el("details","pwothers");
+      fold.open = pwOthersOpen;
+      fold.addEventListener("toggle", () => { pwOthersOpen = fold.open; });
+      const n = otherAsks.length + otherLocked.length;
+      fold.appendChild(el("summary","pwsection", "Other teachers' students (" + n + ")"));
+      fold.appendChild(el("p","hint","Their own teacher will see these. They are here in case you are covering."));
+      otherLocked.forEach(x => fold.appendChild(lockRow(x)));
+      inLessonFirst(otherAsks).forEach(x => fold.appendChild(resetRow(x)));
+      box.appendChild(fold);
     }
-    /* The teacher's own classes first, and within them the student sat in a
-       lesson watching their screen before the one who asked from home. */
-    const isMine = (x) => !!myClasses([{ name: x.group_name || "" }]).length;
-    const inLessonFirst = (rows) => rows.filter(x => !x.home).concat(rows.filter(x => x.home));
-    [["My students", inLessonFirst(list.filter(isMine))],
-     ["Other students", inLessonFirst(list.filter(x => !isMine(x)))]].forEach(([title, rows]) => {
-      if (!rows.length) return;
-      box.appendChild(el("h3","pwsection", title));
-      rows.forEach(x => box.appendChild(resetRow(x)));
-    });
     if (pwPoll) $("pwPollMsg").textContent = "Checking every 5 seconds…";
   }catch(e){
     /* This runs on a timer and off the Approve and Deny buttons, and nothing
@@ -6632,6 +6619,25 @@ async function loadResetQueue(){
        line above it still promising a check every five seconds. */
     $("pwPollMsg").textContent = "Could not check for requests just now. Still trying.";
   }
+}
+let pwOthersOpen = false;
+function lockRow(x){
+  const line = el("div","who-row");
+  const mins = Math.max(1, Math.ceil(x.left / 60000));
+  line.appendChild(el("span","nm", x.display_name + " · " + x.username + (x.group_name ? " · " + x.group_name : "")));
+  line.appendChild(el("span","st no", x.fails + " wrong tries · " + mins + " minute" + (mins === 1 ? "" : "s") + " left"));
+  const go = el("button","btn-primary","Let them back in");
+  go.addEventListener("click", async () => {
+    go.disabled = true; go.textContent = "…";
+    try{
+      const r2 = await fetch(API + "/api/teacher/unlock-signin", { method:"POST", headers: HJ(),
+        body: JSON.stringify({ username: x.username }) });
+      if (!r2.ok) throw new Error();
+    }catch(e){ go.disabled = false; go.textContent = "Try again"; return; }
+    loadResetQueue();
+  });
+  line.appendChild(go);
+  return line;
 }
 function resetRow(x){
   const line = el("div","who-row");

@@ -1125,6 +1125,7 @@
     if (no !== paintNo) return;
     const mine = new Set(classList().map(n => String(n).toLowerCase()));
     const ours = (name) => !who() || mine.has(String(name || "").toLowerCase());
+    paintToday(today);
     paintLive(live, ours);
   }
   function panel(dash, icon, title){
@@ -1204,6 +1205,7 @@
     list = withDoubles(list);
     const isToday = when === now;
     let nextMarked = false;
+    const dueShown = new Set();      // a class taught twice in a day: the pill on the first only
     list.forEach(x => {
       const a = toMins(x.start), b = toMins(x.end);
       let state = "";
@@ -1226,7 +1228,19 @@
                    x.parts.length > 1 ? "Double" : "", (x.split || "").trim()].filter(Boolean).join("  ·  ");
       if (sub) t.appendChild(el("span","", sub));
       r.appendChild(t);
-      if (x.slot.cls) r.appendChild(btn("View class", "btn-ghost bmini2", () => openClass(x.slot.cls)));
+      if (x.slot.cls){
+        /* Home learning that was due for this lesson, on a pill beside the
+           button so it is seen while taking the register. */
+        const k = String(x.slot.cls).toLowerCase();
+        const due = dueShown.has(k) ? [] : homeDueFor(x.slot.cls, new Date(when.getFullYear(), when.getMonth(), when.getDate()));
+        dueShown.add(k);
+        if (due.length){
+          const pill = el("span","home-chip hl-due","HL due");
+          pill.title = due.map(a => titleOf(a.lesson_id)).join(", ") + " was due for this lesson";
+          r.appendChild(pill);
+        }
+        r.appendChild(btn("View class", "btn-ghost bmini2", () => openClass(x.slot.cls)));
+      }
       p.appendChild(r);
     });
   }
@@ -1244,6 +1258,12 @@
     if (a.close_on && a.close_on < isoDay(new Date())) return false;
     return true;
   };
+  /* Lessons first, home learning under them, each as its own short list.
+     Lessons get twice the room home learning does, and both grow together
+     until one more row would make the page scroll; whatever is left over is
+     behind a quiet Show more. A list that runs out early hands its room to
+     the other. Only on a screen too short for one of each does it scroll. */
+  let liveOpen = { lessons:false, homework:false };
   function paintLive(p, ours){
     body(p);
     /* First released at the top. One published straight away has no
@@ -1255,29 +1275,92 @@
       .sort((x, y) => String(x.a.release_at || "").localeCompare(String(y.a.release_at || "")) || x.i - y.i)
       .map(x => x.a);
     if (!live.length){ p.appendChild(el("p","hint","Nothing is open to your classes at the moment.")); return; }
-    const byClass = new Map();
-    live.forEach(a => {
-      const k = a.group_name;
-      if (!byClass.has(k)) byClass.set(k, []);
-      byClass.get(k).push(a);
-    });
-    /* A Map keeps keys in the order they went in, so each class sits where
-       its first released lesson does. */
-    Array.from(byClass.keys()).slice(0, 8).forEach(g => {
-      const list = byClass.get(g);
-      const names = list.map(a => titleOf(a.lesson_id));
-      /* Straight to the unit when everything open is in the one unit (and
-         the one part of it); the class's own page when it is spread about. */
-      const shelves = new Set(list.map(a => {
-        const l = (cat.lessons || []).find(x => x.lesson_id === a.lesson_id) || {};
-        return (l.unit || "") + "\u0000" + (l.subunit || "");
-      }));
-      const go = shelves.size === 1
-        ? btn("View lessons", "btn-ghost bmini2", () => { const [u, part] = Array.from(shelves)[0].split("\u0000"); goToUnit(g, u, part); })
-        : btn("View class", "btn-ghost bmini2", () => openClass(g));
-      row(p, g, names.slice(0, 2).join(", ") + (names.length > 2 ? " and " + (names.length - 2) + " more" : ""), [go]);
-    });
-    if (byClass.size > 8) p.appendChild(el("p","hint","And " + (byClass.size - 8) + " more classes."));
+    const isHome = (a) => typeof kindOf === "function" && typeof catOf === "function" && kindOf(catOf(a.lesson_id) || {}) === "homework";
+    const lessons = live.filter(a => !isHome(a)), homes = live.filter(isHome);
+    const holder = el("div","live-lists");
+    p.appendChild(holder);
+    const sect = (key, title, list, cap) => {
+      if (!list.length) return;
+      const s = el("div","live-sect");
+      s.appendChild(el("p","dash-sub", title));
+      const shown = liveOpen[key] ? list : list.slice(0, cap);
+      shown.forEach(a => {
+        const go = btn("View lesson", "btn-ghost bmini2", () => showLessonInClass(a.group_name, a.lesson_id));
+        const due = key === "homework" && a.close_on ? "due " + shortDay(a.close_on) : "";
+        row(s, titleOf(a.lesson_id), [a.group_name, due].filter(Boolean).join("  ·  "), [go]);
+      });
+      if (list.length > shown.length){
+        const more = btn("Show " + (list.length - shown.length) + " more", "live-more", () => {
+          liveOpen[key] = true; paintLive(p, ours);
+        });
+        s.appendChild(more);
+      } else if (liveOpen[key] && list.length > 1){
+        s.appendChild(btn("Show fewer", "live-more", () => { liveOpen[key] = false; paintLive(p, ours); }));
+      }
+      holder.appendChild(s);
+    };
+    const draw = (lc, hc) => {
+      holder.innerHTML = "";
+      sect("lessons", "Lessons", lessons, lc);
+      sect("homework", "Home learning", homes, hc);
+    };
+    /* The page's own height, which takes in its padding below the panels.
+       Measured against the smallest this list can be, so a long Today beside
+       it that already makes the page scroll does not starve Live now. */
+    const page = () => document.documentElement.scrollHeight;
+    draw(Math.min(1, lessons.length), Math.min(1, homes.length));
+    const floor = Math.max(window.innerHeight, page());
+    const scrolls = () => page() > floor;
+    /* grow two lessons to one home learning while it fits */
+    let lc = 2, hc = 1;
+    draw(lc, hc);
+    if (!scrolls()){
+      for (;;){
+        const room = (lc < lessons.length) || (hc < homes.length);
+        if (!room) break;
+        const nl = lc < lessons.length ? lc + 2 : lc;
+        const nh = hc < homes.length ? hc + 1 : hc;
+        draw(nl, nh);
+        if (scrolls()){ draw(lc, hc); break; }
+        lc = nl; hc = nh;
+      }
+    } else {
+      /* Too short even for this: one of each, and the page scrolls. */
+      lc = 1; draw(lc, hc);
+    }
+    if (!liveFitHooked){
+      liveFitHooked = true;
+      let t = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(t);
+        t = setTimeout(() => { const box = p.isConnected ? p : null; if (box && !$("homeView").hidden) paintLive(box, ours); }, 200);
+      });
+    }
+  }
+  let liveFitHooked = false;
+  const shortDay = (ymd) => {
+    const d = new Date(ymd + "T12:00:00");
+    return isNaN(d) ? ymd : d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+  };
+
+  /* Home learning a class was set that this lesson is the one it was due
+     for. Home learning closes the day before the lesson it is for, so this
+     lesson's is the one closing on or after the class's lesson before it
+     and before this one. */
+  function homeDueFor(cls, day){
+    if (typeof kindOf !== "function" || typeof catOf !== "function") return [];
+    const k = String(cls || "").toLowerCase();
+    const to = isoDay(day);
+    let from = "";
+    for (let i = 1; i < 70 && !from; i++){
+      const d = addDays(day, -i);
+      const plan = dayPlan(tt, d);
+      if (plan.kind === "school" && plan.list.some(x => String(x.slot.cls || "").toLowerCase() === k)) from = isoDay(d);
+    }
+    return (assigns || []).filter(a => a.published && a.close_on &&
+      String(a.group_name || "").toLowerCase() === k &&
+      a.close_on < to && (!from || a.close_on >= from) &&
+      kindOf(catOf(a.lesson_id) || {}) === "homework");
   }
 
   /* A class's lessons in one unit, the way coming back to them after a

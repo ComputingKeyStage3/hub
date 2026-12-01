@@ -1703,6 +1703,10 @@ html.builder .loadscreen{z-index:90}
 .pwtip.beside::before{right:auto; left:-7px; top:50%; margin-top:-7px; border:7px solid transparent; border-left:0;
   border-right-color:var(--amber)}
 .pwsection{margin:18px 0 6px; font-size:var(--text-md, 1rem)}
+/* another teacher's students, folded away below the teacher's own */
+.pwothers{margin-top:18px; border-top:1px solid var(--line); padding-top:4px}
+.pwothers > summary{cursor:pointer; color:var(--muted); font-weight:700}
+.pwothers[open] > summary{color:var(--text)}
 
 
 /* what has changed: a version number against one line about it.
@@ -6941,9 +6945,12 @@ body.console .homebar .title{flex:1 1 0}
 .jump-meta{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   font-size:var(--text-sm); color:var(--muted)}
 /* where a jump lands: the lesson card or student row, picked out for a moment */
-.jump-found{animation:jumpfound 2.2s ease-out}
+/* The hub's one "here it is" glow. Put on only by hubMotion.glow() in
+   motion.js, which holds the 3 seconds this lasts; never a second style. */
+.jump-found{animation:jumpfound 3s ease-in-out}
 @keyframes jumpfound{
-  0%,35%{box-shadow:0 0 0 3px var(--amber); background-color:color-mix(in srgb, var(--amber) 12%, transparent)}
+  0%,66%{box-shadow:0 0 0 3px var(--amber); background-color:color-mix(in srgb, var(--amber) 12%, transparent)}
+  16%,50%{box-shadow:0 0 0 6px color-mix(in srgb, var(--amber) 45%, transparent)}
   100%{box-shadow:0 0 0 3px transparent}
 }
 @media (prefers-reduced-motion:reduce){ .jump-found{animation:none; outline:3px solid var(--amber)} }
@@ -7064,6 +7071,16 @@ body.entry-open .page{min-height:70vh}
 .dash-words .home-chip.now{color:#fff}
 .dash-words .home-chip.next{color:var(--amber-dark)}
 .dash-row.tt-lesson{flex-wrap:nowrap}
+/* Live now: lessons, then home learning, each a short list */
+.live-sect + .live-sect{margin-top:6px}
+.live-sect > .dash-sub:first-child{margin-top:0}
+.live-sect .dash-row:first-of-type{border-top:none}
+/* Show more is quiet on purpose: muted words, no fill, no link blue */
+.dash-panel .live-more{display:block; margin:2px 0 0 auto; padding:4px 8px; min-height:0; background:none; border:none;
+  color:var(--muted); font:inherit; font-size:var(--text-sm); font-weight:600; cursor:pointer; border-radius:var(--rad-sm, 6px)}
+.dash-panel .live-more:hover, .dash-panel .live-more:focus-visible{color:var(--text); background:var(--panel-2)}
+/* the home learning due on a lesson in Today, beside View class */
+.dash-row .home-chip.hl-due{flex:none; margin:0; border-color:var(--amber); color:var(--amber-dark); font-size:var(--text-2xs)}
 /* the school's holidays, and suggestions from them */
 .tt-school{display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 12px; margin:0 0 10px;
   border-radius:var(--rad-md); background:var(--panel-2); border:1.5px solid var(--line-2)}

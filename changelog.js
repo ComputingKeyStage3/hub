@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.0", text:"Passwords folds other teachers' students away and only your own count on the badge. Search lists other teachers' classes and students at the bottom. Live now shows Lessons, then Home learning, sized to fit the screen with a quiet Show more, and View lesson picks the lesson out with the same 3 second glow used everywhere. Today shows HL due beside a lesson that had home learning due." },
   { v:"18.9.9", text:"Home learning with a revision task no longer shows View my marked work on its summary, so the page is just for revising. The Arbor instructions no longer say to do every task." },
   { v:"18.9.8", text:"Practicals marked with a rubric now glow on the Assessments tab too while they are open to sit, and their unit opens first." },
   { v:"18.9.7", text:"An assessment open to sit now makes the Assessments tab and its own card glow gently, and its unit opens first. One that has closed stays still for anyone who missed it." },
