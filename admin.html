@@ -6541,6 +6541,9 @@ function paintManageSide(){
     fs.type = "button"; fs.title = "Full screen"; fs.setAttribute("aria-label", "Show the preview full screen");
     fs.addEventListener("click", mgFullOpen);
     frameBox.appendChild(fs);
+    /* the small preview itself is a way in too; full screen it is the lesson,
+       and its clicks belong to the lesson */
+    frameBox.addEventListener("click", () => { if (!frameBox.classList.contains("mg-full")) mgFullOpen(); });
     side.appendChild(frameBox);
     if (!fitManageFrame.wired){
       window.addEventListener("resize", fitManageFrame);
@@ -6605,6 +6608,7 @@ function mgSmallAt(r){
 /* even rather than snappy: a sharp start covered most of the screen in the
    first moments and read as a jump */
 const MG_ZOOM = "cubic-bezier(.4, 0, .2, 1)";
+const MG_ZOOM_MS = 220;
 /* Full screen grows the preview out of its place in the panel to cover the
    page, and shrinks it back. The frame itself moves, by position:fixed, and
    is never taken out of the page: moving an iframe in the page reloads it. */
@@ -6622,23 +6626,35 @@ function mgFullOpen(){
   box.classList.add("mg-full");
   document.documentElement.classList.add("mg-full-on");
   fitManageFrame();
-  /* Exit preview comes into the lesson's bar once it has finished growing,
-     so the bar does not rearrange itself while it is still moving. */
-  mgThen(mgAnim(box, [mgSmallAt(r), { transformOrigin: "0 0", borderRadius: "0px", transform: "none" }], 460, MG_ZOOM),
-         460, () => { if (box.classList.contains("mg-full")) mgFrameFull(box, true); });
+  /* Exit preview is in place before it starts to grow, fading in as it
+     does, so it is already there when the preview reaches full size rather
+     than appearing with a jolt afterwards. */
+  mgFrameFull(box, true);
+  mgAnim(box, [mgSmallAt(r), { transformOrigin: "0 0", borderRadius: "0px", transform: "none" }], MG_ZOOM_MS, MG_ZOOM);
 }
+/* Shows or hides the lesson's own Exit preview. Faded by the Web Animations
+   API from out here, since the lesson page's stylesheet stops CSS
+   animation on a school machine just as the console's does. */
 function mgFrameFull(box, on){
-  try{ box.querySelector("iframe").contentDocument.documentElement.classList.toggle("mg-in-full", on); }catch(e){}
+  let d, bar;
+  try{ d = box.querySelector("iframe").contentDocument; bar = d.querySelector(".viewbar"); }catch(e){ return; }
+  if (on){
+    d.documentElement.classList.add("mg-in-full");
+    mgAnim(bar, [{ opacity: 0 }, { opacity: 1 }], MG_ZOOM_MS, "ease-out");
+    return;
+  }
+  mgThen(mgAnim(bar, [{ opacity: 1 }, { opacity: 0 }], 90, "ease-in"), 90,
+         () => d.documentElement.classList.remove("mg-in-full"));
 }
 function mgFullShut(quick){
   const box = document.querySelector("#mgSide .mg-frame");
   if (!box || !box.classList.contains("mg-full")) return;
   const hold = box.parentNode.querySelector(".mg-frame-hold");
   const r = hold ? hold.getBoundingClientRect() : null;
-  mgFrameFull(box, false);        // the bar settles before it starts to move
+  mgFrameFull(box, false);        // fades straight away, ahead of the shrink
   const a = (quick || !r) ? null :
-    mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "0px", transform: "none" }, mgSmallAt(r)], 400, MG_ZOOM);
-  mgThen(a, 400, () => {
+    mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "0px", transform: "none" }, mgSmallAt(r)], MG_ZOOM_MS, MG_ZOOM);
+  mgThen(a, MG_ZOOM_MS, () => {
     box.classList.remove("mg-full");
     document.documentElement.classList.remove("mg-full-on");
     if (hold) hold.remove();

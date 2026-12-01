@@ -668,8 +668,17 @@
         r.classList.add("mg-pickable");
         if (i === mgShown()) r.classList.add("mg-picked");
         r.tabIndex = 0;
-        const pick = () => { mgPick = i; window.paintTasks(); paintManageSide(); };
+        /* Only the highlight moves, rather than the list being drawn again:
+           a redrawn list threw away the row between the two clicks of a
+           double click, which opens the preview full screen. */
+        const pick = () => {
+          mgPick = i;
+          list.querySelectorAll(".mg-picked").forEach(x => x.classList.remove("mg-picked"));
+          r.classList.add("mg-picked");
+          paintManageSide();
+        };
         r.addEventListener("click", e => { if (!e.target.closest("button")) pick(); });
+        r.addEventListener("dblclick", e => { if (!e.target.closest("button")){ pick(); mgFullOpen(); } });
         r.addEventListener("keydown", e => { if (e.key === "Enter" && e.target === r) pick(); });
       }
       /* on a locked task below the first locked one, a way to open the run
@@ -683,8 +692,9 @@
            title squeezed the title into a sliver: there it goes under it. */
         (onPage ? w : r).appendChild(upto);
       }
-      /* what a student sees on this page, in a tab of its own */
-      if (i < blocks.length){
+      /* what a student sees on this page, in a tab of its own; on the Manage
+         panel the preview beside the list does that job instead */
+      if (i < blocks.length && !onPage){
         const eye = el("button","btn-ghost iconbtn pace-eye","");
         eye.type = "button";
         eye.innerHTML = ic("eye", 17);

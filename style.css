@@ -9630,7 +9630,9 @@ body.rv-only .home-page{max-width:none}
   border-radius:var(--rad-lg); padding:14px 18px 18px; margin-top:6px}
 #manageView .mg-bar{display:flex; align-items:center; gap:6px; margin-bottom:4px}
 #manageView .mg-bar h2{flex:1; margin:0; min-width:0}
-#manageView .mg-close{flex:none; font-weight:700}
+/* sized to sit beside the title, not to match its height */
+#manageView .mg-close{flex:none; align-self:center; font-weight:700; font-size:var(--text-sm);
+  padding:6px 12px; min-height:0; line-height:1.2}
 #manageView .mg-body{display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start}
 /* the preview gets the larger share, side by side once there is room */
 @media (min-width:1200px){
@@ -9665,7 +9667,9 @@ body.rv-only .home-page{max-width:none}
    the full screen preview. Not sticky while it is full screen. */
 #manageView .mg-side:has(.mg-full){position:static}
 html.mg-full-on, html.mg-full-on body{overflow:hidden}
-.taskrow.mg-pickable{cursor:pointer}
+.taskrow.mg-pickable, #manageView .pace-row.mg-pickable{cursor:pointer}
+/* the small preview opens full screen when clicked */
+#mgSide .mg-frame:not(.mg-full){cursor:zoom-in}
 /* by id: the pace rows set their own outline and shadow more specifically */
 #manageView .mg-picked{box-shadow:0 0 0 3px var(--amber)}
 /* Open up to here sits over the end of the title on the panel, shown on

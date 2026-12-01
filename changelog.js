@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.0.8", text:"Manage panel trial: double click a task, or click the small preview, to see it full screen. Full screen opens and closes twice as fast with Exit preview already in place, the eye buttons are gone and Close is smaller." },
   { v:"19.0.7", text:"Manage panel trial: a clear Close button on the left, no state pills in the lesson list (closed lessons are greyed and drafts fold under Drafts), and the preview grows to full screen and back smoothly." },
   { v:"19.0.6", text:"Open, Closed and Scheduled on a lesson card no longer jump in size when pointed at. In the Manage panel trial: full screen covers the whole screen, the panel uses the full width, locked task titles keep their space, and Exit preview sits top right." },
   { v:"19.0.5", text:"The Manage panel trial is tidier. Lessons, Home learning and Cover are a dropdown beside it, the preview is bigger and changes task straight away, and its full screen button grows it over the page without loading it again. Who is where has been taken out." },
