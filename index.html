@@ -696,8 +696,12 @@ function closeDateOf(c){
   const anyDates = cat.some(x => x.close_on);
   return c.close_on || (anyDates ? "" : (closeDates[c.lesson_id] || ""));
 }
-function readyToSit(c, r){
-  if (!c || !c.assessment || c.practice || r) return false;
+/* r is the result row. A rubric practical (c.practice) can have one that
+   only carries feedback, so for those it is the feedback that says it has
+   come back, not the row. */
+function readyToSit(c, r, f){
+  if (!c || !c.assessment) return false;
+  if (c.practice ? (f || (r && (r.strength || r.target))) : r) return false;
   const id = c.lesson_id;
   if (lockedLessons.has(id) || markingLessons.has(id) || doneLessons.has(id)) return false;
   const shut = closeDateOf(c);
@@ -707,8 +711,11 @@ function readyToSit(c, r){
 function markAssessmentsTab(){
   const tab = $("tabResults"); if (!tab) return;
   const cat = (catalogue && catalogue.lessons) || [];
-  const done = new Set(((myResults && myResults.results) || []).map(r => r.lesson_id));
-  tab.classList.toggle("ready-glow", cat.some(c => readyToSit(c, done.has(c.lesson_id))));
+  const resOf = new Map(((myResults && myResults.results) || []).map(r => [r.lesson_id, r]));
+  const fbOf = new Set(((myResults && myResults.feedback) || [])
+    .filter(row => { const f = parseFeedback(row.feedback); return f.strength || f.target || f.comment; })
+    .map(row => row.lesson_id));
+  tab.classList.toggle("ready-glow", cat.some(c => readyToSit(c, resOf.get(c.lesson_id), fbOf.has(c.lesson_id))));
 }
 
 function paintLessons(byId){
@@ -1362,7 +1369,7 @@ function paintResults(box, d, fb){
     latest = waiting ? (waiting.c.unit || "") : names[0];
   }
   /* One open to sit now beats anything that has come back. */
-  const toSit = entries.find(e => readyToSit(e.c, e.r));
+  const toSit = entries.find(e => readyToSit(e.c, e.r, e.f));
   if (toSit) latest = toSit.c.unit || "";
 
   names.forEach(unit => {
@@ -1410,6 +1417,7 @@ function resultCard(e){
     sub.textContent = feedbackIn ? date(f.updated_at || (r && r.updated_at))
       : doneLessons.has(id) ? "Handed in. Your teacher will give you feedback." : "Ready to start";
     if (!feedbackIn) card.classList.add("waiting");
+    if (!feedbackIn && readyToSit(e.c, null)) card.classList.add("ready-glow");
   } else if (r){
     if (r.grade){
       sc.textContent = r.grade; sc.classList.add("sc-grade");

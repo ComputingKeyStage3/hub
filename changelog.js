@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"18.9.8", text:"Practicals marked with a rubric now glow on the Assessments tab too while they are open to sit, and their unit opens first." },
   { v:"18.9.7", text:"An assessment open to sit now makes the Assessments tab and its own card glow gently, and its unit opens first. One that has closed stays still for anyone who missed it." },
   { v:"18.9.6", text:"Home learning Arbor instructions now say the deadline is your lesson on the day it is due, and a title box above them, starting Computing:, has its own copy button." },
   { v:"18.9.5", text:"Signing in: an email typed or autofilled as the username works, Forgot username? sits under the username box, and after three wrong tries Forgot password? glows blue with a suggestion to use it. Settings has no animation switch, a smaller font button, and Change my password opens its own pop-up. The lesson builder's Save says Saved until something changes, with no pop-up, and Options (was Lesson options), Slides, Documents, Save and the menu are in the top bar, with the first three in the menu on a narrow screen. Pop-ups in the builder are no longer far too wide. On a narrow screen Preview is a floating button that can be dragged anywhere, so a lesson has no extra bar for it." },
