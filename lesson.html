@@ -1926,9 +1926,18 @@ const handedOver = handedLesson();
         : quietPreview ? "Exit preview"
         : "Teacher preview, this is what students will see \u00b7 click here to go back");
       backBit.type = "button";
+      /* the same shrink icon as the Manage panel's full screen preview */
+      if (quietPreview) backBit.insertAdjacentHTML("afterbegin",
+        '<svg class="vb-shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" ' +
+        'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
       /* Opened in the console's own tab now, where window.close does nothing,
-         so it steps back to the console rather than trying to shut itself. */
+         so it steps back to the console rather than trying to shut itself.
+         Inside the Manage panel's full screen preview it shrinks the preview
+         back instead: the console is already right there underneath. */
       backBit.addEventListener("click", () => {
+        try{
+          if (window.top !== window && typeof window.top.mgFullShut === "function"){ window.top.mgFullShut(false); return; }
+        }catch(e){}
         if (window.consoleNav) window.consoleNav.back(); else location.href = "admin.html";
       });
       vb.appendChild(backBit);
@@ -1960,9 +1969,14 @@ const handedOver = handedLesson();
       }
       document.body.appendChild(vb);           // position:fixed, order doesn't matter
       const home = $("homeLink");
-      /* Exit preview is the way out, and takes the link's place in the bar
-         rather than floating over the lesson's title. */
-      if (home && quietPreview){ home.parentNode.insertBefore(vb, home); home.hidden = true; }
+      /* Exit preview is the way out, top right in the bar where Save work
+         sits (a preview has nothing to save), to match the full screen
+         button on the Manage panel's preview. */
+      const saveSpot = $("saveBtn");
+      if (home && quietPreview){
+        if (saveSpot) saveSpot.parentNode.insertBefore(vb, saveSpot); else home.parentNode.insertBefore(vb, home);
+        home.hidden = true;
+      }
       else if (home){
         /* Only the words change: the logo in front of them is the same way
            out as a student's Home. */

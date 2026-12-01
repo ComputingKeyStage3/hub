@@ -3767,9 +3767,15 @@ html[data-bg=night] .st-target,html[data-bg=night] .st-target b{color:#F0938E}
 
 /* the pill swaps its wording when pointed at, rather than adding to it */
 .statechip{cursor:pointer; font-family:var(--body); border:1px solid transparent}
-.chip-when{display:none}
-.chip-live:hover .chip-state,.chip-live:focus-visible .chip-state{display:none}
-.chip-live:hover .chip-when,.chip-live:focus-visible .chip-when{display:inline}
+/* The state and the date share one spot and swap by visibility, so the pill
+   is always as wide as the longer of the two. Swapping them by display made
+   the pill shrink and grow under the pointer, which could take it out from
+   under the pointer and back, over and over. */
+.chip-live{display:inline-grid; place-items:center}
+.chip-live > :is(.chip-state, .chip-when){grid-area:1 / 1}
+.chip-when{visibility:hidden}
+.chip-live:hover .chip-state,.chip-live:focus-visible .chip-state{visibility:hidden}
+.chip-live:hover .chip-when,.chip-live:focus-visible .chip-when{visibility:visible}
 
 .statechip.wait.chip-live:hover,.statechip.wait.chip-live:focus-visible{background:var(--amber); border-color:var(--amber); color:var(--amber-ink)}
 .statechip.shut.chip-live:hover,.statechip.shut.chip-live:focus-visible{background:var(--muted); border-color:var(--muted); color:var(--panel)}
@@ -9583,6 +9589,10 @@ body.rv-only .home-page{max-width:none}
    is touched and nothing earlier in the file is beaten by accident. The
    movement is in admin.html (mgGlide and friends), not here, because a
    CSS transition never runs on a school machine. */
+/* The console caps its page at 1320px, which left a wide empty strip to the
+   right of the panel on a big screen. With the panel open the screen is
+   used to its edge, and the preview has the room. */
+.page:has(> #lessonsView.mg-open){max-width:none}
 #lessonsView.mg-open{display:grid; grid-template-columns:220px minmax(0,1fr);
   grid-template-rows:repeat(8, auto) 1fr; column-gap:20px; align-items:start}
 #lessonsView.mg-open > *{grid-column:1; min-width:0}
@@ -9601,6 +9611,8 @@ body.rv-only .home-page{max-width:none}
 #lessonsView.mg-open #lessonGrid .lessongrid{grid-template-columns:minmax(0,1fr); gap:8px}
 #lessonsView.mg-open #lessonGrid .lessonpill{padding:10px 12px; cursor:pointer}
 #lessonsView.mg-open #lessonGrid .lessonpill :is(.lp-acts, .lp-note, .lp-from, .chip-when){display:none}
+/* in the slim column the pill only says its state, pointed at or not */
+#lessonsView.mg-open #lessonGrid .chip-live .chip-state{visibility:visible}
 #lessonsView.mg-open #lessonGrid .lessonpill .lp-head{gap:6px}
 #lessonsView.mg-open #lessonGrid .lessonpill .lp-head b{font-size:var(--text-sm)}
 #lessonsView.mg-open #lessonGrid .lessonpill.mg-current{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber); cursor:default}
@@ -9629,17 +9641,28 @@ body.rv-only .home-page{max-width:none}
 /* Full screen, over the preview's top right corner */
 .mg-frame .mg-fs{position:absolute; top:8px; right:8px; z-index:2; background:var(--panel);
   box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.mg-frame .mg-fs svg{width:18px; height:18px}
 /* Full screen is the same frame fixed over everything, so the lesson in it
    carries on rather than loading again. Its way back sits top left, where
    the lesson's own way out would be, clear of the lesson's Settings. */
 #mgSide .mg-frame.mg-full{position:fixed; inset:0; z-index:3000; width:auto; aspect-ratio:auto;
   border:0; border-radius:0}
 #mgSide .mg-frame.mg-full iframe{pointer-events:auto}
-#mgSide .mg-frame.mg-full .mg-fs{right:auto; left:12px; top:10px}
+/* full screen, the lesson's own Exit preview is the way back (lesson.html) */
+#mgSide .mg-frame.mg-full .mg-fs{display:none}
+/* Sticky makes a layer of its own, and a fixed frame inside it can only be
+   on top of what is in that layer: the side menu and the top bar showed over
+   the full screen preview. Not sticky while it is full screen. */
+#manageView .mg-side:has(.mg-full){position:static}
 html.mg-full-on, html.mg-full-on body{overflow:hidden}
 .taskrow.mg-pickable{cursor:pointer}
 /* by id: the pace rows set their own outline and shadow more specifically */
 #manageView .mg-picked{box-shadow:0 0 0 3px var(--amber)}
+/* Open up to here sits over the end of the title on the panel, shown on
+   hover as it is in the pop-up, rather than beside it squeezing the title
+   into a sliver. Over, not under, so a row never changes height. */
+#manageView .pace-words{position:relative}
+#manageView .pace-words .pace-upto{position:absolute; right:0; top:50%; transform:translateY(-50%); background:var(--panel); box-shadow:0 0 0 6px var(--panel)}
 /* On a narrow screen there is no room for a column beside the panel, so the
    panel has the screen and its cross brings the lessons back. */
 @media (max-width:900px){
@@ -9659,5 +9682,6 @@ html.mg-full-on, html.mg-full-on body{overflow:hidden}
 .viewbar.vb-quiet{position:static; flex:none; width:auto; padding:0 4px;
   background:var(--panel); color:var(--text); border:1.5px solid var(--line);
   border-radius:var(--rad-pill); box-shadow:0 2px 8px rgba(0,0,0,.08); font-size:var(--text-sm)}
-.viewbar.vb-quiet .vb-back{padding:7px 12px}
+.viewbar.vb-quiet .vb-back{padding:7px 12px; display:inline-flex; align-items:center; gap:6px}
+.viewbar.vb-quiet .vb-shrink{width:16px; height:16px; flex:none}
 body.spectating:has(.vb-quiet){padding-top:0}

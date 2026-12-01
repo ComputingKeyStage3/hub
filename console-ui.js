@@ -679,7 +679,9 @@
         upto.addEventListener("click", () => {
           const n2 = new Set(locks); for (let j = 0; j <= i; j++) n2.delete(j); setLocks(n2);
         });
-        r.appendChild(upto);
+        /* On the Manage panel the row is narrower, and the button beside the
+           title squeezed the title into a sliver: there it goes under it. */
+        (onPage ? w : r).appendChild(upto);
       }
       /* what a student sees on this page, in a tab of its own */
       if (i < blocks.length){

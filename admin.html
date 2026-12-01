@@ -6512,16 +6512,15 @@ function paintManageSide(){
     f.title = "Preview of this task"; f.tabIndex = -1;
     /* drawn at a laptop's size and scaled to the column in fitManageFrame */
     f.style.width = "1200px"; f.style.height = "900px";
-    /* A thumbnail has no use for the preview's own way back, which would
-       only be a band across the top of a small picture. Same origin, so it
+    /* A thumbnail has no use for the preview's own way out. Full screen it
+       is the way out, top right where the button that opened it was, and
+       pressing it shrinks the preview back (lesson.html). Same origin, so it
        can be reached in. */
     f.addEventListener("load", () => {
       try{
         const d = f.contentDocument;
         const s = d.createElement("style");
-        /* and full screen, room at the left of its bar for the way back */
-        s.textContent = ".viewbar{display:none !important}" +
-                        "html.mg-in-full .topbar{padding-left:60px !important}";
+        s.textContent = "html:not(.mg-in-full) .viewbar{display:none !important}";
         d.head.appendChild(s);
       }catch(e){}
       f.dataset.ready = "1";
@@ -6532,9 +6531,11 @@ function paintManageSide(){
     frameBox.appendChild(f);
     /* Full screen grows this same frame over the page, so the lesson in it
        is never loaded twice. */
-    const fs = el("button","btn-ghost iconbtn mg-fs","⛶");
+    const fs = el("button","btn-ghost iconbtn mg-fs");
+    fs.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" ' +
+                   'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     fs.type = "button"; fs.title = "Full screen"; fs.setAttribute("aria-label", "Show the preview full screen");
-    fs.addEventListener("click", () => frameBox.classList.contains("mg-full") ? mgFullShut(false) : mgFullOpen());
+    fs.addEventListener("click", mgFullOpen);
     frameBox.appendChild(fs);
     side.appendChild(frameBox);
     if (!fitManageFrame.wired){
@@ -6596,8 +6597,6 @@ function mgFullOpen(){
   document.documentElement.classList.add("mg-full-on");
   mgFrameFull(box, true);
   fitManageFrame();
-  const fs = box.querySelector(".mg-fs");
-  fs.textContent = "✕"; fs.title = "Leave full screen"; fs.setAttribute("aria-label", "Leave full screen");
   /* from the small frame's place and size to the whole screen */
   mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "12px",
                  transform: "translate(" + r.left + "px," + r.top + "px) scale(" + (r.width / innerWidth) + "," + (r.height / innerHeight) + ")" },
@@ -6621,8 +6620,6 @@ function mgFullShut(quick){
     document.documentElement.classList.remove("mg-full-on");
     mgFrameFull(box, false);
     if (hold) hold.remove();
-    const fs = box.querySelector(".mg-fs");
-    fs.textContent = "⛶"; fs.title = "Full screen"; fs.setAttribute("aria-label", "Show the preview full screen");
     fitManageFrame();
   });
 }
