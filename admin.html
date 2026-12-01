@@ -643,23 +643,40 @@ function crumbs(trail){
     }
   });
 }
-/* Where the browser knows (the Navigation API), a step with nowhere to go
-   is shown as unavailable; elsewhere both are always pressable and a step
-   with nowhere to go simply does nothing. */
-function paintNavButtons(){
+/* The console's Back and Forward stay inside the console. The tab's history
+   also holds the pages it hands over to (Mark work, View work, a preview)
+   and the console as it was before those, loaded again from scratch; the
+   browser's own Back steps into those, and so did these, onto a page whose
+   work was out of date. Where the browser says which steps belong to this
+   page (the Navigation API's sameDocument), these only take those, and are
+   shown as unavailable at the edge of them. Elsewhere they are the plain
+   history steps they always were. */
+function consoleStep(dir){
   const nav = window.navigation;
-  if (!nav || !("canGoBack" in nav)) return;
+  if (!nav || !nav.currentEntry || typeof nav.entries !== "function") return undefined;
+  const next = nav.entries()[nav.currentEntry.index + (dir === "back" ? -1 : 1)];
+  return next && next.sameDocument ? next : null;
+}
+function paintNavButtons(){
   const back = $("navBack"), fwd = $("navForward");
-  if (back) back.disabled = !nav.canGoBack;
-  if (fwd) fwd.disabled = !nav.canGoForward;
+  const b = consoleStep("back"), f = consoleStep("forward");
+  if (b === undefined) return;
+  if (back) back.disabled = !b;
+  if (fwd) fwd.disabled = !f;
 }
 /* A closed pop-up leaves its history entry ahead of the screen, with no
    screen of its own in it, so Forward would land on nothing and look broken.
    Forward steps over such entries until it reaches a screen. */
 let goingForward = 0;
+/* Each screen is pushed after its trail is drawn, so the buttons are
+   repainted whenever the step changes rather than with the trail. */
+try{ window.navigation && window.navigation.addEventListener("currententrychange", paintNavButtons); }catch(e){}
 function navStep(dir){
-  if (dir === "back") history.back();
-  else { goingForward = Date.now(); history.forward(); }
+  const step = consoleStep(dir);
+  if (step === null) return;                 // the edge of the console's own steps
+  if (dir === "forward") goingForward = Date.now();
+  if (step){ window.navigation.traverseTo(step.key); return; }
+  if (dir === "back") history.back(); else history.forward();
 }
 /* What the Refresh in the trail does: the screen's own refresh where it has
    one, which knows what to fetch again, and otherwise the screen drawn again
@@ -838,7 +855,11 @@ function show(view, quiet){
           history.state.hubYear !== hubYear || history.state.hubUnit !== hubUnit ||
           history.state.hubStrand !== hubStrand || history.state.hubPoint !== hubPoint ||
           (view === "studentView" && history.state.stu !== state.stu)){
-        history.pushState(state, "", location.pathname + location.search);
+        /* The step the page loaded on has no screen in it yet. The first
+           screen fills it rather than adding one after it, or Back's first
+           press landed on that empty step and nothing changed. */
+        if (!history.state) history.replaceState(state, "", location.pathname + location.search);
+        else history.pushState(state, "", location.pathname + location.search);
       }
     }catch(e){}
   }
@@ -869,7 +890,8 @@ try{
     }
     setTimeout(paintNavButtons, 0);
     if (!st || !st.view){
-      if (st && st.modal && Date.now() - goingForward < 1500){ goingForward = Date.now(); history.forward(); }
+      /* not past the last of the console's own steps into another page */
+      if (st && st.modal && Date.now() - goingForward < 1500 && consoleStep("forward") !== null){ goingForward = Date.now(); history.forward(); }
       return;
     }
     goingForward = 0;

@@ -588,7 +588,13 @@
     list.innerHTML = ""; head.innerHTML = ""; if (foot) foot.innerHTML = "";
     const mine = assigns.find(a => a.lesson_id === lessonId && a.group_name.toLowerCase() === cls.toLowerCase());
     const live = mine ? !!mine.published : !!catOf(lessonId).published;
-    sub.textContent = "Pacing for " + cls + (live ? "" : "  ·  not published yet, so " + cls + " cannot see it");
+    /* On the Manage panel the class is already in the trail above and the
+       lesson is picked out beside it, so the line says something only when
+       the lesson is not published, which changes what pacing it does. */
+    sub.textContent = onPage
+      ? (live ? "" : "Not published yet, so " + cls + " cannot see it")
+      : "Pacing for " + cls + (live ? "" : "  ·  not published yet, so " + cls + " cannot see it");
+    sub.hidden = !sub.textContent;
 
     /* Lock for marking comes first, because it is what a teacher opens
        Manage for once the class has handed an assessment in. */
