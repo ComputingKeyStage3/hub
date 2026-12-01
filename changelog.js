@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.0.7", text:"Manage panel trial: a clear Close button on the left, no state pills in the lesson list (closed lessons are greyed and drafts fold under Drafts), and the preview grows to full screen and back smoothly." },
   { v:"19.0.6", text:"Open, Closed and Scheduled on a lesson card no longer jump in size when pointed at. In the Manage panel trial: full screen covers the whole screen, the panel uses the full width, locked task titles keep their space, and Exit preview sits top right." },
   { v:"19.0.5", text:"The Manage panel trial is tidier. Lessons, Home learning and Cover are a dropdown beside it, the preview is bigger and changes task straight away, and its full screen button grows it over the page without loading it again. Who is where has been taken out." },
   { v:"19.0.4", text:"The Manage trial in Settings is now a panel on the right, with the class's other lessons in a slim list beside it to switch between. Who is on each task loads only when you press Show who is where. With the trial on, previewing a lesson shows a small Exit preview button instead of the banner." },

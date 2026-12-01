@@ -9602,17 +9602,23 @@ body.rv-only .home-page{max-width:none}
 /* The console moves the heading and its buttons into a .viewhead; adding
    a lesson can wait until Manage is shut. */
 #lessonsView.mg-open > .toolrow, #lessonsView.mg-open > .viewhead .vh-actions{display:none}
-/* Lessons, Home learning and Cover are a dropdown in the slim column, where
-   three tabs do not fit (kindSelect in admin.html). */
-.kindsel{display:none}
+/* Only lessons can be managed (home learning and cover have nothing to pace),
+   so the slim column has no Lessons, Home learning and Cover to choose from. */
 #lessonsView.mg-open > .subtabs{display:none}
-#lessonsView.mg-open > .kindsel{display:block; width:100%; margin:0 0 10px}
 #lessonsView.mg-open .classhead h2{font-size:var(--text-lg)}
 #lessonsView.mg-open #lessonGrid .lessongrid{grid-template-columns:minmax(0,1fr); gap:8px}
 #lessonsView.mg-open #lessonGrid .lessonpill{padding:10px 12px; cursor:pointer}
 #lessonsView.mg-open #lessonGrid .lessonpill :is(.lp-acts, .lp-note, .lp-from, .chip-when){display:none}
-/* in the slim column the pill only says its state, pointed at or not */
-#lessonsView.mg-open #lessonGrid .chip-live .chip-state{visibility:visible}
+/* No state pills in the slim column, where they took half the width: a
+   closed lesson is greyed out instead, and drafts are folded away under
+   their own line (mgFoldDrafts in admin.html). */
+#lessonsView.mg-open #lessonGrid .lessonpill .chip-live{display:none}
+#lessonsView.mg-open #lessonGrid .lessonpill[data-state=closed]:not(.mg-current){opacity:.5}
+#lessonsView.mg-open #lessonGrid .mg-drafts{display:flex; flex-direction:column; gap:8px}
+#lessonsView.mg-open #lessonGrid .mg-drafts > summary{cursor:pointer; font-weight:700; font-size:var(--text-sm);
+  color:var(--muted); padding:8px 4px; list-style-position:inside}
+#lessonsView.mg-open #lessonGrid .mg-drafts .lessonpill{opacity:.75}
+#lessonsView.mg-open #lessonGrid .mg-drafts .lessonpill.mg-current{opacity:1}
 #lessonsView.mg-open #lessonGrid .lessonpill .lp-head{gap:6px}
 #lessonsView.mg-open #lessonGrid .lessonpill .lp-head b{font-size:var(--text-sm)}
 #lessonsView.mg-open #lessonGrid .lessonpill.mg-current{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber); cursor:default}
@@ -9624,6 +9630,7 @@ body.rv-only .home-page{max-width:none}
   border-radius:var(--rad-lg); padding:14px 18px 18px; margin-top:6px}
 #manageView .mg-bar{display:flex; align-items:center; gap:6px; margin-bottom:4px}
 #manageView .mg-bar h2{flex:1; margin:0; min-width:0}
+#manageView .mg-close{flex:none; font-weight:700}
 #manageView .mg-body{display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start}
 /* the preview gets the larger share, side by side once there is room */
 @media (min-width:1200px){
@@ -9634,7 +9641,10 @@ body.rv-only .home-page{max-width:none}
 #manageView .mg-side{min-width:0}
 .mg-head{display:flex; flex-direction:column; gap:2px; margin-bottom:8px}
 .mg-head .sub{font-size:.85em; opacity:.75}
-.mg-frame{position:relative; width:100%; aspect-ratio:4/3; overflow:hidden; border-radius:var(--rad-md); border:1px solid var(--line-2); background:#fff}
+/* The edge is a shadow, not a border, so the frame is the same size small and
+   full screen and nothing jumps when it finishes growing. */
+.mg-frame{position:relative; width:100%; aspect-ratio:16/10; overflow:hidden; border-radius:var(--rad-md);
+  box-shadow:0 0 0 1px var(--line-2); background:#fff}
 /* by id, because a wider rule caps every iframe at its box, which drew
    the lesson at a phone's width */
 #mgSide .mg-frame iframe{position:absolute; left:0; top:0; max-width:none; max-height:none; border:0; transform-origin:0 0; pointer-events:none}
@@ -9646,7 +9656,7 @@ body.rv-only .home-page{max-width:none}
    carries on rather than loading again. Its way back sits top left, where
    the lesson's own way out would be, clear of the lesson's Settings. */
 #mgSide .mg-frame.mg-full{position:fixed; inset:0; z-index:3000; width:auto; aspect-ratio:auto;
-  border:0; border-radius:0}
+  border-radius:0; box-shadow:none}
 #mgSide .mg-frame.mg-full iframe{pointer-events:auto}
 /* full screen, the lesson's own Exit preview is the way back (lesson.html) */
 #mgSide .mg-frame.mg-full .mg-fs{display:none}

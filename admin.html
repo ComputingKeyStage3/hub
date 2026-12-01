@@ -515,9 +515,10 @@ setTimeout(function(){
          everyone else. -->
     <section id="manageView" class="mg-panel" hidden aria-labelledby="mgTitle">
       <div class="mg-bar">
+        <!-- first in the bar, with words, so the way back to the lessons is
+             found without looking for a small cross on the far side -->
+        <button class="btn-ghost mg-close" id="closeManage">&larr; Close</button>
         <h2 id="mgTitle"></h2>
-        <button class="btn-ghost iconbtn" id="refManage" title="Refresh">&#8635;</button>
-        <button class="btn-ghost iconbtn" id="closeManage" title="Close">&#10005;</button>
       </div>
       <div class="mg-body" id="mgBody">
         <div class="mg-main" id="mgMain"></div>
@@ -2831,31 +2832,6 @@ function paintKindTabs(bar, list, repaint){
     repaint();
   });
 }
-/* The same choice as a dropdown, beside the tabs and shown instead of them
-   while the Manage panel has the lessons in a slim column (style.css), where
-   three tabs do not fit. Choosing presses the matching tab, so there is one
-   way the kind is changed. */
-function kindSelect(bar, list){
-  let s = bar.nextElementSibling;
-  if (!s || !s.classList.contains("kindsel")){
-    s = document.createElement("select");
-    s.className = "sel kindsel";
-    s.setAttribute("aria-label", "Kind of lesson");
-    s.addEventListener("change", () => {
-      const b = bar.querySelector('[data-kind="' + s.value + '"]');
-      if (b) b.click();
-    });
-    bar.parentNode.insertBefore(s, bar.nextSibling);
-  }
-  s.innerHTML = "";
-  LESSON_KINDS.forEach(k => {
-    const n = list.filter(l => kindOf(l) === k.id).length;
-    const o = el("option", "", k.name + (n ? " (" + n + ")" : ""));
-    o.value = k.id;
-    if (k.id === lessonKind) o.selected = true;
-    s.appendChild(o);
-  });
-}
 function kindShelf(list, bar, box, repaint){
   paintKindTabs(bar, list, repaint);
   const shown = list.filter(l => kindOf(l) === lessonKind);
@@ -4423,11 +4399,6 @@ async function toResults(){
 if (!OFFLINE){ const tile = $("openResults"); if (tile) tile.hidden = false; }
 on("openResults", "click", toResults);
 on("closeManage", "click", () => shutManagePanel(false));
-on("refManage", "click", async () => {
-  if (!lessonId || !lessonJson) return;
-  await refreshRelease();
-  paintTasks(); paintManageSide();
-});
 on("refResults", "click", async () => {
   try{ await loadCatalogue(true); }catch(e){}
   toResults().then(() => window.resultsBook.refresh());
@@ -5487,7 +5458,6 @@ function paintLessonGrid(){
      carries a part. */
   const shelf = classLessonsIn(unit).filter(l => (l.subunit || "") === subunit);
   paintKindTabs($("classKinds"), shelf, paintLessonGrid);
-  kindSelect($("classKinds"), shelf);
   const mine = shelf.filter(l => kindOf(l) === lessonKind);
   if (!mine.length){
     g.appendChild(el("p","hint","No " + kindWords() + " here yet for " + cls + ". Add one with “+ Add existing”."));
@@ -5506,6 +5476,10 @@ function paintLessonGrid(){
     const closed = live && a && a.close_on && a.close_on < ymd(new Date());
     const card = el("div","lessonpill");
     card.dataset.lesson = l.lesson_id;
+    /* for the Manage panel's slim column, which greys closed lessons, folds
+       drafts away and puts them back in this order when it shuts */
+    card.dataset.state = scheduled ? "scheduled" : closed ? "closed" : live ? "open" : "draft";
+    card.dataset.order = String(grid.children.length);
     const head = el("div","lp-head");
     head.appendChild(el("b","", titleOf(l.lesson_id)));
     /* The pill shows its state, and swaps to the date when pointed at —
@@ -6468,6 +6442,7 @@ function openManagePanel(){
   const before = mgCardRects();
   view.classList.add("mg-open");
   panel.hidden = false;
+  mgFoldDrafts(true);
   mgGlide(before);
   /* the preview is scaled to its column, which is still growing */
   mgThen(mgAnim(panel, [{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], 380),
@@ -6485,15 +6460,45 @@ function shutManagePanel(quick){
     view.classList.remove("mg-open");
     panel.hidden = true;
     $("mgMain").innerHTML = ""; $("mgSide").innerHTML = "";
-    markManagedCard();
+    markManagedCard();          // unfolds the drafts, now the panel is hidden
     mgGlide(before);
   });
 }
-/* The lesson open in the panel is picked out in the column. */
+/* The lesson open in the panel is picked out in the column. Called after
+   every repaint of the lessons, so it is also where the drafts are folded. */
 function markManagedCard(){
   const open = !$("manageView").hidden;
+  mgFoldDrafts(open);
   document.querySelectorAll("#lessonGrid .lessonpill").forEach(c =>
     c.classList.toggle("mg-current", open && c.dataset.lesson === lessonId));
+  /* a draft being managed is not hidden in a folded list */
+  const cur = document.querySelector("#lessonGrid .mg-drafts .mg-current");
+  if (cur) cur.closest("details").open = true;
+}
+/* In the slim column the drafts go under one folded Drafts line at the
+   bottom, since nobody is pacing a lesson the class cannot see yet. The
+   cards themselves move, and go back in their old order when the panel
+   shuts, so the grid is never drawn twice. */
+function mgFoldDrafts(on){
+  const grid = document.querySelector("#lessonGrid .lessongrid"); if (!grid) return;
+  let fold = grid.querySelector(":scope > details.mg-drafts");
+  if (!on){
+    if (!fold) return;
+    fold.querySelectorAll(".lessonpill").forEach(c => grid.appendChild(c));
+    fold.remove();
+    [...grid.children].sort((x, y) => (+x.dataset.order) - (+y.dataset.order)).forEach(c => grid.appendChild(c));
+    return;
+  }
+  const drafts = [...grid.querySelectorAll(":scope > .lessonpill[data-state=draft]")];
+  if (!drafts.length && !fold) return;
+  if (!fold){
+    fold = document.createElement("details");
+    fold.className = "mg-drafts";
+    fold.appendChild(document.createElement("summary"));
+    grid.appendChild(fold);
+  }
+  drafts.forEach(c => fold.appendChild(c));
+  fold.querySelector("summary").textContent = "Drafts (" + fold.querySelectorAll(".lessonpill").length + ")";
 }
 function paintManageSide(){
   const side = $("mgSide"); if (!side || !lessonJson) return;
@@ -6510,8 +6515,7 @@ function paintManageSide(){
     frameBox = el("div","mg-frame");
     const f = document.createElement("iframe");
     f.title = "Preview of this task"; f.tabIndex = -1;
-    /* drawn at a laptop's size and scaled to the column in fitManageFrame */
-    f.style.width = "1200px"; f.style.height = "900px";
+    /* drawn at the size of the screen and scaled to the column in fitManageFrame */
     /* A thumbnail has no use for the preview's own way out. Full screen it
        is the way out, top right where the button that opened it was, and
        pressing it shrinks the preview back (lesson.html). Same origin, so it
@@ -6570,37 +6574,58 @@ function mgShowTask(f, i){
   delete f.dataset.ready;
   f.src = "lesson.html?id=" + encodeURIComponent(lessonId) + "&preview=" + i;
 }
-/* The lesson is drawn at a laptop's width and shrunk to the column, so the
-   preview looks like what a student sees rather than a phone's layout. Full
-   screen, it is the size of the screen and not scaled at all. */
+/* The small preview is the lesson drawn at the size and shape of this
+   screen, shrunk to fit the column. That is so full screen is the very same
+   picture at full size: growing and shrinking is then one even zoom, with
+   nothing in the lesson laid out again part way through. Drawn at any other
+   size, the lesson rearranged itself mid-zoom and snapped at the end. */
 function fitManageFrame(){
   const box = document.querySelector("#mgSide .mg-frame"); if (!box) return;
   const f = box.querySelector("iframe");
+  const vw = innerWidth, vh = innerHeight;
+  f.style.width = vw + "px"; f.style.height = vh + "px";
   if (box.classList.contains("mg-full")){
-    f.style.width = "100%"; f.style.height = "100%"; f.style.transform = "none";
+    box.style.aspectRatio = "";
+    f.style.transform = "none";
     return;
   }
+  box.style.aspectRatio = vw + " / " + vh;
   const w = box.clientWidth; if (!w) return;
-  f.style.width = "1200px"; f.style.height = "900px";
-  f.style.transform = "scale(" + (w / 1200) + ")";
+  f.style.transform = "scale(" + (w / vw) + ")";
 }
+/* Where the small preview sits, as the transform that puts the full screen
+   frame there. One scale for both directions, because the two are the same
+   shape, and the corner rounded by the amount that looks like 12px once it
+   is shrunk. */
+function mgSmallAt(r){
+  const k = r.width / innerWidth;
+  return { transformOrigin: "0 0", borderRadius: (12 / k) + "px",
+           transform: "translate(" + r.left + "px," + r.top + "px) scale(" + k + ")" };
+}
+/* even rather than snappy: a sharp start covered most of the screen in the
+   first moments and read as a jump */
+const MG_ZOOM = "cubic-bezier(.4, 0, .2, 1)";
 /* Full screen grows the preview out of its place in the panel to cover the
    page, and shrinks it back. The frame itself moves, by position:fixed, and
    is never taken out of the page: moving an iframe in the page reloads it. */
 function mgFullOpen(){
   const box = document.querySelector("#mgSide .mg-frame");
   if (!box || box.classList.contains("mg-full")) return;
+  /* A transform still running on anything around it (the panel sliding in)
+     makes position:fixed measure from that instead of the screen, and full
+     screen would only fill the panel. So whatever is moving finishes first. */
+  for (let n = box.parentElement; n; n = n.parentElement)
+    if (n.getAnimations) n.getAnimations().forEach(x => x.finish());
   const r = box.getBoundingClientRect();
   const hold = el("div","mg-frame-hold"); hold.style.height = r.height + "px";
   box.parentNode.insertBefore(hold, box);
   box.classList.add("mg-full");
   document.documentElement.classList.add("mg-full-on");
-  mgFrameFull(box, true);
   fitManageFrame();
-  /* from the small frame's place and size to the whole screen */
-  mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "12px",
-                 transform: "translate(" + r.left + "px," + r.top + "px) scale(" + (r.width / innerWidth) + "," + (r.height / innerHeight) + ")" },
-               { transformOrigin: "0 0", borderRadius: "0px", transform: "none" }], 420);
+  /* Exit preview comes into the lesson's bar once it has finished growing,
+     so the bar does not rearrange itself while it is still moving. */
+  mgThen(mgAnim(box, [mgSmallAt(r), { transformOrigin: "0 0", borderRadius: "0px", transform: "none" }], 460, MG_ZOOM),
+         460, () => { if (box.classList.contains("mg-full")) mgFrameFull(box, true); });
 }
 function mgFrameFull(box, on){
   try{ box.querySelector("iframe").contentDocument.documentElement.classList.toggle("mg-in-full", on); }catch(e){}
@@ -6610,15 +6635,12 @@ function mgFullShut(quick){
   if (!box || !box.classList.contains("mg-full")) return;
   const hold = box.parentNode.querySelector(".mg-frame-hold");
   const r = hold ? hold.getBoundingClientRect() : null;
+  mgFrameFull(box, false);        // the bar settles before it starts to move
   const a = (quick || !r) ? null :
-    mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "0px", transform: "none" },
-                 { transformOrigin: "0 0", borderRadius: "12px",
-                   transform: "translate(" + r.left + "px," + r.top + "px) scale(" + (r.width / innerWidth) + "," + (r.height / innerHeight) + ")" }],
-           320, "cubic-bezier(.4, 0, .2, 1)");
-  mgThen(a, 320, () => {
+    mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "0px", transform: "none" }, mgSmallAt(r)], 400, MG_ZOOM);
+  mgThen(a, 400, () => {
     box.classList.remove("mg-full");
     document.documentElement.classList.remove("mg-full-on");
-    mgFrameFull(box, false);
     if (hold) hold.remove();
     fitManageFrame();
   });
