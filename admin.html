@@ -2831,6 +2831,31 @@ function paintKindTabs(bar, list, repaint){
     repaint();
   });
 }
+/* The same choice as a dropdown, beside the tabs and shown instead of them
+   while the Manage panel has the lessons in a slim column (style.css), where
+   three tabs do not fit. Choosing presses the matching tab, so there is one
+   way the kind is changed. */
+function kindSelect(bar, list){
+  let s = bar.nextElementSibling;
+  if (!s || !s.classList.contains("kindsel")){
+    s = document.createElement("select");
+    s.className = "sel kindsel";
+    s.setAttribute("aria-label", "Kind of lesson");
+    s.addEventListener("change", () => {
+      const b = bar.querySelector('[data-kind="' + s.value + '"]');
+      if (b) b.click();
+    });
+    bar.parentNode.insertBefore(s, bar.nextSibling);
+  }
+  s.innerHTML = "";
+  LESSON_KINDS.forEach(k => {
+    const n = list.filter(l => kindOf(l) === k.id).length;
+    const o = el("option", "", k.name + (n ? " (" + n + ")" : ""));
+    o.value = k.id;
+    if (k.id === lessonKind) o.selected = true;
+    s.appendChild(o);
+  });
+}
 function kindShelf(list, bar, box, repaint){
   paintKindTabs(bar, list, repaint);
   const shown = list.filter(l => kindOf(l) === lessonKind);
@@ -4401,7 +4426,6 @@ on("closeManage", "click", () => shutManagePanel(false));
 on("refManage", "click", async () => {
   if (!lessonId || !lessonJson) return;
   await refreshRelease();
-  await loadManageRows(true);
   paintTasks(); paintManageSide();
 });
 on("refResults", "click", async () => {
@@ -5463,6 +5487,7 @@ function paintLessonGrid(){
      carries a part. */
   const shelf = classLessonsIn(unit).filter(l => (l.subunit || "") === subunit);
   paintKindTabs($("classKinds"), shelf, paintLessonGrid);
+  kindSelect($("classKinds"), shelf);
   const mine = shelf.filter(l => kindOf(l) === lessonKind);
   if (!mine.length){
     g.appendChild(el("p","hint","No " + kindWords() + " here yet for " + cls + ". Add one with “+ Add existing”."));
@@ -6246,8 +6271,7 @@ function lastManaged(){ try{ return sessionStorage.getItem("hub_manage") || ""; 
 async function manageLesson(id){
   lessonId = id;
   workCache = { key: "", rows: [], t: 0 };
-  mgPick = -1; mgCounts = null; mgWho = []; mgFailed = "";
-  mgWhoOpen = false;
+  mgPick = -1;
   if (managePanelHere()){
     /* The panel opens straight away with a wait in it, as the pop-up does,
        and the lesson fills it once it has arrived. Already open, it is
@@ -6298,7 +6322,6 @@ function openManage(){
     markManagedCard();
     rememberManaging(lessonId);
     paintManageSide();
-    if (mgWhoOpen) startManagePoll();     // only once asked for
     return;
   }
   openModal(box => {
@@ -6378,69 +6401,16 @@ function fillManage(box){
   }
 }
 
-/* ---------- Manage as a page (trial) ----------
+/* ---------- Manage as a panel (trial) ----------
    Off unless a teacher turns it on in Settings, and per device, so trying
-   it changes nothing for anyone else. Beside the task list it shows how
-   many students are on each page and a small preview of one page: the one
-   most of the class is on until a row is picked. Where a student is comes
-   from __step in their work row, so it is as fresh as their last save, and
-   says "last saved" rather than pretending to be live. */
+   it changes nothing for anyone else. The pacing on the left of the panel
+   and a preview of one task beside it: the last task opened, until a row is
+   picked. Where each student has got to was tried here and taken out: it
+   needed every student's work fetched before it could say anything, and
+   the wait was worse than not knowing. */
 function managePageOn(){
   try{ return !!((JSON.parse(localStorage.getItem("hub_prefs") || "{}").ui || {}).managePage); }
   catch(e){ return false; }
-}
-let mgPick = -1;           // the page a teacher picked; -1 follows the class
-let mgCounts = null;       // students on each page, finished, not started
-let mgWho = [];            // { st, row, idx, step, done } for each student
-let mgRowsAll = [];
-let mgTimer = null;
-let mgFailed = "";
-function mgShown(){
-  if (mgPick >= 0) return mgPick;
-  const n = lessonJson ? lessonJson.blocks.length : 0;
-  /* Until the class has been asked for there is no telling where it is, so
-     the preview starts on the last task opened, which is where the teacher
-     has paced it to. */
-  if (!mgCounts){
-    for (let i = 0; i < n; i++) if (locks.has(i)) return Math.max(i - 1, 0);
-    return 0;
-  }
-  let best = 0;
-  if (mgCounts) for (let i = 1; i < n; i++) if ((mgCounts[i] || 0) > (mgCounts[best] || 0)) best = i;
-  return best;
-}
-async function loadManageRows(fresh){
-  if (fresh) workCache.t = 0;
-  try{
-    const roster = await getRoster(), rows = await getWorkRows();
-    const n = lessonJson.blocks.length;
-    const counts = { finished: 0, notStarted: 0 };
-    const who = [];
-    roster.forEach(st => {
-      const idx = rows.findIndex(w => w.username === st.username);
-      const row = rows[idx], d = row && row.data;
-      if (!d){ counts.notStarted++; who.push({ st, row: null, idx: -1, step: -1, done: false }); return; }
-      const done = !!d.__done;
-      const step = Math.min(Math.max(typeof d.__step === "number" ? d.__step : 0, 0), n - 1);
-      if (done) counts.finished++; else counts[step] = (counts[step] || 0) + 1;
-      who.push({ st, row, idx, step, done, saved: d.__saved });
-    });
-    mgCounts = counts; mgWho = who; mgRowsAll = rows; mgFailed = "";
-  }catch(e){ mgFailed = e.message || "Could not load the class."; }
-}
-function stopManagePoll(){ clearInterval(mgTimer); mgTimer = null; }
-async function startManagePoll(){
-  stopManagePoll();
-  const tick = async (fresh) => {
-    if ($("manageView").hidden || !lessonJson) return;
-    await loadManageRows(fresh);
-    paintTasks(); paintManageSide();
-  };
-  tick(false);
-  /* Slow on purpose: one teacher's screen asking every 25 seconds is nothing,
-     and a count that jumps about every few seconds is harder to read. Not
-     while the tab is in the background. */
-  mgTimer = setInterval(() => { if (!document.hidden) tick(true); }, 25000);
 }
 function managePanelHere(){
   /* The panel lives on a class's lessons screen. Manage opened from anywhere
@@ -6448,7 +6418,14 @@ function managePanelHere(){
      of lessons there to sit beside. */
   return managePageOn() && !$("lessonsView").hidden;
 }
-let mgWhoOpen = false;     // the names under the preview, shown on request
+let mgPick = -1;           // the task a teacher picked; -1 is the last one opened
+function mgShown(){
+  if (mgPick >= 0) return mgPick;
+  /* where the teacher has paced the class to: the task before the first lock */
+  const n = lessonJson ? lessonJson.blocks.length : 0;
+  for (let i = 0; i < n; i++) if (locks.has(i)) return Math.max(i - 1, 0);
+  return 0;
+}
 /* Movement here is the Web Animations API, as in motion.js: style.css stops
    every CSS transition on a machine with Windows animation effects off,
    which is every machine in school. Settings > Reduce animation still
@@ -6458,6 +6435,14 @@ function mgMoves(){ return document.documentElement.dataset.motion !== "less"; }
 function mgAnim(node, frames, ms, ease){
   if (!node || !node.animate || !mgMoves()) return null;
   try{ return node.animate(frames, { duration: ms, easing: ease || MG_EASE }); }catch(e){ return null; }
+}
+/* A finish that happens whether or not the animation gets to run: a tab
+   that is not being drawn holds its animations still, and something waiting
+   on one would never happen. */
+function mgThen(anim, ms, fn){
+  let done = false;
+  const once = () => { if (!done){ done = true; fn(); } };
+  if (anim){ anim.onfinish = once; setTimeout(once, ms + 80); } else once();
 }
 function mgArrive(node){
   mgAnim(node, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 260);
@@ -6484,30 +6469,25 @@ function openManagePanel(){
   view.classList.add("mg-open");
   panel.hidden = false;
   mgGlide(before);
-  const a = mgAnim(panel, [{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], 380);
   /* the preview is scaled to its column, which is still growing */
-  if (a) a.finished.then(fitManageFrame, () => {});
+  mgThen(mgAnim(panel, [{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], 380),
+         380, fitManageFrame);
 }
 function shutManagePanel(quick){
   const view = $("lessonsView"), panel = $("manageView");
   if (!panel || panel.hidden) return;
-  stopManagePoll();
+  mgFullShut(true);
   forgetManaging();
-  let done = false;
-  const finish = () => {
-    if (done) return; done = true;
+  const a = quick ? null : mgAnim(panel, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(32px)" }],
+                                  180, "cubic-bezier(.4, 0, 1, 1)");
+  mgThen(a, 180, () => {
     const before = quick ? [] : mgCardRects();
     view.classList.remove("mg-open");
     panel.hidden = true;
     $("mgMain").innerHTML = ""; $("mgSide").innerHTML = "";
     markManagedCard();
     mgGlide(before);
-  };
-  const a = quick ? null : mgAnim(panel, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(32px)" }],
-                                  180, "cubic-bezier(.4, 0, 1, 1)");
-  /* A tab that is not being drawn holds its animations still, and a panel
-     waiting on one would never close, so a timer finishes it regardless. */
-  if (a){ a.onfinish = finish; setTimeout(finish, 260); } else finish();
+  });
 }
 /* The lesson open in the panel is picked out in the column. */
 function markManagedCard(){
@@ -6515,24 +6495,15 @@ function markManagedCard(){
   document.querySelectorAll("#lessonGrid .lessonpill").forEach(c =>
     c.classList.toggle("mg-current", open && c.dataset.lesson === lessonId));
 }
-function sinceSaved(iso){
-  const t = Date.parse(iso || ""); if (!t) return "";
-  const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? "saved just now" : m < 60 ? "saved " + m + " min ago" : "saved over an hour ago";
-}
 function paintManageSide(){
   const side = $("mgSide"); if (!side || !lessonJson) return;
   const i = mgShown(), b = lessonJson.blocks[i];
   if (!b){ side.innerHTML = ""; return; }
-  /* The frame is kept between repaints and only pointed somewhere new when
-     the page changes, or every count refresh would reload the lesson. */
   let frameBox = side.querySelector(".mg-frame");
-  const src = "lesson.html?id=" + encodeURIComponent(lessonId) + "&preview=" + i;
   const head = side.querySelector(".mg-head") || el("div","mg-head");
   head.innerHTML = "";
   head.appendChild(el("b","", "Task " + (i + 1) + " · " + stepTitle(b, i)));
-  head.appendChild(el("span","sub", mgPick >= 0 ? "Picked from the list"
-                                    : mgCounts ? "Where most of the class is" : "The last task opened"));
+  head.appendChild(el("span","sub", mgPick >= 0 ? "Picked from the list" : "The last task opened"));
   if (!frameBox){
     side.innerHTML = "";
     side.appendChild(head);
@@ -6543,106 +6514,117 @@ function paintManageSide(){
     f.style.width = "1200px"; f.style.height = "900px";
     /* A thumbnail has no use for the preview's own way back, which would
        only be a band across the top of a small picture. Same origin, so it
-       can be reached in. Faded back in once the new page has drawn. */
+       can be reached in. */
     f.addEventListener("load", () => {
       try{
         const d = f.contentDocument;
         const s = d.createElement("style");
-        s.textContent = ".viewbar{display:none !important}";
+        /* and full screen, room at the left of its bar for the way back */
+        s.textContent = ".viewbar{display:none !important}" +
+                        "html.mg-in-full .topbar{padding-left:60px !important}";
         d.head.appendChild(s);
       }catch(e){}
-      f.style.opacity = "";
+      f.dataset.ready = "1";
       mgAnim(f, [{ opacity: 0 }, { opacity: 1 }], 220, "ease-out");
+      /* a task picked while it was still loading */
+      if (f.dataset.want){ const w = parseInt(f.dataset.want, 10); delete f.dataset.want; mgShowTask(f, w); }
     });
     frameBox.appendChild(f);
+    /* Full screen grows this same frame over the page, so the lesson in it
+       is never loaded twice. */
+    const fs = el("button","btn-ghost iconbtn mg-fs","⛶");
+    fs.type = "button"; fs.title = "Full screen"; fs.setAttribute("aria-label", "Show the preview full screen");
+    fs.addEventListener("click", () => frameBox.classList.contains("mg-full") ? mgFullShut(false) : mgFullOpen());
+    frameBox.appendChild(fs);
     side.appendChild(frameBox);
-    side.appendChild(el("div","mg-tools"));
-    side.appendChild(el("div","mg-who"));
-    if (!fitManageFrame.wired){ window.addEventListener("resize", fitManageFrame); fitManageFrame.wired = true; }
+    if (!fitManageFrame.wired){
+      window.addEventListener("resize", fitManageFrame);
+      document.addEventListener("keydown", e => { if (e.key === "Escape") mgFullShut(false); });
+      fitManageFrame.wired = true;
+    }
   }
-  const f = frameBox.querySelector("iframe");
-  if (f.dataset.src !== src){
-    /* the old page goes out of sight rather than being seen to change */
-    if (f.dataset.src && mgMoves()) f.style.opacity = "0";
-    f.dataset.src = src; f.src = src;
-  }
+  mgShowTask(frameBox.querySelector("iframe"), i);
   fitManageFrame();
-
-  const tools = side.querySelector(".mg-tools"); tools.innerHTML = "";
-  const full = el("button","btn-ghost","Open full size");
-  full.addEventListener("click", () => consoleNav.go(src));
-  tools.appendChild(full);
-  if (mgPick >= 0){
-    const follow = el("button","btn-ghost","Follow the class");
-    follow.addEventListener("click", () => { mgPick = -1; paintTasks(); paintManageSide(); });
-    tools.appendChild(follow);
+}
+/* Picking another task turns the page inside the lesson that is already
+   loaded, which is instant; loading lesson.html again for every row clicked
+   showed its loading screen every time. Only a new lesson loads. */
+function mgShowTask(f, i){
+  const w = f.contentWindow;
+  if (f.dataset.lesson === lessonId && f.dataset.ready && w && typeof w.showStep === "function"){
+    if (f.dataset.step === String(i)) return;
+    try{
+      w.showStep(i);
+      w.scrollTo(0, 0);
+      f.dataset.step = String(i);
+      mgAnim(f, [{ opacity: .4 }, { opacity: 1 }], 200, "ease-out");
+      return;
+    }catch(e){ /* falls through to loading it */ }
   }
-
-  /* Where the class is costs a trip to the server for every student's work,
-     so nothing about it is fetched, counted or shown until it is asked for:
-     the panel opens on the pacing and the preview alone. Asked for, the
-     counts appear on the tasks and the names come out in a box of their own
-     that scrolls, so thirty of them never stretch the page. */
-  const whoBox = side.querySelector(".mg-who");
-  /* redrawn every refresh, so where the names were scrolled to is kept */
-  const wasList = whoBox.querySelector(".mg-wholist");
-  const keptScroll = wasList ? wasList.scrollTop : 0;
-  const firstShow = !wasList;
-  whoBox.innerHTML = "";
-  if (!mgWhoOpen){
-    const ask = el("button","btn-ghost mg-whobtn","Show who is where");
-    ask.setAttribute("aria-expanded", "false");
-    ask.addEventListener("click", () => { mgWhoOpen = true; paintManageSide(); startManagePoll(); });
-    whoBox.appendChild(ask);
+  if (f.dataset.lesson === lessonId && !f.dataset.ready){
+    if (f.dataset.step !== String(i)) f.dataset.want = String(i);
     return;
   }
-  if (mgFailed){ whoBox.appendChild(el("p","hint", mgFailed)); return; }
-  if (!mgCounts){ whoBox.appendChild(waiting("Finding the class", true)); return; }
-  const here = mgWho.filter(w => !w.done && w.step === i);
-  const sumRow = el("div","mg-sumrow");
-  sumRow.appendChild(el("p","mg-sum", here.length
-    ? here.length + (here.length === 1 ? " student is" : " students are") + " on this task"
-    : "Nobody is on this task"));
-  const hide = el("button","btn-ghost mg-whobtn","Hide");
-  hide.setAttribute("aria-expanded", "true");
-  hide.addEventListener("click", () => {
-    /* Hidden is the same as never asked: no counts, and no more asking. */
-    const shut = () => { mgWhoOpen = false; mgCounts = null; mgWho = []; stopManagePoll(); paintTasks(); paintManageSide(); };
-    const box = whoBox.querySelector(".mg-whobody");
-    const a = box && mgAnim(box, [{ height: box.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0 }],
-                            180, "cubic-bezier(.4, 0, 1, 1)");
-    let gone = false; const once = () => { if (!gone){ gone = true; shut(); } };
-    if (a){ a.onfinish = once; setTimeout(once, 240); } else once();
-  });
-  sumRow.appendChild(hide);
-  whoBox.appendChild(sumRow);
-  const body = el("div","mg-whobody");
-  const list = el("div","mg-wholist");
-  here.forEach(w => {
-    const line = el("div","who-row");
-    line.appendChild(el("span","nm", w.st.display_name));
-    line.appendChild(el("span","st", sinceSaved(w.saved)));
-    const v = el("button","btn-ghost iconbtn","\u{1F441}"); v.title = "View their work at this task";
-    v.addEventListener("click", () => inspect(mgRowsAll, w.idx, i));
-    line.appendChild(v);
-    list.appendChild(line);
-  });
-  if (here.length) body.appendChild(list);
-  const extra = [];
-  if (mgCounts.finished) extra.push(mgCounts.finished + " finished");
-  if (mgCounts.notStarted) extra.push(mgCounts.notStarted + " not started");
-  if (extra.length) body.appendChild(el("p","hint", extra.join(", ") + "."));
-  whoBox.appendChild(body);
-  list.scrollTop = keptScroll;
-  if (firstShow) mgAnim(body, [{ height: "0px", opacity: 0 }, { height: body.offsetHeight + "px", opacity: 1 }], 260);
+  f.dataset.lesson = lessonId; f.dataset.step = String(i);
+  delete f.dataset.ready;
+  f.src = "lesson.html?id=" + encodeURIComponent(lessonId) + "&preview=" + i;
 }
 /* The lesson is drawn at a laptop's width and shrunk to the column, so the
-   preview looks like what a student sees rather than a phone's layout. */
+   preview looks like what a student sees rather than a phone's layout. Full
+   screen, it is the size of the screen and not scaled at all. */
 function fitManageFrame(){
   const box = document.querySelector("#mgSide .mg-frame"); if (!box) return;
   const f = box.querySelector("iframe");
+  if (box.classList.contains("mg-full")){
+    f.style.width = "100%"; f.style.height = "100%"; f.style.transform = "none";
+    return;
+  }
   const w = box.clientWidth; if (!w) return;
+  f.style.width = "1200px"; f.style.height = "900px";
   f.style.transform = "scale(" + (w / 1200) + ")";
+}
+/* Full screen grows the preview out of its place in the panel to cover the
+   page, and shrinks it back. The frame itself moves, by position:fixed, and
+   is never taken out of the page: moving an iframe in the page reloads it. */
+function mgFullOpen(){
+  const box = document.querySelector("#mgSide .mg-frame");
+  if (!box || box.classList.contains("mg-full")) return;
+  const r = box.getBoundingClientRect();
+  const hold = el("div","mg-frame-hold"); hold.style.height = r.height + "px";
+  box.parentNode.insertBefore(hold, box);
+  box.classList.add("mg-full");
+  document.documentElement.classList.add("mg-full-on");
+  mgFrameFull(box, true);
+  fitManageFrame();
+  const fs = box.querySelector(".mg-fs");
+  fs.textContent = "✕"; fs.title = "Leave full screen"; fs.setAttribute("aria-label", "Leave full screen");
+  /* from the small frame's place and size to the whole screen */
+  mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "12px",
+                 transform: "translate(" + r.left + "px," + r.top + "px) scale(" + (r.width / innerWidth) + "," + (r.height / innerHeight) + ")" },
+               { transformOrigin: "0 0", borderRadius: "0px", transform: "none" }], 420);
+}
+function mgFrameFull(box, on){
+  try{ box.querySelector("iframe").contentDocument.documentElement.classList.toggle("mg-in-full", on); }catch(e){}
+}
+function mgFullShut(quick){
+  const box = document.querySelector("#mgSide .mg-frame");
+  if (!box || !box.classList.contains("mg-full")) return;
+  const hold = box.parentNode.querySelector(".mg-frame-hold");
+  const r = hold ? hold.getBoundingClientRect() : null;
+  const a = (quick || !r) ? null :
+    mgAnim(box, [{ transformOrigin: "0 0", borderRadius: "0px", transform: "none" },
+                 { transformOrigin: "0 0", borderRadius: "12px",
+                   transform: "translate(" + r.left + "px," + r.top + "px) scale(" + (r.width / innerWidth) + "," + (r.height / innerHeight) + ")" }],
+           320, "cubic-bezier(.4, 0, .2, 1)");
+  mgThen(a, 320, () => {
+    box.classList.remove("mg-full");
+    document.documentElement.classList.remove("mg-full-on");
+    mgFrameFull(box, false);
+    if (hold) hold.remove();
+    const fs = box.querySelector(".mg-fs");
+    fs.textContent = "⛶"; fs.title = "Full screen"; fs.setAttribute("aria-label", "Show the preview full screen");
+    fitManageFrame();
+  });
 }
 async function refreshRelease(){
   if (!lessonId) return;
@@ -6730,12 +6712,8 @@ function paintTasks(){
     row.appendChild(el("span","tn", (i+1) + "."));
     const t = el("span","", stepTitle(b, i)); t.style.flex = "1"; row.appendChild(t);
     if (managePageOn() && $("taskList").closest("#manageView")){
-      /* How many are on this page, and picking the row shows it on the
-         right. The row is the button, so the lock and the rest stop their
-         clicks reaching it. */
-      const n = mgCounts ? (mgCounts[i] || 0) : null;
-      if (n !== null) row.appendChild(el("span","mg-count" + (n ? "" : " none"),
-                                         n + (n === 1 ? " student" : " students")));
+      /* Picking the row shows it on the right. The row is the button, so
+         the lock and the rest stop their clicks reaching it. */
       row.classList.add("mg-pickable");
       if (i === mgShown()) row.classList.add("mg-picked");
       row.tabIndex = 0;
@@ -6784,8 +6762,6 @@ function summaryRow(){
   t.appendChild(el("span","sumname","Summary page"));
   t.appendChild(el("span","sub", open ? "Students can finish the lesson" : "Students cannot finish yet"));
   row.appendChild(t);
-  if (mgCounts && $("summaryFoot") && $("summaryFoot").closest("#manageView"))
-    row.appendChild(el("span","mg-count" + (mgCounts.finished ? "" : " none"), mgCounts.finished + " finished"));
   row.appendChild(el("span","statechip " + (open ? "open" : "shut"), open ? "Open" : "Locked"));
   const btns = el("span","taskbtns");
   const lock = el("button","btn-ghost iconbtn", open ? "\u{1F513}" : "\u{1F512}");

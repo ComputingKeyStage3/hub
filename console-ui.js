@@ -540,7 +540,6 @@
       markManagedCard();
       rememberManaging(lessonId);
       paintManageSide();
-      if (mgWhoOpen) startManagePoll();   // only once asked for
       return;
     }
     openModal(box => {
@@ -661,18 +660,9 @@
       r.appendChild(n);
       const w = el("div","pace-words");
       w.appendChild(el("b","", title));
-      /* On the Manage page (the Settings trial): how many are on this page,
-         on the line under the title so the title keeps its width, and the
-         row picks what the preview shows. The buttons in the row keep their
-         own clicks. */
-      const kindLine = el("span","", kind || "");
-      if (onPage && mgCounts){
-        const c = i < blocks.length ? (mgCounts[i] || 0) : mgCounts.finished;
-        if (kind) kindLine.appendChild(document.createTextNode(" · "));
-        kindLine.appendChild(el("span","mg-count" + (c ? "" : " none"),
-          i < blocks.length ? c + (c === 1 ? " student here" : " students here") : c + " finished"));
-      }
-      if (kindLine.textContent) w.appendChild(kindLine);
+      /* On the Manage panel (the Settings trial) the row picks what the
+         preview shows. The buttons in the row keep their own clicks. */
+      if (kind) w.appendChild(el("span","", kind));
       r.appendChild(w);
       if (onPage && i < blocks.length){
         r.classList.add("mg-pickable");

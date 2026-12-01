@@ -9579,12 +9579,12 @@ body.rv-only .home-page{max-width:none}
 /* Manage lesson as a panel (trial, Settings > Console layout). The class's
    lessons screen becomes two columns: its lessons shrunk to a skinny list
    of titles on the left, Manage on the right. Every selector starts
-   #lessonsView.mg-open or #manageView, so nothing outside the trial is
-   touched and nothing earlier in the file is beaten by accident. The
+   #lessonsView.mg-open, #manageView or .mg-, so nothing outside the trial
+   is touched and nothing earlier in the file is beaten by accident. The
    movement is in admin.html (mgGlide and friends), not here, because a
    CSS transition never runs on a school machine. */
-#lessonsView.mg-open{display:grid; grid-template-columns:240px minmax(0,1fr);
-  grid-template-rows:repeat(8, auto) 1fr; column-gap:22px; align-items:start}
+#lessonsView.mg-open{display:grid; grid-template-columns:220px minmax(0,1fr);
+  grid-template-rows:repeat(8, auto) 1fr; column-gap:20px; align-items:start}
 #lessonsView.mg-open > *{grid-column:1; min-width:0}
 /* the panel spans every row, and the last row is the stretchy one, so a
    long panel adds its height there rather than spreading the column out */
@@ -9592,8 +9592,11 @@ body.rv-only .home-page{max-width:none}
 /* The console moves the heading and its buttons into a .viewhead; adding
    a lesson can wait until Manage is shut. */
 #lessonsView.mg-open > .toolrow, #lessonsView.mg-open > .viewhead .vh-actions{display:none}
-#lessonsView.mg-open > .subtabs{flex-wrap:wrap; width:auto; border-radius:var(--rad-md); gap:2px; margin-bottom:10px}
-#lessonsView.mg-open > .subtabs button{padding:6px 10px; font-size:var(--text-sm)}
+/* Lessons, Home learning and Cover are a dropdown in the slim column, where
+   three tabs do not fit (kindSelect in admin.html). */
+.kindsel{display:none}
+#lessonsView.mg-open > .subtabs{display:none}
+#lessonsView.mg-open > .kindsel{display:block; width:100%; margin:0 0 10px}
 #lessonsView.mg-open .classhead h2{font-size:var(--text-lg)}
 #lessonsView.mg-open #lessonGrid .lessongrid{grid-template-columns:minmax(0,1fr); gap:8px}
 #lessonsView.mg-open #lessonGrid .lessonpill{padding:10px 12px; cursor:pointer}
@@ -9602,33 +9605,38 @@ body.rv-only .home-page{max-width:none}
 #lessonsView.mg-open #lessonGrid .lessonpill .lp-head b{font-size:var(--text-sm)}
 #lessonsView.mg-open #lessonGrid .lessonpill.mg-current{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber); cursor:default}
 
-#manageView{container-type:inline-size; background:var(--panel); border:1.5px solid var(--line);
+/* No container query here: containing a box's layout makes it the box that
+   position:fixed is measured from, and the full screen preview inside it
+   would only have filled the panel. */
+#manageView{background:var(--panel); border:1.5px solid var(--line);
   border-radius:var(--rad-lg); padding:14px 18px 18px; margin-top:6px}
 #manageView .mg-bar{display:flex; align-items:center; gap:6px; margin-bottom:4px}
 #manageView .mg-bar h2{flex:1; margin:0; min-width:0}
 #manageView .mg-body{display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start}
-@container (min-width:760px){
-  #manageView .mg-body{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+/* the preview gets the larger share, side by side once there is room */
+@media (min-width:1200px){
+  #manageView .mg-body{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
   #manageView .mg-side{position:sticky; top:12px}
 }
 #manageView .mg-main{min-width:0}
-#manageView .mg-side{min-width:0; border:1.5px solid var(--line-2); border-radius:var(--rad-md); padding:12px}
+#manageView .mg-side{min-width:0}
 .mg-head{display:flex; flex-direction:column; gap:2px; margin-bottom:8px}
 .mg-head .sub{font-size:.85em; opacity:.75}
 .mg-frame{position:relative; width:100%; aspect-ratio:4/3; overflow:hidden; border-radius:var(--rad-md); border:1px solid var(--line-2); background:#fff}
 /* by id, because a wider rule caps every iframe at its box, which drew
    the lesson at a phone's width */
 #mgSide .mg-frame iframe{position:absolute; left:0; top:0; max-width:none; max-height:none; border:0; transform-origin:0 0; pointer-events:none}
-.mg-tools{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0}
-.mg-sumrow{display:flex; align-items:center; justify-content:space-between; gap:8px}
-.mg-sum{font-weight:600; margin:6px 0}
-/* the names scroll inside their own box rather than lengthening the page */
-.mg-wholist{max-height:240px; overflow-y:auto; overscroll-behavior:contain;
-  border:1px solid var(--line-2); border-radius:var(--rad-md); padding:0 10px; margin-top:6px}
-/* clipped only so it can grow open from nothing */
-.mg-whobody{overflow:hidden}
-.mg-count{font-weight:600}
-.mg-count.none{font-weight:400}
+/* Full screen, over the preview's top right corner */
+.mg-frame .mg-fs{position:absolute; top:8px; right:8px; z-index:2; background:var(--panel);
+  box-shadow:0 2px 8px rgba(0,0,0,.15)}
+/* Full screen is the same frame fixed over everything, so the lesson in it
+   carries on rather than loading again. Its way back sits top left, where
+   the lesson's own way out would be, clear of the lesson's Settings. */
+#mgSide .mg-frame.mg-full{position:fixed; inset:0; z-index:3000; width:auto; aspect-ratio:auto;
+  border:0; border-radius:0}
+#mgSide .mg-frame.mg-full iframe{pointer-events:auto}
+#mgSide .mg-frame.mg-full .mg-fs{right:auto; left:12px; top:10px}
+html.mg-full-on, html.mg-full-on body{overflow:hidden}
 .taskrow.mg-pickable{cursor:pointer}
 /* by id: the pace rows set their own outline and shadow more specifically */
 #manageView .mg-picked{box-shadow:0 0 0 3px var(--amber)}
@@ -9640,9 +9648,9 @@ body.rv-only .home-page{max-width:none}
   #lessonsView.mg-open > #manageView{grid-column:1; grid-row:auto}
 }
 /* A lesson shrunk to a phone's width is too small to read, so on a phone
-   the side is the names only. */
+   the panel is the pacing only. */
 @media (max-width:600px){
-  #mgSide .mg-frame{display:none}
+  #mgSide{display:none}
 }
 
 /* The quieter teacher preview, with the Manage panel trial: one small
