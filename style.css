@@ -6948,9 +6948,10 @@ body.console .homebar .title{flex:1 1 0}
 /* The hub's one "here it is" glow. Put on only by hubMotion.glow() in
    motion.js, which holds the 3 seconds this lasts; never a second style. */
 .jump-found{animation:jumpfound 3s ease-in-out}
+/* An outline only: a fill over the whole card for three seconds was too much. */
 @keyframes jumpfound{
-  0%,66%{box-shadow:0 0 0 3px var(--amber); background-color:color-mix(in srgb, var(--amber) 12%, transparent)}
-  16%,50%{box-shadow:0 0 0 6px color-mix(in srgb, var(--amber) 45%, transparent)}
+  0%,66%{box-shadow:0 0 0 3px var(--amber)}
+  16%,50%{box-shadow:0 0 0 3px var(--amber), 0 0 0 7px color-mix(in srgb, var(--amber) 30%, transparent)}
   100%{box-shadow:0 0 0 3px transparent}
 }
 @media (prefers-reduced-motion:reduce){ .jump-found{animation:none; outline:3px solid var(--amber)} }

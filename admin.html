@@ -5190,7 +5190,11 @@ async function showLessonInClass(group, id){
     /* opened on the shelf it is on, or there would be no card to pick out */
     openUnit(l.unit || "", kindOf(l));
     if (partsOfUnit().length) openPart(l.subunit || "");
-  }catch(e){ openClass(group); }
+  }catch(e){
+    /* said out loud: falling back to the class in silence hid why it failed */
+    console.error("View lesson could not open " + id + " for " + group, e);
+    openClass(group);
+  }
 }
 /* The grid is drawn twice on the way in (again once the padlocks arrive),
    so the glow is put back on the new card until its time is up. */
