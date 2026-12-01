@@ -529,16 +529,18 @@
   window.openManage = function(){
     /* The trial in Settings: the same pacing, drawn into a page of its own
        with the class's whereabouts and a preview beside it (admin.html). */
-    if (window.managePageOn && window.managePageOn()){
+    if (window.managePanelHere && window.managePanelHere()){
       const main = $("mgMain");
       main.innerHTML = "";
       main.classList.add("pacebox");
       $("mgTitle").textContent = titleOf(lessonId);
       fillPace(main);
-      if ($("manageView").hidden) show("manageView");
+      if ($("manageView").hidden) openManagePanel();
+      mgArrive($("mgBody"));
+      markManagedCard();
       rememberManaging(lessonId);
       paintManageSide();
-      startManagePoll();
+      if (mgWhoOpen) startManagePoll();   // only once asked for
       return;
     }
     openModal(box => {

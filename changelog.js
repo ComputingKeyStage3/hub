@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.0.4", text:"The Manage trial in Settings is now a panel on the right, with the class's other lessons in a slim list beside it to switch between. Who is on each task loads only when you press Show who is where. With the trial on, previewing a lesson shows a small Exit preview button instead of the banner." },
   { v:"19.0.3", text:"A trial in Settings, off unless you turn it on: Manage lesson opens as a page, with how many students are on each task and a small preview of the task most of the class is on. Click a task to preview it and see who is there." },
   { v:"19.0.2", text:"View lesson on Home opens the lesson's own unit and picks it out again, where it had been opening the class instead." },
   { v:"19.0.1", text:"The glow that picks out a lesson or a search result is now an outline only, with no blue fill." },

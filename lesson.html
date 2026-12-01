@@ -1913,9 +1913,17 @@ const handedOver = handedLesson();
         if (highlightParam) highlightBlock(highlightParam);
         return;
       }
-      const vb = el("div","viewbar");
+      /* The Manage panel trial (Settings > Console layout) also tries a
+         quieter preview: one small Exit preview button in place of the band
+         across the top and the Teacher console link. Only on a preview, not
+         on a student's work, where the band carries the switcher. */
+      let quietPreview = false;
+      try{ quietPreview = viewParam === null &&
+                          !!((JSON.parse(localStorage.getItem("hub_prefs") || "{}").ui || {}).managePage); }catch(e){}
+      const vb = el("div","viewbar" + (quietPreview ? " vb-quiet" : ""));
       const backBit = el("button","vb-back", viewParam !== null
         ? "Viewing " + (inspectName || "a student") + "'s work, click here to go back"
+        : quietPreview ? "Exit preview"
         : "Teacher preview, this is what students will see \u00b7 click here to go back");
       backBit.type = "button";
       /* Opened in the console's own tab now, where window.close does nothing,
@@ -1952,7 +1960,10 @@ const handedOver = handedLesson();
       }
       document.body.appendChild(vb);           // position:fixed, order doesn't matter
       const home = $("homeLink");
-      if (home){
+      /* Exit preview is the way out, and takes the link's place in the bar
+         rather than floating over the lesson's title. */
+      if (home && quietPreview){ home.parentNode.insertBefore(vb, home); home.hidden = true; }
+      else if (home){
         /* Only the words change: the logo in front of them is the same way
            out as a student's Home. */
         home.querySelector("span").textContent = "Teacher console"; home.href = "admin.html";
