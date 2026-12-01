@@ -642,6 +642,7 @@ async function fetchLessons(){
     lastById = byId;
     loadedOk = true;
     paintLessons(byId);
+    markAssessmentsTab();
     /* Practice opened before the list had arrived could not name anything. */
     if (openTab === "practice") paintMyRevision();
     /* A GCSE or A Level student gets the sectioned home page, drawn from
@@ -684,6 +685,30 @@ function rememberCloses(cat, trustThis){
 function todayHere(){
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+/* An assessment a student can sit now: published to them, not locked, not
+   being marked, not handed in, and not past its closing date. Closed ones
+   still read "Ready to start" for anyone who was away, but they must not
+   flash, or a child who missed the test would see it flashing for good. */
+function closeDateOf(c){
+  const cat = (catalogue && catalogue.lessons) || [];
+  const anyDates = cat.some(x => x.close_on);
+  return c.close_on || (anyDates ? "" : (closeDates[c.lesson_id] || ""));
+}
+function readyToSit(c, r){
+  if (!c || !c.assessment || c.practice || r) return false;
+  const id = c.lesson_id;
+  if (lockedLessons.has(id) || markingLessons.has(id) || doneLessons.has(id)) return false;
+  const shut = closeDateOf(c);
+  return !(shut && shut < todayHere());
+}
+/* The Assessments tab glows while there is one to sit. */
+function markAssessmentsTab(){
+  const tab = $("tabResults"); if (!tab) return;
+  const cat = (catalogue && catalogue.lessons) || [];
+  const done = new Set(((myResults && myResults.results) || []).map(r => r.lesson_id));
+  tab.classList.toggle("ready-glow", cat.some(c => readyToSit(c, done.has(c.lesson_id))));
 }
 
 function paintLessons(byId){
@@ -895,6 +920,8 @@ function forgetEverything(){
   const list = $("lessonList"), res = $("resultList");
   if (list) list.innerHTML = "";
   if (res) res.innerHTML = "";
+  const resTab = $("tabResults");
+  if (resTab) resTab.classList.remove("ready-glow");
 }
 
 function switchTab(which){
@@ -1334,6 +1361,9 @@ function paintResults(box, d, fb){
     const waiting = entries.find(e => e.c.assessment && !e.r);
     latest = waiting ? (waiting.c.unit || "") : names[0];
   }
+  /* One open to sit now beats anything that has come back. */
+  const toSit = entries.find(e => readyToSit(e.c, e.r));
+  if (toSit) latest = toSit.c.unit || "";
 
   names.forEach(unit => {
     const holder = el("div","pastunit");
@@ -1395,6 +1425,7 @@ function resultCard(e){
     card.classList.add("waiting");
     sc.classList.add("sc-star"); sc.textContent = doneLessons.has(id) ? "✓" : "▶";
     sub.textContent = doneLessons.has(id) ? "Handed in. Your teacher will mark it." : "Ready to start";
+    if (readyToSit(e.c, r)) card.classList.add("ready-glow");
   }
   if (e.c.assessment){
     const kind = el("span","badge"); kind.textContent = e.c.practical ? "Practical" : "Assessment";
@@ -1448,6 +1479,7 @@ async function fetchResults(){
     const fb = await fbComing;
     resultsLoaded = true;
     myResults = { results: d.results || [], feedback: (fb && fb.feedback) || [] };
+    markAssessmentsTab();
     paintResults(box, d, (fb && fb.feedback) || []);
 
   }catch(e){ box.innerHTML = '<p class="hint">' + e.message + '</p>'; }

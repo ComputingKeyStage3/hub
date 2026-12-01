@@ -3255,6 +3255,18 @@ html[data-bg=night] .st-target,html[data-bg=night] .st-target b{color:#F0938E}
    student there sees neither the wait nor the glow. */
 @media (prefers-reduced-motion:reduce){ .quiz-next{animation:var(--quiz-next) !important} }
 
+/* An assessment open to sit, and the tab it is under, glow the way Next
+   question does, only slower. Only while it is open: one that has closed for
+   a student who was away is left still. */
+.tabs button.ready-glow, .result-card.ready-glow{
+  --ready-glow:quiz-next-glow 2.4s ease-in-out infinite;
+  animation:var(--ready-glow);
+}
+.tabs button.ready-glow{border-color:var(--amber)}
+@media (prefers-reduced-motion:reduce){
+  .tabs button.ready-glow, .result-card.ready-glow{animation:var(--ready-glow) !important}
+}
+
 /* --- adding a task under the ones already on a page ---
    A row of categories across the top; pressing one drops its tasks out
    underneath. Anything that will not fit on the line goes behind More at
