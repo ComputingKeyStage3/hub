@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"18.9.9", text:"Home learning with a revision task no longer shows View my marked work on its summary, so the page is just for revising. The Arbor instructions no longer say to do every task." },
   { v:"18.9.8", text:"Practicals marked with a rubric now glow on the Assessments tab too while they are open to sit, and their unit opens first." },
   { v:"18.9.7", text:"An assessment open to sit now makes the Assessments tab and its own card glow gently, and its unit opens first. One that has closed stays still for anyone who missed it." },
   { v:"18.9.6", text:"Home learning Arbor instructions now say the deadline is your lesson on the day it is due, and a title box above them, starting Computing:, has its own copy button." },

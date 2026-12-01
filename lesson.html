@@ -12274,8 +12274,11 @@ function renderAssessmentComplete(justFinished, res, st, sent){
   const seeBtn = el("button","btn-primary done-save fadein", home ? "View my marked work" : "View my assessment");
   /* Home learning with nothing marked in it has nothing to show there: a
      revision resource is a line saying "8 flashcards", and the way to see it
-     is to be tested with it, just above. */
-  if (res.outOf || !home || spectate) hero.appendChild(seeBtn);
+     is to be tested with it, just above. Home learning with a revision task
+     in it is the same, whatever else it scored: its summary is for revising
+     with what they made, and a second big button pulled them away from it. */
+  const revising = home && homeworkTasks().some(b => b.type === "revise");
+  if (spectate || !home || (res.outOf && !revising)) hero.appendChild(seeBtn);
 
   /* The hero and the two cards sit side by side, and the cards slide in
      from the right once the score has landed. */
