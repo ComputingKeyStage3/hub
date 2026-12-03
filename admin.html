@@ -7135,7 +7135,8 @@ async function loadResetQueue(){
     pwHist = { rows: decided, byOthers, days: d.historyDays || 3 };
     const headRow = el("div","pwhead-row");
     headRow.appendChild(pwHead("Waiting for you", list.length));
-    if (decided.length) headRow.appendChild(pwHistButton());
+    /* Always there, empty or not, so it is always in the same place to look. */
+    headRow.appendChild(pwHistButton());
     box.appendChild(headRow);
     if (list.length) box.appendChild(pwCard(inLessonFirst(list).map(resetRow)));
     else {

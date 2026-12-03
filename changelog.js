@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.4.3", text:"Passwords: the History button is always there, even when nothing has been approved or denied lately." },
   { v:"19.4.2", text:"Teacher console: the sign-in no longer says \"Click anywhere to sign in\" when the browser has filled in the key. Press Sign in as usual." },
   { v:"19.4.1",text:"On an iPad, the word Home in a lesson's top bar stays inside its button; the lesson title is shortened instead." },
   { v:"19.4", text:"Passwords has a new look, with a row per student and tags in place of sentences. The History button beside Waiting for you shows who approved or denied your students' requests over the last 3 days, and says when another teacher has done one you have not seen. Requests from home learning say For Home Learning, and times say the time today, then yesterday, then the date." },
