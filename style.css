@@ -221,6 +221,11 @@ body.lesson > .dock{grid-row:5}
 .topbar .home{
   font-family:var(--mono); font-size:var(--text-2xs); letter-spacing:.06em; text-transform:uppercase;
   color:var(--muted); text-decoration:none; white-space:nowrap;
+  /* Never shrinks: the lesson title beside it cuts itself short instead.
+     Left to shrink, only its automatic minimum width held it at full size,
+     and Safari on an iPad let it go narrower than "Home", which then ran
+     out past the edge of the button. */
+  flex:none;
 }
 .topbar .home:hover{color:var(--text)}
 .topbar .home .homelogo{vertical-align:middle; margin-right:6px}
