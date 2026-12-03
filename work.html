@@ -2484,11 +2484,10 @@ function clueWords(clue){
 /* The small icon beside a line. Pressing it says what was counted, under the
    line, because a tablet has nothing to hover with. */
 function clueChip(clue, under){
-  const chip = el("button", "clue" + (clue.none ? " none" : clue.found ? " found" : ""));
+  const chip = el("button", "clue" + (clue.found ? " found" : ""));
   chip.type = "button";
   chip.innerHTML = window.hubIcons.icon(clue.found ? "filefound" : "filenone", 15);
-  chip.appendChild(el("span","", clue.none ? "No file" : clue.found || !clue.atLeast
-    ? String(clue.count) : clue.count + " of " + clue.want));
+  /* Colour alone says it: a count here read as a mark out of something. */
   const words = clueWords(clue);
   chip.title = words;
   chip.setAttribute("aria-label", words);
@@ -2623,8 +2622,8 @@ function paintAsk(){
     const card = el("div","fbask-card");
     card.appendChild(el("b","", it.topic));
     if (it.strength) card.appendChild(el("p","", it.strength));
-    if (it.clue)
-      card.appendChild(el("p","fbask-met", clueWords(it.clue) + (it.clue.none ? "" : " It can be wrong, so look before you answer.")));
+    if (it.clue && !it.clue.none)
+      card.appendChild(el("p","fbask-met", clueWords(it.clue) + " It can be wrong, so look before you answer."));
     else if (it.met !== undefined)
       card.appendChild(el("p","fbask-met", it.met ? "Their checklist says this is done." : "Their checklist says this is not done yet."));
     box.appendChild(card);
@@ -2929,17 +2928,23 @@ function paintList(row){
     dots.appendChild(dot);
   });
   box.appendChild(dots);
-  /* said once above the lines rather than on every one of them */
-  if (g.items.some(it => it.clue && !it.clue.none)){
-    const key = el("p","clue-key");
-    key.innerHTML = window.hubIcons.icon("filefound", 15);
-    key.appendChild(el("span","", "What the file check found. It can be wrong, so look before you tick."));
-    box.appendChild(key);
-  }
   g.items.forEach(it => {
     box.appendChild(listRow(row, it));
     if (it.clueUnder) box.appendChild(it.clueUnder);
   });
+  /* A key under the lines, once, for the two colours of icon. */
+  if (g.items.some(it => it.clue && !it.clue.none)){
+    const key = el("div","clue-key");
+    [["found", "filefound", "Seems to be done"], ["", "filenone", "Seems not to be done yet"]].forEach(([cls, icon, say]) => {
+      const part = el("span","clue-key-item");
+      const dot = el("span","clue" + (cls ? " " + cls : ""));
+      dot.innerHTML = window.hubIcons.icon(icon, 15);
+      part.appendChild(dot);
+      part.appendChild(el("span","", say));
+      key.appendChild(part);
+    });
+    box.appendChild(key);
+  }
   /* Done ticking leads on to reading what the ticks have written, from any
      level: a student who stopped early has nothing further on to tick. */
   const last = at === groups.length - 1;
@@ -3045,7 +3050,8 @@ function listRow(row, it){
   if (locked) words.appendChild(el("span","fblist-by", it.from === "image" ? " from their file" : " by their code"));
   line.appendChild(words);
   line.title = it.topic;
-  if (it.clue){
+  /* Work with no file to look in gets no icon: there is nothing to say. */
+  if (it.clue && !it.clue.none){
     it.clueUnder = el("p","clue-words");
     line.appendChild(clueChip(it.clue, it.clueUnder));
   }

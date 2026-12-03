@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.1", text:"Mark work: the file check icon beside a Photoshop or Blender line is now green when it seems done and red when it seems not, with no number and nothing on work that has no file, and a small key at the bottom of the list says which is which." },
   { v:"19.0.9", text:"The console's Back and Forward buttons stay inside the console, so they no longer step onto Mark work or View work pages opened earlier. The Manage panel trial no longer says Pacing for the class." },
   { v:"19.0.8", text:"Manage panel trial: double click a task, or click the small preview, to see it full screen. Full screen opens and closes twice as fast with Exit preview already in place, the eye buttons are gone and Close is smaller." },
   { v:"19.0.7", text:"Manage panel trial: a clear Close button on the left, no state pills in the lesson list (closed lessons are greyed and drafts fold under Drafts), and the preview grows to full screen and back smoothly." },
