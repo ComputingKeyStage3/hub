@@ -897,6 +897,9 @@
       timeBar.appendChild(playBtn); timeBar.appendChild(slider); timeBar.appendChild(frameLabel); timeBar.appendChild(span);
       wrap.appendChild(timeBar);
       wrap.classList.add("has-time");
+      /* Plays from frame 0 as soon as it is opened, so a teacher sees the
+         animation without having to find the button. */
+      play();
     }
 
     /* ---- what is written over the view, as Blender writes it ---- */
