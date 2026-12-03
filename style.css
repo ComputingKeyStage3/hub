@@ -2803,6 +2803,11 @@ body.workpage .grow{flex:1}
 /* Feedback written by answering questions, one at a time, above the boxes. */
 .fbask{margin:4px 0 14px}
 .fbask-count{margin:0 0 8px; font-size:var(--text-base); font-weight:600; color:var(--muted)}
+/* The Target step's heading with its small change-target button at the end. */
+.fblist-label{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px}
+.fblist-label .fbask-count{margin:0}
+.fblist-swap{flex:none; color:var(--muted)}
+.fblist-swap svg{display:block}
 .fbask-card{padding:12px 14px; margin:0 0 12px; background:var(--panel-2);
   border:1.5px solid var(--line); border-radius:var(--rad-md)}
 .fbask-card b{display:block; margin:0 0 4px; font-size:var(--text-md); color:var(--amber-dark)}

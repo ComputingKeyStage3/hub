@@ -2847,13 +2847,72 @@ function listAuto(row){
   /* The target ends by pointing at the next level, the same as it always
      has. A practical built in levels says where they are from the ticks
      on the work; one graded from a list, from these. */
+  if (gap && target) target = keepGoing(row, target, reached, ladder);
+  return { strength, target, reached, ladder };
+}
+function keepGoing(row, target, reached, ladder){
   const user = row && row.username;
   const lv = user ? levelFor(user) : null;
   const more = lv ? !!lv.next : (reached !== null && reached < ladder.length - 1);
-  if (more && gap && target){
-    target = (/[.!?]$/.test(target) ? target : target + ".") + " Keep going and see how much further you can get.";
-  }
-  return { strength, target, reached, ladder };
+  return more ? (/[.!?]$/.test(target) ? target : target + ".") + " Keep going and see how much further you can get." : target;
+}
+
+/* The ticks pick the first thing not done, which is right most of the time.
+   Now and then something further on is what this student most needs to
+   hear, so the Target step offers the others: everything still not ticked,
+   in level order, worded the way the ticks would have worded it. A target
+   picked here is the teacher's own words from then on, so a tick changed
+   afterwards keeps it, as it keeps anything typed. */
+function listTargetPopup(row, onPick){
+  const { items } = listItems(row);
+  const auto = listAuto(row) || { reached: null, ladder: [] };
+  const seen = new Set(), lines = [];
+  items.filter(it => !it.ticked && it.target).forEach(it => {
+    const line = keepGoing(row, it.target, auto.reached, auto.ladder);
+    if (!seen.has(line)){ seen.add(line); lines.push({ topic: it.topic, line }); }
+  });
+  const now = $("fbTarget").value.trim();
+  openModal(box => {
+    box.classList.add("narrow");
+    box.appendChild(el("h2","","Choose a different target"));
+    box.appendChild(el("p","subnote","Everything they have not done yet, in level order."));
+    const list = el("div","banklist");
+    lines.forEach(t => {
+      const b = el("button","fbask-pick" + (t.line.trim() === now ? " on" : ""));
+      b.type = "button";
+      b.appendChild(el("b","", t.topic));
+      b.appendChild(el("span","", t.line));
+      b.addEventListener("click", () => { closeModal(); onPick(t.line); });
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+    const stay = el("button","btn-ghost modal-stay","Keep this target");
+    stay.addEventListener("click", closeModal);
+    box.appendChild(stay);
+  });
+}
+/* The console's tooltip (hoverTip in admin.html), here for the marking
+   column: hung from the page, so the column's own scrolling cannot clip it,
+   and shown at once rather than after the browser's own wait. */
+let markTipEl = null;
+function markTip(over, words){
+  const show = () => {
+    if (!markTipEl){ markTipEl = el("span","tip restip"); document.body.appendChild(markTipEl); }
+    markTipEl.textContent = words;
+    markTipEl.hidden = false;
+    const r = over.getBoundingClientRect(), w = markTipEl.offsetWidth;
+    const mid = r.left + r.width / 2;
+    const left = Math.max(16 + w / 2, Math.min(window.innerWidth - 16 - w / 2, mid));
+    markTipEl.style.left = left + "px";
+    markTipEl.style.top = (r.bottom + 10) + "px";
+    markTipEl.style.setProperty("--arrow", (mid - left + w / 2) + "px");
+  };
+  const hide = () => { if (markTipEl) markTipEl.hidden = true; };
+  over.addEventListener("mouseenter", show);
+  over.addEventListener("focus", show);
+  over.addEventListener("mouseleave", hide);
+  over.addEventListener("blur", hide);
+  over.addEventListener("click", hide);
 }
 
 /* The list goes the way the questions did, without stopping anywhere: the
@@ -2979,8 +3038,23 @@ function paintListCheck(row){
   const box = $("fbList");
   const strength = listOpen.phase === "strength";
   const field = $(strength ? "fbStrength" : "fbTarget");
-  box.appendChild(el("p","fbask-count", strength ? "This is their Strength:" : "And this is their Target:"));
+  const label = el("div","fblist-label");
+  label.appendChild(el("p","fbask-count", strength ? "This is their Strength:" : "And this is their Target:"));
+  box.appendChild(label);
   const edit = el("textarea","fbask-edit fblist-edit");
+  if (!strength && listItems(row).items.some(it => !it.ticked && it.target)){
+    const swap = el("button","btn-ghost bmini fblist-swap");
+    swap.type = "button";
+    swap.innerHTML = window.hubUI ? window.hubUI.icon("swap", 15) : "⇄";
+    swap.setAttribute("aria-label", "Choose a different target");
+    markTip(swap, "Choose a different target from what they have not done yet");
+    swap.addEventListener("click", () => listTargetPopup(row, (line) => {
+      field.value = edit.value = line;
+      fit();
+      paintFb("idle");
+    }));
+    label.appendChild(swap);
+  }
   edit.rows = 2;
   edit.value = field.value;
   edit.placeholder = strength ? "Write their Strength here." : "Write their Target here.";
