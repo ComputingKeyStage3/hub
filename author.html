@@ -3105,6 +3105,10 @@ const KINDS = [
   { id:"cover",     name:"Cover lesson",         icon:"eye",      short:"Runs without you.",
     about:"Runs without you. Students earn each page by having a go, and finish on a card they show the cover teacher." }
 ];
+/* The one extra card on What are you making?: see modePicker. */
+const REVISION_START = { id:"revise", name:"Revision home learning", icon:"star",
+  short:"They make something to revise from.",
+  about:"Home learning with a Revision task on it: flashcards, a mind map, a poster, a quiz or a photo of paper work." };
 function kindNow(){
   return lesson.practical ? "practical" : lesson.assessment ? "assess" : lesson.homework ? "home"
        : lesson.cover ? "cover" : "lesson";
@@ -8623,6 +8627,25 @@ function modePicker(){
       closeModal();
       $("optionsBtn").click();
     }, true)));
+    /* Not a kind of its own: home learning with a Revision task already on
+       its one page. Offered here because it is the home learning most often
+       set near the end of a unit, and it is what At a glance in Mark work is
+       for. Afterwards it is plain home learning in Options. */
+    list.appendChild(kindCard(REVISION_START, false, () => {
+      setKind("home");
+      if (!lesson.blocks.length){
+        const made = BLANK.page();
+        made.title = "Make a revision resource";
+        made.startLocked = false;
+        made.blocks.push(BLANK.revise());
+        lesson.blocks.push(made);
+        openPageRef = made;
+      }
+      modeChosen = true;
+      closeModal();
+      render();
+      $("optionsBtn").click();
+    }, true));
     box.appendChild(list);
     const imp = el("button","kindimport");
     imp.type = "button";

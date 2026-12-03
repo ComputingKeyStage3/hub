@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.5", text:"Revision home learning: its card in the console says View work and opens a screen of everyone's resources in place of the old View work, only for looking. Each is a small preview, a mind map shrunk whole with its size underneath; click one to try it out in a pop-up. The page scrolls with the tabs kept in view. Done, Redo, To check only and clearing photos are gone; photos now stay. Students cannot hand in an empty one: Hand in is greyed out until a card has a back, a question an answer, a mind map a branch or the poster has changed, and pressing it says why. Making less than you asked for still asks first. New Revision home learning choice when starting something in the builder. Mind map boxes no longer break a word in two." },
   { v:"19.4.3", text:"Passwords: the History button is always there, even when nothing has been approved or denied lately." },
   { v:"19.4.2", text:"Teacher console: the sign-in no longer says \"Click anywhere to sign in\" when the browser has filled in the key. Press Sign in as usual." },
   { v:"19.4.1",text:"On an iPad, the word Home in a lesson's top bar stays inside its button; the lesson title is shortened instead." },

@@ -7012,7 +7012,8 @@ function applyTeacherEdits(){
    then, but this browser still holds its own copy of the work and hands
    that in whole, which would put them straight back. So the copy here
    loses them too, once, for the time they were binned. A photo taken
-   after that time is a new one and stays. */
+   after that time is a new one and stays. Photos are no longer cleared
+   (19.5), so this only ever acts on ones cleared before then. */
 function applyBinnedPhotos(){
   const binned = teacherNote && teacherNote.binned;
   if (spectate || !binned || typeof binned !== "object") return;
@@ -12301,9 +12302,12 @@ function renderAssessmentComplete(justFinished, res, st, sent){
      revision resource is a line saying "8 flashcards", and the way to see it
      is to be tested with it, just above. Home learning with a revision task
      in it is the same, whatever else it scored: its summary is for revising
-     with what they made, and a second big button pulled them away from it. */
+     with what they made, and a second big button pulled them away from it.
+     That holds for a teacher looking at it too, in the builder's preview or
+     from the console: showing it to anyone spectating was how it still
+     appeared on revision home learning after it had gone for students. */
   const revising = home && homeworkTasks().some(b => b.type === "revise");
-  if (spectate || !home || (res.outOf && !revising)) hero.appendChild(seeBtn);
+  if (!revising && (spectate || !home || res.outOf)) hero.appendChild(seeBtn);
 
   /* The hero and the two cards sit side by side, and the cards slide in
      from the right once the score has landed. */

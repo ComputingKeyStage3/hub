@@ -28,9 +28,11 @@
   <div class="title" id="barTitle">Computing Lesson Hub</div>
   <span class="grow"></span>
   <div class="subtabs worktabs">
+    <!-- At a glance is first so that, on revision home learning, it sits
+         where View work does: it takes that tab's place there. -->
+    <button id="tabGlance" hidden>At a glance</button>
     <button class="on" id="tabWork">View work</button>
     <button id="tabProgress">Mark book</button>
-    <button id="tabGlance" hidden>At a glance</button>
   </div>
   <button class="btn-ghost iconbtn" id="setBtn" title="Settings">&#9881;&#65038;</button>
 </div>
@@ -154,16 +156,13 @@
 
 <!-- ================= a revision resource, a class at a time =================
      Home learning holding a Revision resource task: everyone's on one
-     screen, each with Done and Redo, so a class is checked without opening
-     thirty pieces of work one after another. -->
+     screen, small, so a class is looked over without opening thirty pieces
+     of work one after another. It is for looking, nothing more: a click
+     opens one in a pop-up to try it the way the student revises with it. -->
 <div id="glancePane" class="workwrap glancepane" hidden>
   <div class="glance-bar">
     <p class="glance-stats" id="glanceStats"></p>
-    <span class="grow"></span>
-    <button class="btn-ghost" id="glanceToCheck" aria-pressed="false">To check only</button>
-    <button class="btn-ghost" id="glanceBin">Recycle bin</button>
   </div>
-  <p class="hint" id="glanceMsg" role="status"></p>
   <div class="glance-grid" id="glanceGrid"></div>
 </div>
 
@@ -219,6 +218,7 @@ function el(tag, cls, text){
 function byUsername(a, b){ return (a.username || "").localeCompare(b.username || ""); }
 
 function openModal(build){
+  if (modalLeave){ const leave = modalLeave; modalLeave = null; try{ leave(); }catch(e){} }
   const box = $("mBox");
   box.className = "modal";
   box.innerHTML = "";
@@ -231,7 +231,13 @@ function openModal(build){
   scrollBody(box);
   $("mBack").hidden = false;
 }
-function closeModal(){ $("mBack").hidden = true; }
+/* Something in the pop-up that has to be stopped when it goes: a revision
+   resource being tried out keeps timers and key listeners running. */
+let modalLeave = null;
+function closeModal(){
+  $("mBack").hidden = true;
+  if (modalLeave){ const leave = modalLeave; modalLeave = null; try{ leave(); }catch(e){} }
+}
 
 const API = (window.HUB && window.HUB.API) || "";
 /* The session, or the key where there is no second factor to make one.
@@ -333,6 +339,11 @@ async function boot(){
     if (!PRACTICE) paintSecondTab();
     if (!PRACTICE && reviseTasks().length){
       $("tabGlance").hidden = false;
+      $("tabWork").hidden = revisionOnly();
+      /* Where it takes View work's place it has View work's name. Beside the
+         real View work, on home learning with other tasks too, it keeps its
+         own, or there would be two tabs called the same thing. */
+      if (revisionOnly()) $("tabGlance").textContent = "View work";
       await loadRevisionCounts();
     }
     /* Never held up for this: it is a second fetch on top of the ones the
@@ -554,8 +565,11 @@ let wantedTab = (qs.get("tab") === "progress" || qs.get("tab") === "markbook") ?
               : qs.get("tab") === "glance" ? "glance" : "work";
 function tab(which){
   /* At a glance only exists for home learning with a revision resource in
-     it, so asking for it anywhere else is View work. */
+     it, so asking for it anywhere else is View work. Where the revision
+     resource is all there is, At a glance is the View work tab, so asking
+     for View work (a mark in the mark book, the console's button) is it. */
   if (which === "glance" && lessonJson && !reviseTasks().length) which = "work";
+  if (which === "work" && lessonJson && revisionOnly()) which = "glance";
   const progress = which === "progress", glance = which === "glance";
   wantedTab = which;
   $("tabProgress").classList.toggle("on", progress);
@@ -582,11 +596,11 @@ tab(wantedTab);
 /* ---------------- a revision resource, at a glance ----------------
    Everything here reads what is already fetched (rows, roster) apart from
    how often each student has revised with it, which lives in their own
-   __revision row and is fetched once. Done and Redo write the feedback
-   through revise-check; Clear photos moves them to the recycle bin. */
+   __revision row and is fetched once. Nothing here writes: it is for
+   looking. Done and Redo, and clearing photos to a recycle bin, were taken
+   out, and a photo handed in now stays in the work. */
 const REVISION_ID = "__revision";
 let revisionCounts = {};      // username -> { task id: { n, last } }
-let glanceToCheck = false;
 function reviseTasks(){
   const out = [];
   const walk = (list) => (list || []).forEach(b => {
@@ -596,6 +610,22 @@ function reviseTasks(){
   });
   if (lessonJson) walk(lessonJson.blocks);
   return out;
+}
+/* Home learning where the revision resource is the only thing a student
+   does. View work has nothing else to show there, so At a glance takes its
+   place. Anything else to fill in alongside keeps View work, or those
+   answers would have nowhere to be read. */
+const GLANCE_READING = ["page","group","text","picture","video","embed","link","frame","pdfview","helper"];
+function revisionOnly(){
+  if (!homeLearning() || !reviseTasks().length) return false;
+  let other = false;
+  const walk = (list) => (list || []).forEach(b => {
+    if (!b || other) return;
+    if (b.type !== "revise" && GLANCE_READING.indexOf(b.type) < 0) other = true;
+    if (Array.isArray(b.blocks)) walk(b.blocks);
+  });
+  walk(lessonJson.blocks);
+  return !other;
 }
 async function loadRevisionCounts(){
   revisionCounts = {};
@@ -609,10 +639,24 @@ async function loadRevisionCounts(){
     });
   }catch(e){}
 }
-function feedbackOf(row){
-  let f = {};
-  try{ f = JSON.parse((row && row.feedback) || "{}") || {}; }catch(e){ f = {}; }
-  return (f && typeof f === "object") ? f : {};
+/* The pictures on flashcards and the mind map come from the lesson page's
+   own scripts, which this page does not otherwise need. Fetched the first
+   time At a glance is opened, and the cards drawn again once they are in;
+   until then a card is drawn without its picture. */
+let glanceKit = null;
+function loadGlanceKit(){
+  if (glanceKit) return glanceKit;
+  const add = (src) => new Promise(done => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = s.onerror = () => done();
+    document.head.appendChild(s);
+  });
+  glanceKit = Promise.all([
+    window.drawKit ? null : add("tasks-extra.js"),
+    window.iconPack ? null : add("iconpack.js")
+  ]).then(() => window.iconPack ? window.iconPack.load() : null);
+  return glanceKit;
 }
 const KIND_NAMES = { cards: "Flashcards", quiz: "Quiz questions", mindmap: "Mind map", poster: "Poster", photo: "Photo of paper work" };
 function paintGlance(){
@@ -620,76 +664,129 @@ function paintGlance(){
   const grid = $("glanceGrid");
   grid.innerHTML = "";
   if (!tasks.length) return;
+  if (!glanceKit) loadGlanceKit().then(() => { if (!$("glancePane").hidden) paintGlance(); });
   const t = tasks[0];
-  let done = 0, redo = 0, toCheck = 0, none = 0;
+  let made = 0, none = 0;
   /* What has come in first; nothing handed in is the least to look at. */
   const madeIt = (st) => { const r = rows.find(x => x.username === st.username); return !!(r && r.raw && r.raw[t.id] && r.raw[t.id].kind); };
   roster.slice().sort((a, b) => (madeIt(b) ? 1 : 0) - (madeIt(a) ? 1 : 0)).forEach(st => {
     const row = rows.find(r => r.username === st.username);
     const v = row && row.raw ? row.raw[t.id] : null;
-    const made = !!(v && v.kind);
-    const check = feedbackOf(row).check || "";
-    if (!made) none++;
-    else if (check === "done") done++;
-    else if (check === "redo") redo++;
-    else toCheck++;
-    if (glanceToCheck && (!made || check)) return;
-    grid.appendChild(glanceCard(st, row, t, v, check));
+    if (v && v.kind) made++; else none++;
+    grid.appendChild(glanceCard(st, t, v));
   });
-  $("glanceStats").textContent = toCheck + " to check · " + done + " done · " + redo + " to redo · " + none + " not started";
-  if (!grid.children.length)
-    grid.appendChild(el("p","hint", glanceToCheck ? "Nothing left to check." : "Nobody in this class yet."));
+  $("glanceStats").textContent = made + (made === 1 ? " has made something" : " have made something") + " · " + none + " not started";
+  if (!grid.children.length) grid.appendChild(el("p","hint", "Nobody in this class yet."));
+  fitMiniMaps();
+  setTimeout(fitMiniMaps, 0);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMiniMaps);
 }
-function glanceCard(st, row, t, v, check){
-  const card = el("article","glance-card" + (check ? " is-" + check : ""));
+/* Shrinks each miniature mind map to its card and centres it. Measured
+   with offset sizes, which ignore the scale already applied, so it can run
+   again whenever the card or the words change size. */
+function fitMiniMaps(){
+  document.querySelectorAll("#glanceGrid .glance-mapmini").forEach(frame => {
+    const inner = frame.firstChild, sizer = frame.querySelector(".map-sizer");
+    const fw = frame.clientWidth, fh = frame.clientHeight;
+    if (!inner || !sizer || !fw || !fh || !sizer.offsetWidth) return;
+    const sw = sizer.offsetWidth, sh = sizer.offsetHeight;
+    const s = Math.min(1, (fw - 8) / sw, (fh - 8) / sh);
+    const x = fw / 2 - (sizer.offsetLeft + sw / 2) * s;
+    const y = fh / 2 - (sizer.offsetTop + sh / 2) * s;
+    inner.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+  });
+}
+window.addEventListener("resize", () => { if (!$("glancePane").hidden) fitMiniMaps(); });
+/* Small enough for a class to fit on a screen or two: the thing itself,
+   shrunk, rather than a description of it. */
+function glancePreview(v){
+  const kind = v && v.kind;
+  const kit = window.reviseKit;
+  if (kind === "photo" && Array.isArray(v.photos) && v.photos.length){
+    const box = el("div","glance-pics");
+    v.photos.forEach(src => { const im = el("img"); im.src = src; im.alt = "Their photo"; box.appendChild(im); });
+    return box;
+  }
+  if (kind === "photo" && v.binned)
+    return el("p","glance-words", "These photos were cleared away " + niceSaved(v.binned) + ".");
+  if (kind === "poster" && v.poster && v.poster.img){
+    const box = el("div","glance-pics");
+    const im = el("img"); im.src = v.poster.img; im.alt = "Their poster"; box.appendChild(im);
+    return box;
+  }
+  if ((kind === "cards" || kind === "quiz") && kit && kit.items(v).length){
+    const fan = kit.fan(v);
+    fan.classList.add("glance-fan");
+    /* the fan is made to fly in on the student's finished screen; here it
+       is one of thirty and should simply be there */
+    fan.querySelectorAll("*").forEach(n => n.getAnimations && n.getAnimations().forEach(a => a.finish()));
+    return fan;
+  }
+  if (kind === "mindmap" && v.map && Array.isArray(v.map.nodes) && v.map.nodes.length > 1 && window.rMindmap){
+    /* The student's own map, drawn as they see it and shrunk to the card.
+       It is drawn 900px wide because under 620px the map lays itself out
+       as the tree a phone gets, then scaled down by fitMiniMaps() once it
+       is on the page and can be measured. No pictures: at this size they
+       are specks that crowd the words. */
+    const frame = el("div","glance-mapmini");
+    const inner = el("div","glance-mapmini-in");
+    inner.inert = true;
+    const made = window.rMindmap({ type: "mindmap", centre: "", readOnly: true, icons: false },
+                                 { changed(){}, icon: () => "", iconSvg: () => "", pickIcon(){} });
+    made.set(v.map);
+    inner.appendChild(made.section);
+    frame.appendChild(inner);
+    /* At this size the shape reads and the words do not, so how big it is
+       is said underneath rather than left to be counted. */
+    const nodes = v.map.nodes, root = nodes.find(n => n.parent === null);
+    const branches = nodes.filter(n => root && n.parent === root.id).length;
+    const box = el("div","glance-mapwrap");
+    box.appendChild(frame);
+    box.appendChild(el("p","glance-mapsize", branches + (branches === 1 ? " branch, " : " branches, ") +
+                       (nodes.length - 1) + (nodes.length === 2 ? " box in all" : " boxes in all")));
+    return box;
+  }
+  if (kind === "mindmap" && v.map && Array.isArray(v.map.nodes) && v.map.nodes.length > 1){
+    /* until tasks-extra.js has arrived: the middle and its branches */
+    const nodes = v.map.nodes;
+    const root = nodes.find(n => n.parent === null);
+    const box = el("div","glance-map");
+    box.appendChild(el("span","glance-map-mid", (root && root.text) || "Mind map"));
+    const twigs = el("div","glance-map-twigs");
+    nodes.filter(n => root && n.parent === root.id && String(n.text || "").trim()).slice(0, 8)
+      .forEach(n => twigs.appendChild(el("span","glance-map-twig", n.text)));
+    box.appendChild(twigs);
+    return box;
+  }
+  return el("p","glance-words", kind ? "Started, nothing in it yet" : "Nothing handed in yet");
+}
+function glanceCard(st, t, v){
+  const card = el("article","glance-card");
   const head = el("div","glance-head");
   head.appendChild(el("b","", st.display_name || st.username));
   const kind = v && v.kind;
   head.appendChild(el("span","glance-kind", kind ? KIND_NAMES[kind] || kind : "Not started"));
   card.appendChild(head);
 
-  /* What they made, small enough for a class to fit on one screen. A
-     click opens it in View work, the whole thing, at their page. */
-  const look = el("button","glance-look");
-  look.type = "button";
-  look.title = "Open their work";
-  if (kind === "photo" && Array.isArray(v.photos) && v.photos.length){
-    v.photos.forEach(src => { const im = el("img"); im.src = src; im.alt = "Their photo"; look.appendChild(im); });
-  } else if (kind === "photo" && v.binned){
-    look.appendChild(el("p","glance-words", "Photos cleared away " + niceSaved(v.binned) + "."));
-  } else if (kind === "poster" && v.poster && v.poster.img){
-    const im = el("img"); im.src = v.poster.img; im.alt = "Their poster"; look.appendChild(im);
-  } else if (kind === "cards" || kind === "quiz"){
-    const list = (kind === "cards" ? v.cards : v.quiz) || [];
-    const full = list.filter(x => x && String(x.f || x.q || "").trim() && String(x.b || x.a || "").trim());
-    look.appendChild(el("p","glance-words", full.length + (kind === "cards" ? (full.length === 1 ? " card" : " cards") : (full.length === 1 ? " question" : " questions"))));
-    full.slice(0, 3).forEach(x => look.appendChild(el("p","glance-line", (x.f || x.q) + " → " + (x.b || x.a))));
-  } else if (kind === "mindmap" && v.map && Array.isArray(v.map.nodes)){
-    const nodes = v.map.nodes;
-    const root = nodes.find(n => n.parent === null);
-    look.appendChild(el("p","glance-words", (root && root.text) || "Mind map"));
-    nodes.filter(n => root && n.parent === root.id).slice(0, 5)
-      .forEach(n => look.appendChild(el("p","glance-line", "• " + n.text)));
-    look.appendChild(el("p","glance-line", (nodes.length - 1) + " boxes in all"));
-  } else {
-    look.appendChild(el("p","glance-words", kind ? "Started, nothing in it yet" : "Nothing handed in yet"));
+  const kit = window.reviseKit;
+  const canOpen = !!(kind && ((kit && kit.canRevise(v)) || (kind === "photo" && Array.isArray(v.photos) && v.photos.length)));
+  const look = el(canOpen ? "button" : "div","glance-look" + (canOpen ? "" : " is-empty"));
+  if (canOpen){
+    look.type = "button";
+    look.title = kind === "photo" ? "See their photos bigger" : "Open it and try it out";
+    look.setAttribute("aria-label", (st.display_name || st.username) + ": " + look.title);
+    look.addEventListener("click", () => openGlance(st, t, v));
   }
+  look.appendChild(glancePreview(v));
+  card.appendChild(look);
+
   /* Against what was asked for, where the task asked for anything. */
-  const kit = window.reviseKit, aims = [];
   if (kit && kind && kind !== "photo"){
     const aim = kit.target(t, kind), got = kit.count(v), used = kit.wordsUsed(t, v);
     const wordCount = (t.words || []).filter(w => String(w || "").trim()).length;
-    if (aim) aims.push(el("p","glance-aim" + (got >= aim ? " met" : ""), got + " of " + aim + " " + kit.KINDS[kind].many));
-    if (used) aims.push(el("p","glance-aim" + (used.length >= wordCount ? " met" : ""), used.length + " of " + wordCount + " key words used"));
+    if (aim) card.appendChild(el("p","glance-aim" + (got >= aim ? " met" : ""), got + " of " + aim + " " + kit.KINDS[kind].many));
+    if (used) card.appendChild(el("p","glance-aim" + (used.length >= wordCount ? " met" : ""), used.length + " of " + wordCount + " key words used"));
   }
-  look.addEventListener("click", () => {
-    const at = roster.findIndex(x => x.username === st.username);
-    if (at >= 0) idx = at;
-    tab("work");
-    showStudent(idx);
-  });
-  card.appendChild(look);
-  aims.forEach(p => card.appendChild(p));
 
   /* How often they have revised from it. Only a digital one can say: a
      sheet of paper is revised from at the kitchen table. */
@@ -700,132 +797,34 @@ function glanceCard(st, row, t, v, check){
     : !kind ? ""
     : n ? "Revised with it " + n + (n === 1 ? " time" : " times") + ", last " + niceSaved(counted.last)
     : "Not revised with it yet"));
-
-  if (kind && !st.guest){
-    const btns = el("div","glance-btns");
-    const doneBtn = el("button","btn-ghost glance-done" + (check === "done" ? " on" : ""), "✓ Done");
-    const redoBtn = el("button","btn-ghost glance-redo" + (check === "redo" ? " on" : ""), "Redo");
-    [doneBtn, redoBtn].forEach(btn => { btn.type = "button"; });
-    doneBtn.setAttribute("aria-pressed", String(check === "done"));
-    redoBtn.setAttribute("aria-pressed", String(check === "redo"));
-    /* Pressed again, it takes the mark back off. */
-    doneBtn.addEventListener("click", () => setCheck(st, row, check === "done" ? "" : "done", card));
-    redoBtn.addEventListener("click", () => setCheck(st, row, check === "redo" ? "" : "redo", card));
-    btns.appendChild(doneBtn); btns.appendChild(redoBtn);
-    if (kind === "photo" && Array.isArray(v.photos) && v.photos.length){
-      const bin = el("button","btn-ghost glance-binit", "Clear photos");
-      bin.type = "button";
-      bin.title = "Move their photos to the recycle bin. They are kept there for 30 days.";
-      bin.addEventListener("click", () => binPhotos(st, row, t, bin));
-      btns.appendChild(bin);
-    }
-    card.appendChild(btns);
-  }
   return card;
 }
-function glanceSay(text){ $("glanceMsg").textContent = text || ""; }
-async function setCheck(st, row, check, card){
-  card.querySelectorAll(".glance-btns button").forEach(b => { b.disabled = true; });
-  try{
-    const r = await fetch(API + "/api/teacher/revise-check", { method: "POST", headers: HJ(),
-      body: JSON.stringify({ username: st.username, lesson: lessonId, check }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "That did not save. Try again.");
-    const f = feedbackOf(row);
-    if (check) f.check = check; else delete f.check;
-    if (row) row.feedback = JSON.stringify(f);
-    else rows.push({ username: st.username, display_name: st.display_name, data: {}, raw: {}, feedback: JSON.stringify(f) });
-    glanceSay("");
-    paintGlance();
-  }catch(e){
-    glanceSay(e.message);
-    card.querySelectorAll(".glance-btns button").forEach(b => { b.disabled = false; });
-  }
-}
-async function binPhotos(st, row, t, btn){
-  btn.disabled = true;
-  try{
-    const r = await fetch(API + "/api/teacher/bin-photos", { method: "POST", headers: HJ(),
-      body: JSON.stringify({ username: st.username, lesson: lessonId, task: t.id }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Those photos could not be cleared. Try again.");
-    const v = Object.assign({}, row.raw[t.id], { photos: [], binned: d.at });
-    row.raw = Object.assign({}, row.raw, { [t.id]: v });
-    row.data = Object.assign({}, row.data, { [t.id]: v });
-    const f = feedbackOf(row);
-    f.binned = Object.assign({}, f.binned || {}, { [t.id]: d.at });
-    row.feedback = JSON.stringify(f);
-    glanceSay((st.display_name || st.username) + "'s photos are in the recycle bin for 30 days.");
-    paintGlance();
-  }catch(e){
-    glanceSay(e.message);
-    btn.disabled = false;
-  }
-}
-async function openBin(){
-  let d;
-  try{
-    const r = await fetch(API + "/api/teacher/photo-bin?group=" + encodeURIComponent(cls), { headers: H(), cache:"no-store" });
-    d = await r.json();
-    if (!r.ok) throw new Error(d.error || "The recycle bin could not be opened.");
-  }catch(e){ glanceSay(e.message); return; }
-  const mine = (d.rows || []).filter(x => x.lesson === lessonId);
-  openModal(box => {
-    box.classList.add("glance-binbox");
-    box.appendChild(el("h2","", "Recycle bin"));
-    box.appendChild(el("p","modal-text",
-      "Photos cleared away from this home learning. Each is emptied for good " + (d.days || 30) + " days after it was cleared."));
-    if (!mine.length){ box.appendChild(el("p","hint", "The recycle bin is empty.")); return; }
-    const list = el("div","glance-binlist");
-    mine.forEach(item => {
-      const line = el("div","glance-binrow");
-      const gone = new Date(new Date(item.at).getTime() + (d.days || 30) * 86400000);
-      const left = Math.max(0, Math.ceil((gone - Date.now()) / 86400000));
-      const who = el("div","glance-binwho");
-      who.appendChild(el("b","", item.name || item.username));
-      who.appendChild(el("span","hint", " cleared " + niceSaved(item.at) + ", " + left + (left === 1 ? " day" : " days") + " left"));
-      line.appendChild(who);
-      const peek = el("button","btn-ghost", "View");
-      const back = el("button","btn-ghost", "Restore");
-      const rid = el("button","btn-ghost", "Empty now");
-      [peek, back, rid].forEach(b => { b.type = "button"; });
-      const pics = el("div","glance-binpics");
-      peek.addEventListener("click", async () => {
-        if (pics.children.length){ pics.innerHTML = ""; return; }
-        const r = await fetch(API + "/api/teacher/photo-bin?id=" + item.id, { headers: H(), cache:"no-store" });
-        const got = await r.json().catch(() => ({}));
-        (got.photos || []).forEach(src => { const im = el("img"); im.src = src; im.alt = "Cleared photo"; pics.appendChild(im); });
-      });
-      const act = async (what) => {
-        back.disabled = rid.disabled = true;
-        const r = await fetch(API + "/api/teacher/photo-bin", { method: "POST", headers: HJ(),
-          body: JSON.stringify({ id: item.id, [what]: true }) });
-        const got = await r.json().catch(() => ({}));
-        if (!r.ok){ line.appendChild(el("p","hint", got.error || "That did not work. Try again.")); back.disabled = rid.disabled = false; return; }
-        line.remove();
-        if (what === "restore"){
-          rows = await fetchWork();
-          paintGlance();
-        }
-      };
-      back.addEventListener("click", () => act("restore"));
-      rid.addEventListener("click", () => act("remove"));
-      const btns = el("div","glance-btns");
-      btns.appendChild(peek); btns.appendChild(back); btns.appendChild(rid);
-      line.appendChild(btns);
-      line.appendChild(pics);
-      list.appendChild(line);
+/* The whole thing, in a pop-up, the way the student revises with it: the
+   same Test me page their summary opens. Nothing in it is saved, so a
+   teacher trying it cannot add to the count beside the card. */
+async function openGlance(st, t, v){
+  const who = st.display_name || st.username;
+  if (v.kind === "photo"){
+    openModal(box => {
+      box.classList.add("glance-pop");
+      box.appendChild(el("h2","", who + " · Photo of paper work"));
+      const pics = el("div","glance-bigpics");
+      v.photos.forEach(src => { const im = el("img"); im.src = src; im.alt = who + "'s photo"; pics.appendChild(im); });
+      box.appendChild(pics);
     });
-    box.appendChild(list);
+    return;
+  }
+  await loadGlanceKit();
+  openModal(box => {
+    box.classList.add("glance-pop");
+    const page = window.reviseKit.page(Object.assign({}, t, { title: who + " · " + (KIND_NAMES[v.kind] || "") }), v,
+                                       { back: closeModal, backSaid: "Close" });
+    box.appendChild(page);
+    modalLeave = () => { if (page.stop) page.stop(); };
+    /* after it is in the page: a mind map has to be measured to be drawn */
+    setTimeout(() => { if (page.isConnected && page.start) page.start(); }, 0);
   });
 }
-on("glanceToCheck", "click", () => {
-  glanceToCheck = !glanceToCheck;
-  $("glanceToCheck").setAttribute("aria-pressed", String(glanceToCheck));
-  $("glanceToCheck").classList.toggle("on", glanceToCheck);
-  paintGlance();
-});
-on("glanceBin", "click", openBin);
 
 /* ---------------- the markbook ----------------
    An assessment, standard or practical, has the markbook where a lesson has

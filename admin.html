@@ -5234,6 +5234,9 @@ const catOf = (id) => (cat.lessons || []).find(l => l.lesson_id === id) || { uni
 const workWay = (id) => {
   const l = catOf(id);
   if (l.practical) return { label:"Mark work", tab:"" };
+  /* Home learning that is only a Revision task has no marks to open on:
+     what there is to see is what each student made, on the View work tab. */
+  if (l.revision) return { label:"View work", tab:"glance" };
   if (l.assessment || kindOf(l) === "homework") return { label:"Mark book", tab:"markbook" };
   return { label:"View work", tab:"" };
 };

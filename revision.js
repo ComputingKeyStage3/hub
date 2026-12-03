@@ -25,12 +25,14 @@
    of one of the drawings in tasks-extra.js (drawKit.STAMPS), and one nobody
    picked is worked out from the words each time and not saved at all. The
    exception is a photo of paper work, which is why there are at most two
-   and why each is squeezed harder than a screenshot (see squeezePhoto). A
-   teacher can clear photos away once they have looked; `binned` is then the
-   time they did, and the photos are in the recycle bin, not here.
+   and why each is squeezed harder than a screenshot (see squeezePhoto). They
+   stay in the work: a teacher could once clear them away to a recycle bin
+   (`binned` is when), and 19.5 took that out.
 
-   Loaded by work.html as well, for At a glance, which uses the counting and
-   none of the drawing.
+   Loaded by work.html as well, for At a glance, which uses the counting,
+   the fanned cards as a small preview, and page() in a pop-up for a
+   teacher to try one out. The pictures need tasks-extra.js and
+   iconpack.js, which At a glance fetches when it opens.
    ===================================================================== */
 (function(){
   "use strict";

@@ -304,6 +304,10 @@ body.lesson > .dock{grid-row:5}
 }
 .btn-continue{border-radius:var(--rad-md)}
 .btn-continue:disabled{background:var(--line); border-color:var(--line); color:var(--dim)}
+/* Hand in on an empty revision resource (emptyRevision in homelearning.js):
+   looks disabled, but is not, so that pressing it can say why. */
+#nextBtn.btn-continue.is-held, #nextBtn.btn-continue.is-held:hover{background:var(--line); border-color:var(--line); color:var(--dim);
+  box-shadow:none; transform:none; cursor:not-allowed}
 #backBtn:disabled{opacity:.35}
 
 /* bypass: present, unremarkable */
@@ -9673,33 +9677,69 @@ body.rv-only .home-page{max-width:none}
 }
 
 /* ---------- At a glance: a class of revision resources ---------- */
-.glancepane .glance-bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px}
+/* The page is a fixed-height column on a computer, with each pane cut off
+   at the bottom of the window (.workwrap). This pane scrolls inside itself
+   instead, so the bar with the tabs stays on screen above it. */
+@media (min-width:1001px){
+  .workwrap.glancepane{overflow-y:auto}
+}
+/* Below that the window scrolls rather than the pane, and the bar would go
+   with it, so it holds to the top while At a glance is showing. */
+@media (max-width:1000px){
+  body.workpage:has(> #glancePane:not([hidden])) > .homebar{position:sticky; top:0; z-index:20}
+}
+.glancepane .glance-bar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px}
 .glancepane .glance-stats{margin:0; font-weight:700}
-.glancepane .glance-bar .on{border-color:var(--amber)}
-.glancepane .glance-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr))}
+.glancepane .glance-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))}
 .glance-card{display:flex; flex-direction:column; gap:8px; padding:12px; background:var(--panel);
   border:1.5px solid var(--line); border-radius:var(--rad-md); min-width:0}
-.glance-card.is-done{border-color:var(--mint)}
-.glance-card.is-redo{border-color:var(--amber)}
 .glance-head{display:flex; justify-content:space-between; gap:8px; align-items:baseline}
 .glance-head b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .glance-kind{color:var(--muted); font-size:var(--text-sm); white-space:nowrap}
-.glance-look{display:flex; flex-direction:column; gap:4px; align-items:stretch; text-align:left; height:180px; overflow:hidden;
-  padding:8px; border:1px solid var(--line); border-radius:var(--rad-sm); background:var(--panel-2); cursor:zoom-in;
-  color:var(--text); font:inherit}
-.glance-look img{display:block; width:100%; min-height:0; flex:1 1 0; object-fit:contain; background:#fff}
+/* A small window onto the thing itself. Pressable ones say so by the
+   pointer and by lifting their border on hover. */
+.glance-look{display:flex; align-items:center; justify-content:center; height:150px; overflow:hidden;
+  padding:8px; box-sizing:border-box; border:1px solid var(--line); border-radius:var(--rad-sm); background:var(--panel-2);
+  color:var(--text); font:inherit; text-align:center; width:100%}
+button.glance-look{cursor:zoom-in}
+button.glance-look:hover, button.glance-look:focus-visible{border-color:var(--amber)}
+.glance-look.is-empty{color:var(--muted)}
 .glance-words{margin:0; font-weight:700}
-.glance-line{margin:0; font-size:var(--text-sm); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.glance-pics{display:flex; gap:6px; width:100%; height:100%; justify-content:center}
+.glance-pics img{display:block; min-width:0; max-width:100%; max-height:100%; flex:0 1 auto; object-fit:contain; background:#fff}
+/* The student's own fanned cards, shrunk: the same cards they see on their
+   finished screen, at about half the size. */
+.glance-look .glance-fan{transform:scale(.62); transform-origin:center; min-height:0; padding:0; pointer-events:none}
+/* A student's mind map, shrunk whole into the card. Drawn 900px wide off
+   to the side, then scaled and centred by fitMiniMaps() in work.html. The
+   board's own frame, dots and spacing are for a full page and go here. */
+.glance-mapwrap{display:flex; flex-direction:column; width:100%; height:100%; gap:2px}
+.glance-mapmini{position:relative; width:100%; flex:1 1 0; min-height:0; overflow:hidden}
+.glance-mapsize{margin:0; font-size:var(--text-xs); color:var(--muted)}
+.glance-mapmini-in{position:absolute; left:0; top:0; width:900px; transform-origin:0 0; pointer-events:none}
+.glance-mapmini .mindmap > :not(.map-holder){display:none}
+.glance-mapmini .map-holder{border:0; padding:0; background:none; overflow:visible}
+.glance-map{display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; min-width:0}
+.glance-map-mid{max-width:100%; padding:5px 12px; border-radius:var(--rad-pill); background:var(--amber); color:var(--amber-ink);
+  font-weight:700; font-size:var(--text-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.glance-map-twigs{display:flex; flex-wrap:wrap; justify-content:center; gap:4px; max-width:100%}
+.glance-map-twig{max-width:100%; padding:2px 8px; border:1px solid var(--line-2); border-radius:var(--rad-pill); background:var(--panel);
+  font-size:var(--text-xs, 12px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .glance-aim{margin:0; font-size:var(--text-sm); font-weight:700}
 .glance-aim.met{color:var(--mint)}
 .glance-count{margin:0; font-size:var(--text-sm); color:var(--muted); min-height:1.2em}
-.glance-btns{display:flex; gap:6px; flex-wrap:wrap}
-.glance-done.on{border-color:var(--mint); color:var(--mint); font-weight:700}
-.glance-redo.on{border-color:var(--amber); color:var(--amber-dark); font-weight:700}
-.glance-binlist{display:flex; flex-direction:column; gap:10px}
-.glance-binrow{display:flex; flex-direction:column; gap:6px; padding:8px 0; border-bottom:1px solid var(--line)}
-.glance-binpics{display:flex; gap:8px; flex-wrap:wrap}
-.glance-binpics img{max-width:220px; max-height:220px; object-fit:contain; background:#fff}
+/* The pop-up a card opens: wide enough to flip a card or read a mind map,
+   and scrolling itself, because the test page is one tall piece that
+   scrollBody() has nothing to split from. Its own Close duplicates the
+   cross, so it goes. */
+.modal.glance-pop{width:min(920px, 96vw); max-width:none; overflow-y:auto}
+/* The pop-up centres what is in it, which shrank the test page to fit its
+   words, and a mind map under 620px wide falls back to the tree a phone
+   gets (layout() in rMindmap). So it takes the whole width. */
+.modal.glance-pop .rv-test{width:100%; box-sizing:border-box; padding-top:4px}
+.modal.glance-pop .rv-test-back{visibility:hidden}
+.glance-bigpics{display:flex; flex-direction:column; gap:12px; align-items:center}
+.glance-bigpics img{display:block; max-width:100%; max-height:75vh; max-height:75dvh; object-fit:contain; background:#fff}
 
 /* Manage lesson as a panel (trial, Settings > Console layout). The class's
    lessons screen becomes two columns: its lessons shrunk to a skinny list

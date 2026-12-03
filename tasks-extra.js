@@ -3171,7 +3171,13 @@
       box.badgeName = name;
       box.badge.innerHTML = drawn;
       box.badge.classList.toggle("is-empty", !name);
+      const hadBadge = box.wrap.classList.contains("has-badge");
       box.wrap.classList.toggle("has-badge", !!name);
+      /* A badge widens the box's left padding, so a picture chosen after the
+         box was sized (a pause after typing, or the icon pack arriving)
+         has to be sized for again. paint() lays out once itself, after
+         every badge, so only a later one needs this. */
+      if (opened && hadBadge !== !!name) layout();
       if (name && was !== undefined && window.hubMotion) window.hubMotion.pop(box.badge);
     }
     /* --- how much room the words take --- */
@@ -3188,7 +3194,14 @@
       const least = isRoot ? 150 : 96;
       const el = box.text;
       const shown = el.value || el.placeholder || "";
-      const pad = 30;
+      /* The box's own padding and border, read rather than assumed. It was
+         a flat 30px, and the middle box has 42px (thicker border, wider
+         padding) while a branch with a picture has 17px on its left: the
+         words were given 8 to 12px too little and broke mid-word, as in
+         "Programmin g". 30 is still the guess for a box not on the page. */
+      const cs = getComputedStyle(el);
+      const pad = ["paddingLeft","paddingRight","borderLeftWidth","borderRightWidth"]
+        .reduce((sum, k) => sum + (parseFloat(cs[k]) || 0), 0) || 30;
       const w = Math.round(Math.max(least, Math.min(most, textWidth(shown, el) + pad + 4)));
       el.style.width = w + "px";
       el.style.height = "auto";
