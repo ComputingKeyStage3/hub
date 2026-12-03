@@ -1259,6 +1259,60 @@
   const named = (test) => (O) => O.filter(test).map(nameOf);
   const each = (lists) => Array.from(new Set([].concat.apply([], lists)));
   const kindIs = (k) => named(o => o.k === k);
+
+  /* The four clues (changed in Edit mode, more than one colour, turns or
+     grows, a parent animated) were only worked out as a file was read from
+     19.2.4. Work handed in before that has none of them, and the file never
+     left the student's computer, so every one of those lines said "not
+     done" however much had been done. The 3D view's own copy of the scene
+     holds all they need, so each is worked out again from that and joined
+     to whatever the file read set: the same rules, from the same file. */
+  function unpackFaces(m){
+    const raw = (s) => { const b = atob(s || ""), out = new Uint8Array(b.length);
+                         for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; };
+    const b = raw(m.p), q = new Uint16Array(b.buffer, 0, b.length >> 1);
+    const pos = new Float64Array(m.nv * 3);
+    for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.lo[k] + q[i * 3 + k] / 65535 * m.sz[k];
+    const s = raw(m.s);
+    const sizes = m.sw === 2 ? new Uint16Array(s.buffer, 0, s.length >> 1) : s;
+    return { pos, sizes, mat: m.m ? raw(m.m) : new Uint8Array(sizes.length) };
+  }
+  const cluesFound = new WeakMap();
+  function cluesFrom(st){
+    if (cluesFound.has(st)) return cluesFound.get(st);
+    const all = Array.isArray(st.objects) ? st.objects : [];
+    const out = { ed: new Set(), mc: new Set(), rs: new Set(), pa: new Set() };
+    const geo = st.geo || {};
+    const meshes = Array.isArray(geo.meshes) ? geo.meshes : [];
+    const unpacked = new Map();
+    for (const d of Array.isArray(geo.objects) ? geo.objects : []){
+      const o = all[d.o], m = meshes[d.mesh];
+      /* A model simplified to fit has lost the very corners being counted. */
+      if (!o || !m || m.cut) continue;
+      try{
+        if (!unpacked.has(d.mesh)) unpacked.set(d.mesh, unpackFaces(m));
+        const g = unpacked.get(d.mesh);
+        if (!looksLikePrimitive(g)) out.ed.add(o);
+        const colours = Array.isArray(d.c) && d.c.length ? d.c : [DEFAULT_GREY];
+        const used = new Set();
+        for (let f = 0; f < g.mat.length; f++) used.add(colours[g.mat[f]] || DEFAULT_GREY);
+        if (used.size > 1) out.mc.add(o);
+      }catch(e){}
+    }
+    const xf = (geo.anim && geo.anim.xf) || {};
+    Object.keys(xf).forEach(i => {
+      const o = all[i], ch = xf[i] && xf[i].ch;
+      if (o && Array.isArray(ch) && ch.some(c => /^(rotation_|scale$)/.test(c.p) && Array.isArray(c.k) && c.k.length &&
+                                                 c.k.some(k => Math.abs(k[1] - c.k[0][1]) > 1e-4))) out.rs.add(o);
+    });
+    /* Animated and joined to a parent were both kept from the start. */
+    const parents = new Set(all.filter(o => o.p).map(o => o.p));
+    all.forEach(o => { if (o.anim && parents.has(o.n)) out.pa.add(o); });
+    cluesFound.set(st, out);
+    return out;
+  }
+  const clue = (flag) => (O, st) => { const c = cluesFrom(st);
+                                      return O.filter(o => o[flag] || c[flag].has(o)).map(nameOf); };
   const FOUND = {
     blendObjects:  named(() => true),
     blendMeshes:   kindIs("mesh"),
@@ -1271,11 +1325,11 @@
     blendModified: named(o => o.mods && o.mods.length),
     blendModKinds: (O) => each(O.map(o => (o.mods || []).map(m => m.replace(/ \d+$/, "")))),
     blendAnimated: named(o => o.anim),
-    blendEdited:   named(o => o.ed),
+    blendEdited:   clue("ed"),
     blendParented: named(o => o.p),
-    blendTurned:   named(o => o.rs),
-    blendMultiColour: named(o => o.mc),
-    blendParentAnimated: named(o => o.pa),
+    blendTurned:   clue("rs"),
+    blendMultiColour: clue("mc"),
+    blendParentAnimated: clue("pa"),
     blendKeys:     (O, st) => (st.anim && st.anim.keys) || 0,
     blendFaces:    (O) => O.reduce((n, o) => n + (o.f || 0), 0),
     blendFrames:   (O, st) => st.scene && st.scene.end >= st.scene.start ? st.scene.end - st.scene.start + 1 : 0
