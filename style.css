@@ -1702,11 +1702,88 @@ html.builder .loadscreen{z-index:90}
 .pwtip.beside{transform:translateY(-50%)}
 .pwtip.beside::before{right:auto; left:-7px; top:50%; margin-top:-7px; border:7px solid transparent; border-left:0;
   border-right-color:var(--amber)}
-.pwsection{margin:18px 0 6px; font-size:var(--text-md, 1rem)}
-/* another teacher's students, folded away below the teacher's own */
-.pwothers{margin-top:18px; border-top:1px solid var(--line); padding-top:4px}
-.pwothers > summary{cursor:pointer; color:var(--muted); font-weight:700}
-.pwothers[open] > summary{color:var(--text)}
+/* ---- Passwords ----
+   One card per group of students, a row per student: initials, name, a tag
+   for what kind of request it is, when, then the buttons. The words that
+   used to explain each section are in the tags and the buttons' tooltips. */
+#pwView{max-width:960px}
+.pwtop{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:14px 0 6px}
+.pwtop h2{margin:0}
+.pwlive{display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:var(--rad-pill);
+  border:1px solid var(--line); color:var(--muted); font-size:var(--text-sm); font-weight:600}
+.pwlive:empty{display:none}
+.pwlive::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--dim)}
+.pwlive[data-state=on]{color:var(--mint)}
+.pwlive[data-state=on]::before{background:var(--mint)}
+.pwlive[data-state=error]{color:var(--red)}
+.pwlive[data-state=error]::before{background:var(--red)}
+.pwhead{display:flex; align-items:center; gap:8px; margin:24px 0 10px; font-size:var(--text-md); font-weight:700}
+.pwn{min-width:22px; padding:1px 8px; border-radius:var(--rad-pill); background:var(--amber); color:var(--amber-ink);
+  font-size:var(--text-xs); font-weight:700; text-align:center}
+.pwn.quiet{background:var(--line); color:var(--text)}
+.pwcard{background:var(--panel); border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
+.pwrow{display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:6px 14px; padding:12px 16px}
+.pwrow + .pwrow{border-top:1px solid var(--line)}
+.pwwho{min-width:0}
+.pwwho b{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.pwwho small{display:block; color:var(--muted); font-size:var(--text-sm)}
+.pwstate{display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px 10px}
+.pwtag{padding:3px 10px; border-radius:var(--rad-pill); font-size:var(--text-xs); font-weight:700; white-space:nowrap;
+  background:var(--line); color:var(--text)}
+.pwtag.home{background:color-mix(in srgb, var(--brand) 16%, var(--panel))}
+.pwtag.now,.pwtag.good{background:var(--mint-dim); color:color-mix(in srgb, var(--mint) 70%, var(--text))}
+.pwtag.bad{background:var(--red-dim); color:color-mix(in srgb, var(--red) 75%, var(--text))}
+.pwwhen{color:var(--muted); font-size:var(--text-sm); white-space:nowrap}
+.pwacts{display:flex; gap:8px}
+.pwacts button{font-size:var(--text-base); padding:7px 14px}
+/* nothing waiting: a tick and a line, not a paragraph */
+.pwempty{display:flex; align-items:center; gap:14px; padding:16px}
+.pwempty b{display:block}
+.pwempty small{color:var(--muted); font-size:var(--text-sm)}
+.pwempty-mark{flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+  background:var(--mint-dim); color:var(--mint); font-weight:800}
+/* another teacher's students, and what other teachers answered: folded away
+   below the teacher's own, each a quiet line that opens */
+.pwfold{margin-top:16px}
+.pwfold > summary{display:flex; align-items:center; gap:8px; padding:6px 0; cursor:pointer; color:var(--muted); font-weight:700}
+.pwfold[open] > summary{color:var(--text)}
+.pwnote{margin:2px 0 10px; color:var(--muted); font-size:var(--text-sm)}
+/* History: a small button on the Waiting for you line, opening a small
+   pop-up from where it is. No backdrop and no blur: it is a glance, and the
+   requests behind it stay readable. */
+.pwhead-row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:24px 0 10px}
+.pwhead-row .pwhead{margin:0}
+.pwhistbtn{display:inline-flex; align-items:center; gap:7px; font-size:var(--text-sm); padding:5px 12px}
+.pwpop{position:fixed; z-index:70; width:min(330px, calc(100vw - 16px)); display:flex; flex-direction:column;
+  max-height:min(360px, calc(100dvh - 16px)); background:var(--panel); border:1.5px solid var(--line-2);
+  border-radius:var(--rad-md); box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.pwpop[hidden]{display:none}
+.pwpop-top{display:flex; align-items:center; gap:8px; padding:8px 8px 8px 14px; border-bottom:1px solid var(--line)}
+.pwpop-days{flex:1; color:var(--muted); font-size:var(--text-xs)}
+.pwpop-x{width:28px; height:28px; min-height:0; padding:0; border:0; border-radius:var(--rad-sm); background:transparent;
+  color:var(--muted); font-size:var(--text-xl); line-height:1; cursor:pointer}
+.pwpop-x:hover{background:var(--line); color:var(--text)}
+.pwpop-list{overflow-y:auto; overscroll-behavior:contain; padding:2px 0 4px}
+.pwpop-row{display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:0 10px; align-items:baseline; padding:7px 14px}
+.pwpop-row + .pwpop-row{border-top:1px solid var(--line)}
+.pwpop-row.is-new{box-shadow:inset 3px 0 0 var(--brand)}
+.pwpop-who{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--text-sm)}
+.pwpop-who span{margin-left:6px; color:var(--muted)}
+.pwpop-st{font-size:var(--text-xs); font-weight:700; color:var(--muted)}
+.pwpop-st.good{color:var(--mint)}
+.pwpop-by{grid-column:1 / -1; color:var(--muted); font-size:var(--text-xs)}
+.pwpop-none{margin:0; padding:12px 14px; color:var(--muted); font-size:var(--text-sm)}
+.pwpop .pwdivider{padding:4px 14px}
+/* where the new ones end, like the line a chat puts above unread messages */
+.pwdivider{display:flex; align-items:center; gap:10px; padding:6px 16px; color:var(--muted);
+  font-size:var(--text-xs); font-weight:700; text-transform:uppercase; letter-spacing:.06em}
+.pwdivider::before,.pwdivider::after{content:""; flex:1; height:1px; background:var(--line)}
+@media (max-width:640px){
+  /* name across the top, then the tags, then the buttons */
+  .pwrow{grid-template-columns:minmax(0, 1fr); padding:12px}
+  .pwstate,.pwacts{justify-content:flex-start}
+  .pwacts button{flex:1}
+}
 
 
 /* what has changed: a version number against one line about it.

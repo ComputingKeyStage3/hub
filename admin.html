@@ -473,9 +473,9 @@ setTimeout(function(){
 
   <div id="pwView" hidden>
     <button class="crumb" id="backFromPw">&larr; Back</button>
-    <h2 style="margin:14px 0 4px">Password updates</h2>
-    <div class="toolrow">
-      <span class="hint" id="pwPollMsg"></span>
+    <div class="pwtop">
+      <h2>Passwords</h2>
+      <span class="pwlive" id="pwPollMsg"></span>
       <button class="btn-ghost" id="pwRefresh" hidden>&#8635; Refresh</button>
     </div>
     <div id="pwList"></div>
@@ -4677,7 +4677,9 @@ async function loadResets(){
 }
 async function resetAction(action, username){
   try{
-    const r = await fetch(API + "/api/teacher/" + action, { method:"POST", headers: HJ(), body: JSON.stringify({ username }) });
+    /* by: who pressed it, so the student's own teacher can be told when a
+       colleague answered for them (History, on Passwords). */
+    const r = await fetch(API + "/api/teacher/" + action, { method:"POST", headers: HJ(), body: JSON.stringify({ username, by: meCode }) });
     if (!r.ok){
       /* Nearly always the five minutes running out between the request
          appearing and Approve being pressed. Without this the row simply
@@ -7098,11 +7100,14 @@ async function whoFinished(backToManage){
 let pwPoll = null, pwStop = 0, pwFrom = "classesView";
 function showPwView(){
   pwFrom = VIEWS.find(v => !$(v).hidden) || "classesView";
+  /* What was new on the last visit has been seen, and the fold starts shut
+     on every visit, the new ones included. */
+  pwNewNow = []; closePwHistory();
   show("pwView");
   startPwPolling();
 }
 on("pwBtn", "click", showPwView);
-on("backFromPw", "click", () => { stopPwPolling(); show(pwFrom); });
+on("backFromPw", "click", () => { stopPwPolling(); closePwHistory(); show(pwFrom); });
 on("pwRefresh", "click", startPwPolling);
 function startPwPolling(){
   clearInterval(pwPoll);
@@ -7113,13 +7118,13 @@ function startPwPolling(){
     if (Date.now() > pwStop){ stopPwPolling(true); return; }
     loadResetQueue();
   }, 5000);
-  $("pwPollMsg").textContent = "Checking every 5 seconds\u2026";
+  pwLive("on");
 }
 function stopPwPolling(showRefresh){
   clearInterval(pwPoll); pwPoll = null;
   if (showRefresh){
     $("pwRefresh").hidden = false;
-    $("pwPollMsg").textContent = "Stopped checking, press Refresh to look again.";
+    pwLive("off");
   }
 }
 async function loadResetQueue(){
@@ -7138,46 +7143,104 @@ async function loadResetQueue(){
     $("pwCount").hidden = !(list.length + locked.length);
     const box = $("pwList"); box.innerHTML = "";
     const inLessonFirst = (rows) => rows.filter(x => !x.home).concat(rows.filter(x => x.home));
-    /* First, because a child locked out is sat there doing nothing until a
-       teacher presses this. Shown only while somebody is. */
+    /* What has been decided for this teacher's students, theirs included.
+       Only somebody else's decision is ever news; Admin has no students of
+       its own, so for Admin nothing is. */
+    const decided = (d.history || []).filter(isMine);
+    const byOthers = meCode ? decided.filter(x => x.by !== meCode) : [];
+    paintPwNotice(list, byOthers);
+    /* Locked out first, because a child locked out is sat there doing nothing
+       until a teacher presses this. Shown only while somebody is. */
     if (locked.length){
-      box.appendChild(el("b","","Locked out of signing in"));
-      box.appendChild(el("p","hint","Too many wrong passwords. Letting them back in keeps their password as it is; if they have forgotten it, they can press Forgot password."));
-      locked.forEach(x => box.appendChild(lockRow(x)));
-      if (list.length) box.appendChild(el("b","","Password help requested"));
+      box.appendChild(pwHead("Locked out", locked.length));
+      box.appendChild(pwCard(locked.map(lockRow)));
     }
-    paintPwNotice(list);
-    if (!list.length && !locked.length) box.appendChild(el("p","hint","Nothing waiting from your classes. A request from a lesson waits 5 minutes, and one from a home learning link waits " +
-                                                         (d.homeDays || 7) + " days."));
-    inLessonFirst(list).forEach(x => box.appendChild(resetRow(x)));
+    /* History is a small button on this line rather than a section of its
+       own: it is looked at now and then, and the requests are the work. */
+    pwHist = { rows: decided, byOthers, days: d.historyDays || 3 };
+    const headRow = el("div","pwhead-row");
+    headRow.appendChild(pwHead("Waiting for you", list.length));
+    if (decided.length) headRow.appendChild(pwHistButton());
+    box.appendChild(headRow);
+    if (list.length) box.appendChild(pwCard(inLessonFirst(list).map(resetRow)));
+    else {
+      const empty = el("div","pwcard pwempty");
+      empty.appendChild(el("span","pwempty-mark","✓"));
+      const words = el("div","");
+      words.appendChild(el("b","","Nothing waiting"));
+      words.appendChild(el("small","","Lesson requests last 5 minutes. Home Learning requests last " + (d.homeDays || 7) + " days."));
+      empty.appendChild(words);
+      box.appendChild(empty);
+    }
     /* Other teachers' students, folded away. Kept open across the five second
        repaint once a teacher has opened it, or it would shut under them. */
     if (otherAsks.length || otherLocked.length){
-      const fold = el("details","pwothers");
-      fold.open = pwOthersOpen;
-      fold.addEventListener("toggle", () => { pwOthersOpen = fold.open; });
-      const n = otherAsks.length + otherLocked.length;
-      fold.appendChild(el("summary","pwsection", "Other teachers' students (" + n + ")"));
-      fold.appendChild(el("p","hint","Their own teacher will see these. They are here in case you are covering."));
-      otherLocked.forEach(x => fold.appendChild(lockRow(x)));
-      inLessonFirst(otherAsks).forEach(x => fold.appendChild(resetRow(x)));
-      box.appendChild(fold);
+      box.appendChild(pwFold("Other teachers' students", otherAsks.length + otherLocked.length,
+        "Their own teacher sees these too. They are here in case you are covering.",
+        otherLocked.map(lockRow).concat(inLessonFirst(otherAsks).map(resetRow)),
+        () => pwOthersOpen, (v) => { pwOthersOpen = v; }));
     }
-    if (pwPoll) $("pwPollMsg").textContent = "Checking every 5 seconds…";
+    if (pwPopOpen) paintPwPop();
+    pwLive(pwPoll ? "on" : "off");
   }catch(e){
     /* This runs on a timer and off the Approve and Deny buttons, and nothing
        was catching what it threw. The list simply stopped changing, with the
        line above it still promising a check every five seconds. */
-    $("pwPollMsg").textContent = "Could not check for requests just now. Still trying.";
+    pwLive("error");
   }
 }
 let pwOthersOpen = false;
+/* The one line at the top that says whether the list is still being kept up
+   to date, as a dot and a word rather than a sentence. */
+function pwLive(state){
+  const m = $("pwPollMsg");
+  m.dataset.state = state;
+  m.textContent = state === "on" ? "Live" : state === "error" ? "Can't reach the server, still trying" : "Paused";
+  m.title = state === "on" ? "Checking every 5 seconds for a minute" : "";
+}
+function pwHead(text, n){
+  const h = el("h3","pwhead", text);
+  if (n) h.appendChild(el("span","pwn", String(n)));
+  return h;
+}
+function pwCard(rows){
+  const card = el("div","pwcard");
+  rows.forEach(r => card.appendChild(r));
+  return card;
+}
+function pwFold(text, n, note, rows, isOpen, setOpen){
+  const fold = el("details","pwfold");
+  fold.open = isOpen();
+  fold.addEventListener("toggle", () => setOpen(fold.open));
+  const sum = el("summary","", text);
+  sum.appendChild(el("span","pwn quiet", String(n)));
+  fold.appendChild(sum);
+  if (note) fold.appendChild(el("p","pwnote", note));
+  fold.appendChild(pwCard(rows));
+  return fold;
+}
+/* The name, with the class and username under it in small print: the name
+   is what a teacher is looking for. No initials: most students are stored
+   by first name only, and one letter in a circle says nothing. */
+function pwRow(x){
+  const row = el("div","pwrow");
+  const who = el("div","pwwho");
+  who.appendChild(el("b","", x.display_name || x.username));
+  who.appendChild(el("small","", [x.group_name, x.username].filter(Boolean).join(" · ")));
+  row.appendChild(who);
+  const state = el("div","pwstate");
+  row.appendChild(state);
+  return { row, state };
+}
+const pwTag = (kind, text) => el("span","pwtag " + kind, text);
 function lockRow(x){
-  const line = el("div","who-row");
+  const { row, state } = pwRow(x);
   const mins = Math.max(1, Math.ceil(x.left / 60000));
-  line.appendChild(el("span","nm", x.display_name + " · " + x.username + (x.group_name ? " · " + x.group_name : "")));
-  line.appendChild(el("span","st no", x.fails + " wrong tries · " + mins + " minute" + (mins === 1 ? "" : "s") + " left"));
+  state.appendChild(pwTag("bad", x.fails + " wrong tries"));
+  state.appendChild(el("span","pwwhen", mins + " min left"));
+  const acts = el("div","pwacts");
   const go = el("button","btn-primary","Let them back in");
+  go.title = "Keeps their password as it is. If they have forgotten it, they can press Forgot password.";
   go.addEventListener("click", async () => {
     go.disabled = true; go.textContent = "…";
     try{
@@ -7187,37 +7250,164 @@ function lockRow(x){
     }catch(e){ go.disabled = false; go.textContent = "Try again"; return; }
     loadResetQueue();
   });
-  line.appendChild(go);
-  return line;
+  acts.appendChild(go);
+  row.appendChild(acts);
+  return row;
 }
 function resetRow(x){
-  const line = el("div","who-row");
-  line.appendChild(el("span","nm", x.display_name + " · " + x.username + (x.group_name ? " · " + x.group_name : "")));
-  line.appendChild(el("span","st " + (x.home ? "no" : "yes"), x.home ? "From home, " + askedWhen(x.reset_req) : "In a lesson, waiting now"));
+  const { row, state } = pwRow(x);
+  if (x.home){
+    state.appendChild(pwTag("home", "For Home Learning"));
+    state.appendChild(el("span","pwwhen", "Asked " + whenSaid(x.reset_req)));
+  } else {
+    state.appendChild(pwTag("now", "In a lesson"));
+  }
+  const acts = el("div","pwacts");
   const yes = el("button","btn-primary","Approve");
-  const no = el("button","btn-ghost","Deny"); no.style.marginLeft = "8px";
+  const no = el("button","btn-ghost","Deny");
   yes.addEventListener("click", async () => { yes.textContent = "…"; await resetAction("approve-reset", x.username); loadResetQueue(); });
   no.addEventListener("click", async () => { no.textContent = "…"; await resetAction("deny-reset", x.username); loadResetQueue(); });
-  line.appendChild(yes); line.appendChild(no);
-  return line;
+  acts.appendChild(yes); acts.appendChild(no);
+  row.appendChild(acts);
+  return row;
 }
-/* reset_req is the database's own UTC time, "YYYY-MM-DD HH:MM:SS". */
-function askedWhen(at){
+/* The database's own UTC time, "YYYY-MM-DD HH:MM:SS", said the way a
+   teacher would: the time if it was today, then yesterday, then the date.
+   Days are counted by the calendar, not by 24 hours, so 4pm yesterday is
+   yesterday at 9am today; rounding copes with the clocks changing. */
+function whenSaid(at){
   const t = new Date(String(at || "").replace(" ", "T") + "Z");
   if (isNaN(t)) return "";
-  const days = Math.floor((Date.now() - t) / 86400000);
-  return days < 1 ? "asked today" : days === 1 ? "asked yesterday" : "asked " + days + " days ago";
+  const now = new Date();
+  const dayOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((dayOf(now) - dayOf(t)) / 86400000);
+  if (days <= 0) return "at " + t.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" });
+  if (days === 1) return "yesterday";
+  return "on " + t.toLocaleDateString("en-GB", { day:"numeric", month:"short",
+    year: t.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+}
+
+/* ---------- history ----------
+   A colleague covering can approve a request from a student who is not
+   theirs, and the student's own teacher used to have no way of knowing.
+   History lists every request approved or denied for this teacher's
+   students over RESET_LOG_DAYS, their own decisions too, in a small pop-up
+   off a button beside Waiting for you. One somebody else made puts a new
+   count on the button until the pop-up is opened.
+   "Seen" is per browser and per teacher picked: there is one shared key,
+   so the console has no account to remember it against. */
+let pwNewNow = [];        // history ids shown as new on this visit
+const pwSeenKey = () => "hub_pw_answered_seen_" + (meCode || "_all");
+function pwSeenIds(){
+  try{ const a = JSON.parse(localStorage.getItem(pwSeenKey()) || "[]"); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+const pwByName = (code) => (meCode && code === meCode) ? "You" : !code ? "Admin" : (teacherNames[code] || code);
+let pwHist = { rows: [], byOthers: [], days: 3 };
+let pwPopOpen = false;
+const pwUnseen = () => { const seen = pwSeenIds(); return pwHist.byOthers.filter(x => !seen.includes(x.id)); };
+function pwHistButton(){
+  const b = el("button","btn-ghost pwhistbtn","History");
+  b.type = "button";
+  b.setAttribute("aria-haspopup", "dialog");
+  const n = pwUnseen().length;
+  if (n) b.appendChild(el("span","pwn", n + " new"));
+  b.addEventListener("click", () => pwPopOpen ? closePwHistory() : openPwHistory());
+  return b;
+}
+/* Opening it is what counts as seeing it. What was new stays marked as new,
+   above the Older line, until Passwords is next opened. */
+function openPwHistory(){
+  const fresh = pwUnseen().map(x => x.id);
+  if (fresh.length){
+    pwNewNow = pwNewNow.concat(fresh);
+    try{ localStorage.setItem(pwSeenKey(), JSON.stringify(pwSeenIds().concat(fresh).slice(-500))); }catch(e){}
+  }
+  let pop = $("pwPop");
+  if (!pop){
+    pop = el("div","pwpop"); pop.id = "pwPop"; pop.hidden = true;
+    pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "History");
+    document.body.appendChild(pop);
+    document.addEventListener("mousedown", (e) => {
+      if (pwPopOpen && !pop.contains(e.target) && !e.target.closest(".pwhistbtn")) closePwHistory();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pwPopOpen) closePwHistory(); });
+    addEventListener("resize", placePwPop);
+    addEventListener("scroll", placePwPop, true);
+  }
+  pwPopOpen = true;
+  const pill = document.querySelector(".pwhistbtn .pwn");
+  if (pill) pill.remove();
+  paintPwPop();
+  pop.hidden = false;
+  placePwPop();
+}
+function closePwHistory(){
+  pwPopOpen = false;
+  const pop = $("pwPop");
+  if (pop) pop.hidden = true;
+}
+/* Its top right corner on the button's, so it opens from where it was
+   pressed, then kept on the screen. Fixed rather than in the page, so it
+   follows the button when the page scrolls under it. */
+function placePwPop(){
+  const pop = $("pwPop"), btn = document.querySelector(".pwhistbtn");
+  if (!pwPopOpen || !pop) return;
+  if (!btn || $("pwView").hidden){ closePwHistory(); return; }
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + "px";
+  pop.style.top = Math.max(8, Math.min(r.top, innerHeight - h - 8)) + "px";
+}
+/* Two short lines for a student: who and what happened, then who did it and
+   when. Repainted with the list every five seconds while open, keeping
+   its place. */
+function paintPwPop(){
+  const pop = $("pwPop");
+  if (!pop) return;
+  const keep = pop.querySelector(".pwpop-list");
+  const scrolled = keep ? keep.scrollTop : 0;
+  pop.innerHTML = "";
+  const top = el("div","pwpop-top");
+  top.appendChild(el("b","","History"));
+  top.appendChild(el("span","pwpop-days","Last " + pwHist.days + " days"));
+  const x = el("button","pwpop-x","\u00d7"); x.type = "button"; x.title = "Close"; x.setAttribute("aria-label", "Close");
+  x.addEventListener("click", closePwHistory);
+  top.appendChild(x);
+  pop.appendChild(top);
+  const listBox = el("div","pwpop-list");
+  const fresh = pwHist.rows.filter(r => pwNewNow.includes(r.id));
+  const older = pwHist.rows.filter(r => !pwNewNow.includes(r.id));
+  fresh.forEach(r => listBox.appendChild(pwPopRow(r, true)));
+  if (fresh.length && older.length) listBox.appendChild(el("div","pwdivider","Older"));
+  older.forEach(r => listBox.appendChild(pwPopRow(r, false)));
+  if (!pwHist.rows.length) listBox.appendChild(el("p","pwpop-none","Nothing approved or denied lately."));
+  pop.appendChild(listBox);
+  listBox.scrollTop = scrolled;
+}
+function pwPopRow(x, isNew){
+  const row = el("div","pwpop-row" + (isNew ? " is-new" : ""));
+  const who = el("div","pwpop-who");
+  who.appendChild(el("b","", x.display_name || x.username));
+  if (x.group_name) who.appendChild(el("span","", x.group_name));
+  row.appendChild(who);
+  row.appendChild(el("span","pwpop-st " + (x.action === "approved" ? "good" : "quiet"), x.action === "approved" ? "Approved" : "Denied"));
+  row.appendChild(el("small","pwpop-by", pwByName(x.by) + " " + whenSaid(x.at) + (x.home ? " · For Home Learning" : "")));
+  return row;
 }
 /* A small pop-up pointing at Passwords, so a request is seen without opening
    it. Only for this teacher's students, only for a request not pointed out
    already in this browser tab, and gone after five seconds. */
 let pwTipTimer = null;
-function paintPwNotice(list){
+function paintPwNotice(list, decided){
   const mine = list.filter(x => !!myClasses([{ name: x.group_name || "" }]).length);
   let seen = [];
   try{ seen = JSON.parse(sessionStorage.getItem("hub_pw_seen") || "[]"); }catch(e){}
   const fresh = mine.filter(x => !seen.includes(x.username + "@" + x.reset_req));
-  if (!fresh.length || !$("pwView").hidden) return;
+  /* With nothing waiting, an answer from another teacher not yet seen on
+     Passwords gets the same pointer, once in this tab. */
+  const unseen = fresh.length ? [] :
+    (decided || []).filter(x => !pwSeenIds().includes(x.id) && !seen.includes("answered@" + x.id));
+  if ((!fresh.length && !unseen.length) || !$("pwView").hidden) return;
   /* The rail's Passwords where it is on screen, the menu button where the
      rail has folded away into a drawer (it is still laid out, off the left
      edge), otherwise the padlock. */
@@ -7225,15 +7415,19 @@ function paintPwNotice(list){
                             const r = b.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; };
   const target = [document.querySelector('.rail-item[data-go="pw"]'), $("railToggle"), $("pwBtn")].find(onScreen);
   if (!target) return;
-  sessionStorage.setItem("hub_pw_seen", JSON.stringify(seen.concat(fresh.map(x => x.username + "@" + x.reset_req)).slice(-200)));
+  sessionStorage.setItem("hub_pw_seen", JSON.stringify(seen.concat(fresh.map(x => x.username + "@" + x.reset_req))
+                                                             .concat(unseen.map(x => "answered@" + x.id)).slice(-200)));
   let tip = $("pwTip");
   if (!tip){
     tip = el("button","pwtip"); tip.id = "pwTip"; tip.type = "button";
     tip.addEventListener("click", () => { tip.classList.remove("on"); showPwView(); });
     document.body.appendChild(tip);
   }
-  tip.textContent = (mine.length === 1 ? mine[0].display_name + " is" : mine.length + " of your students are") +
-                    " waiting for a new password";
+  tip.textContent = fresh.length
+    ? (mine.length === 1 ? mine[0].display_name + " is" : mine.length + " of your students are") + " waiting for a new password"
+    : (unseen.length === 1 ? pwByName(unseen[0].by) + " " + (unseen[0].action === "approved" ? "approved" : "denied") +
+                             " a new password for " + unseen[0].display_name
+                           : "Other teachers answered " + unseen.length + " password requests from your students");
   /* Beside the rail's item, under a button in the top bar, with the arrow
      moved along to sit under the middle of whichever it is. */
   const r = target.getBoundingClientRect();
