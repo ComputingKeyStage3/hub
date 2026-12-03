@@ -175,7 +175,7 @@
 <script src="coverwork.js"></script>
 <script src="ordermarks.js"></script>
 <script src="progressmath.js"></script>
-<script src="psd.js"></script>
+<script src="psd.js?v=19.2.9"></script>
 <script src="blend.js?v=19.2.6"></script>
 <script src="revision.js"></script>
 <script src="voice.js"></script>
@@ -2859,37 +2859,25 @@ function keepGoing(row, target, reached, ladder){
 
 /* The ticks pick the first thing not done, which is right most of the time.
    Now and then something further on is what this student most needs to
-   hear, so the Target step offers the others: everything still not ticked,
-   in level order, worded the way the ticks would have worded it. A target
-   picked here is the teacher's own words from then on, so a tick changed
-   afterwards keeps it, as it keeps anything typed. */
-function listTargetPopup(row, onPick){
+   hear, so the Target step can step through the others: everything still
+   not ticked, in level order, worded the way the ticks would have worded
+   it. A target stepped to is the teacher's own words from then on, so a
+   tick changed afterwards keeps it, as it keeps anything typed. */
+function listTargets(row){
   const { items } = listItems(row);
   const auto = listAuto(row) || { reached: null, ladder: [] };
-  const seen = new Set(), lines = [];
+  const lines = [];
   items.filter(it => !it.ticked && it.target).forEach(it => {
     const line = keepGoing(row, it.target, auto.reached, auto.ladder);
-    if (!seen.has(line)){ seen.add(line); lines.push({ topic: it.topic, line }); }
+    if (!lines.includes(line)) lines.push(line);
   });
-  const now = $("fbTarget").value.trim();
-  openModal(box => {
-    box.classList.add("narrow");
-    box.appendChild(el("h2","","Choose a different target"));
-    box.appendChild(el("p","subnote","Everything they have not done yet, in level order."));
-    const list = el("div","banklist");
-    lines.forEach(t => {
-      const b = el("button","fbask-pick" + (t.line.trim() === now ? " on" : ""));
-      b.type = "button";
-      b.appendChild(el("b","", t.topic));
-      b.appendChild(el("span","", t.line));
-      b.addEventListener("click", () => { closeModal(); onPick(t.line); });
-      list.appendChild(b);
-    });
-    box.appendChild(list);
-    const stay = el("button","btn-ghost modal-stay","Keep this target");
-    stay.addEventListener("click", closeModal);
-    box.appendChild(stay);
-  });
+  return lines;
+}
+/* The one after the target in the box, and back to the first after the
+   last. Words not on the list, typed by the teacher, go to the first. */
+function nextTarget(lines, now){
+  const at = lines.findIndex(line => line.trim() === String(now || "").trim());
+  return lines[(at + 1) % lines.length];
 }
 /* The console's tooltip (hoverTip in admin.html), here for the marking
    column: hung from the page, so the column's own scrolling cannot clip it,
@@ -3042,17 +3030,20 @@ function paintListCheck(row){
   label.appendChild(el("p","fbask-count", strength ? "This is their Strength:" : "And this is their Target:"));
   box.appendChild(label);
   const edit = el("textarea","fbask-edit fblist-edit");
-  if (!strength && listItems(row).items.some(it => !it.ticked && it.target)){
+  const others = strength ? [] : listTargets(row);
+  /* Only when pressing it would change something. */
+  if (others.length > 1 || (others.length === 1 && others[0].trim() !== field.value.trim())){
     const swap = el("button","btn-ghost bmini fblist-swap");
     swap.type = "button";
     swap.innerHTML = window.hubUI ? window.hubUI.icon("swap", 15) : "⇄";
-    swap.setAttribute("aria-label", "Choose a different target");
-    markTip(swap, "Choose a different target from what they have not done yet");
-    swap.addEventListener("click", () => listTargetPopup(row, (line) => {
-      field.value = edit.value = line;
+    const say = "Generate a different target which still applies to this student";
+    swap.setAttribute("aria-label", say);
+    markTip(swap, say);
+    swap.addEventListener("click", () => {
+      field.value = edit.value = nextTarget(others, field.value);
       fit();
       paintFb("idle");
-    }));
+    });
     label.appendChild(swap);
   }
   edit.rows = 2;

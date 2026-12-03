@@ -4660,8 +4660,11 @@ html[data-build=compact][data-preview=full] .homebar{display:none}
    its question mark is: a seventh of a second sliding up from 7px below puts
    it somewhere it was never asked to be. The floating Help button is left
    out because this rule is the more specific (the #hubTint in it) and would
-   take the place of the pulse it has instead. */
-body > *:not(script):not(.modal-back):not(#hubTint):not(.confetti):not(.pdfshell):not(.helpbub):not(.hp-fab){
+   take the place of the pulse it has instead. The tooltip hung from the page
+   (.restip) is left out for the same reason as the bubble: it is centred by
+   its own transform, which the animation's replaced, so each time it came up
+   it started half its width to the right and then jumped back. */
+body > *:not(script):not(.modal-back):not(#hubTint):not(.confetti):not(.pdfshell):not(.helpbub):not(.hp-fab):not(.restip){
   animation:hub-arrive .34s cubic-bezier(.22,.61,.36,1);
 }
 /* the bars settle a little sooner than what sits underneath them */

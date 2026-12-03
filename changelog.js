@@ -28,6 +28,8 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.2.9", text:"Photoshop checklists: a text layer only counts once something is typed on it, so an empty text layer no longer ticks a text line." },
+  { v:"19.2.8", text:"Mark work: the button beside the Target now swaps in the next target that still applies to the student each time it is pressed, going back to the first after the last, and its tooltip no longer jumps sideways as it appears." },
   { v:"19.2.7", text:"Mark work: on the Target step after ticking, a small swap button beside the heading lets you pick a different target from the things the student has not done yet." },
   { v:"19.2.6", text:"Mark work: Blender work handed in before 19.2.4 now gets clues for a shape changed in Edit mode, a shape with more than one colour, something that turns or grows, and a parent animated, instead of showing them all as not done." },
   { v:"19.2.5", text:"Teacher console: once Edge or Chrome has saved the teacher key, opening the console signs you in by itself, with no button to press. The first time after this update, type the key once and let the browser save it." },
