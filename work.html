@@ -2454,15 +2454,19 @@ function askItems(row, ladder){
    a screenshot pasted because the file would not open. */
 function fileClue(block, i, data){
   const c = (block.checks || [])[i];
-  if (!c || c.manual !== true || c.suggest !== true) return null;
+  if (!c || c.manual !== true) return null;
   const check = block.blend === true ? window.runBlendChecks : block.psd === true ? window.runPsdChecks : null;
   if (!check) return null;
   const stats = data.__psd && data.__psd[block.id];
   const v = data[block.id];
   if (!stats) return (v && (typeof v === "string" || v.src)) ? { none: true } : null;
+  /* A line the file check has nothing to count for, such as "fits the
+     brief", still gets an icon, so every line has one and a teacher can
+     see at a glance which are theirs alone to judge. */
+  if (c.suggest !== true) return { cannot: true };
   let clue = null;
   try{ clue = check([c], stats)[0].clue || null; }catch(e){}
-  if (!clue) return null;
+  if (!clue) return { cannot: true };
   const want = Math.max(0, parseInt(c.count, 10) || 1);
   return Object.assign(clue, { want: want, atLeast: c.compare === undefined || c.compare === "atLeast",
                                blend: block.blend === true });
@@ -2472,6 +2476,7 @@ function fileClue(block, i, data){
 const CLUE_NAMES = 8;
 function clueWords(clue){
   if (clue.none) return "There is no file to check, only a picture.";
+  if (clue.cannot) return "The file check cannot check this automatically.";
   const shown = clue.names.slice(0, CLUE_NAMES).map(n => "\u201c" + (n.length > 40 ? n.slice(0, 39) + "\u2026" : n) + "\u201d");
   const more = clue.names.length - shown.length;
   const list = shown.join(", ") + (more > 0 ? " and " + more + " more" : "");
@@ -2484,9 +2489,9 @@ function clueWords(clue){
 /* The small icon beside a line. Pressing it says what was counted, under the
    line, because a tablet has nothing to hover with. */
 function clueChip(clue, under){
-  const chip = el("button", "clue" + (clue.found ? " found" : ""));
+  const chip = el("button", "clue" + (clue.cannot ? " cannot" : clue.found ? " found" : ""));
   chip.type = "button";
-  chip.innerHTML = window.hubIcons.icon(clue.found ? "filefound" : "filenone", 15);
+  chip.innerHTML = window.hubIcons.icon(clue.cannot ? "fileask" : clue.found ? "filefound" : "filenone", 15);
   /* Colour alone says it: a count here read as a mark out of something. */
   const words = clueWords(clue);
   chip.title = words;
@@ -2530,7 +2535,7 @@ function startAsk(row, saved, force){
   const onlyChecklist = items.length > 0 && items.every(it => it.met !== undefined && !it.manual);
   /* A line with only a clue is nobody's answer yet, so neither button is
      picked for it. Already ticked by the teacher, it is a Yes. */
-  ask = { row, items, ladder, answers: items.map(it => it.met === undefined || (it.clue && !it.met) ? null : it.met),
+  ask = { row, items, ladder, answers: items.map(it => it.met === undefined || (it.clue && !it.clue.cannot && !it.met) ? null : it.met),
           at: 0, phase: "strength", stop: -1, target: "", targetChosen: false,
           strength: "", strengthEdited: false, editingStrength: false, onlyChecklist };
   if (!items.length || saved || (onlyChecklist && !force)){ showAsk(false); return; }
@@ -2622,7 +2627,7 @@ function paintAsk(){
     const card = el("div","fbask-card");
     card.appendChild(el("b","", it.topic));
     if (it.strength) card.appendChild(el("p","", it.strength));
-    if (it.clue && !it.clue.none)
+    if (it.clue && !it.clue.none && !it.clue.cannot)
       card.appendChild(el("p","fbask-met", clueWords(it.clue) + " It can be wrong, so look before you answer."));
     else if (it.met !== undefined)
       card.appendChild(el("p","fbask-met", it.met ? "Their checklist says this is done." : "Their checklist says this is not done yet."));
@@ -2935,7 +2940,9 @@ function paintList(row){
   /* A key under the lines, once, for the two colours of icon. */
   if (g.items.some(it => it.clue && !it.clue.none)){
     const key = el("div","clue-key");
-    [["found", "filefound", "Seems to be done"], ["", "filenone", "Seems not to be done yet"]].forEach(([cls, icon, say]) => {
+    [["found", "filefound", "Seems to be done"], ["", "filenone", "Seems not to be done yet"],
+     ["cannot", "fileask", "The file check cannot check this"]]
+      .filter(([cls]) => g.items.some(it => it.clue && !it.clue.none && (cls === "cannot") === !!it.clue.cannot)).forEach(([cls, icon, say]) => {
       const part = el("span","clue-key-item");
       const dot = el("span","clue" + (cls ? " " + cls : ""));
       dot.innerHTML = window.hubIcons.icon(icon, 15);

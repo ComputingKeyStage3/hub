@@ -2732,6 +2732,7 @@ body.workpage .grow{flex:1}
   border:1px solid var(--red); border-radius:999px; background:var(--red-dim); color:var(--red);
   font-size:var(--text-xs); font-weight:600; line-height:1.4; white-space:nowrap; cursor:pointer}
 .clue.found{border-color:var(--mint); background:var(--mint-dim); color:var(--mint)}
+.clue.cannot{border-color:var(--amber); background:color-mix(in srgb, var(--amber) 14%, var(--panel, #fff)); color:var(--amber)}
 .clue:hover{filter:brightness(.95)}
 .clue svg{flex:none}
 .clue-words{margin:0 0 6px 25px; padding:5px 8px; border-radius:var(--rad-sm); background:var(--panel-2);
