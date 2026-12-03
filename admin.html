@@ -153,6 +153,13 @@ setTimeout(function(){
          they will fill one back in. autocomplete="off" here is what stopped
          them: the box was left empty and the key typed out every lesson. -->
     <form id="keyForm">
+      <!-- A name for the key, never shown. Everyone shares one key, so there
+           is no username to type, but a key saved with no name is one the
+           browser will fill into a box and will not hand to the page through
+           navigator.credentials, which is the only way it will sign anyone in
+           without a click. With this, the form and rememberKey() save it
+           under the same name, so there is one entry rather than two. -->
+      <input type="text" name="username" autocomplete="username" value="Teacher console" hidden>
       <div class="field"><input type="password" id="keyIn" name="teacher-key"
            placeholder="Teacher key" aria-label="Teacher key" autocomplete="current-password"></div>
       <div class="field" id="codeField" hidden>
@@ -1145,6 +1152,7 @@ async function tryKey(){
     }catch(e){}
     $("codeField").hidden = true;
     $("codeIn").value = "";
+    if (!keyFromBrowser) rememberKey(KEY);
     const g = await fetch(API + "/api/teacher/groups", { headers: H(), cache: "no-store" });
     const gd = await g.json();
     if (!g.ok) throw new Error(gd.error || "That key was not accepted.");
@@ -1429,12 +1437,29 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") keepTeache
    happens below is that a box which filled on its own presses Sign in. A
    teacher opens the console address and lands on Home.
 
-   Filling does not announce itself the same way everywhere, so three things
-   are watched. Chromium marks the box :-webkit-autofill, and style.css starts
-   a do-nothing animation on it purely so that an event arrives. An input
-   event carrying no inputType is a value that came from somewhere other than
-   the keyboard. And a short poll covers a fill that landed before this script
-   ran, or a browser that says nothing at all.
+   The box alone could never do it, and for a long time it was the only route.
+   Chromium fills a password box with a value the page is not allowed to read
+   until somebody has clicked or pressed a key: the box shows dots, but its
+   value reads "" from script. So the fill was noticed every time, the box was
+   found empty, and nothing was sent. On top of that the box is hidden behind
+   the loading dots while the browser has its go, and nothing is filled into
+   a box that is not on screen.
+
+   What does work without a click is asking the browser for the key outright,
+   with navigator.credentials.get({ mediation: "silent" }). It never shows
+   anything: it hands back a key saved for this site with a name (see the
+   hidden username in the form) when the browser's own "Sign in
+   automatically" is on, which it is unless somebody turned it off, and
+   otherwise it hands back nothing. That is asked first, the moment the
+   script runs, and it is the route that opens the console with no press.
+
+   The box is still watched as before, for a browser without that API or a
+   key saved before it had a name: :-webkit-autofill starts a do-nothing
+   animation in style.css purely so that an event arrives, an input event with
+   no inputType is a value that did not come from the keyboard, and a short
+   poll covers a fill that landed before this script ran. Where the fill is
+   seen but cannot be read, the first click anywhere is what lets it be read,
+   so that click signs in rather than only the button.
 
    Anything typed stops all of it, because half a key must never be sent, and
    it is only ever tried once: a key the server refuses would otherwise be
@@ -1526,13 +1551,89 @@ on("keyIn", "input", (e) => {
   else setTimeout(autoSignIn, 0);             // a value that arrived on its own
 });
 on("keyIn", "animationstart", (e) => {
-  if (e.animationName === "autofilled") setTimeout(autoSignIn, 0);
+  if (e.animationName === "autofilled") setTimeout(fillSeen, 0);
 });
 
-/* One last look at the box, and if it is still empty the browser is not going
-   to fill it and the teacher had better be asked. */
-function decideKey(){
+/* ---- asking the browser for the key ----
+   The name the key is saved under. It is in the form's hidden username box
+   as well, and the two have to agree or the browser keeps two entries, and
+   with two it will not choose between them without asking. */
+const KEY_NAME = "Teacher console";
+/* True while the key being tried came from the browser rather than the box,
+   so a sign-in that worked is not handed straight back to be saved again. */
+let keyFromBrowser = false;
+let browserKeyAsk = null;
+function browserKey(){
+  if (browserKeyAsk) return browserKeyAsk;
+  browserKeyAsk = (async () => {
+    try{
+      if (!window.PasswordCredential || !navigator.credentials) return "";
+      const c = await navigator.credentials.get({ password: true, mediation: "silent" });
+      return (c && c.type === "password" && c.password) ? c.password : "";
+    }catch(e){ return ""; }           // not over https, or a browser that says no
+  })();
+  return browserKeyAsk;
+}
+/* Signs in with the key the browser handed over, if it handed one over and
+   nothing has started since. True when an attempt went off. */
+function signInWith(k){
+  if (OFFLINE || !k || autoTried || typedKey || TOKEN || keyStage !== "wait") return false;
+  /* All of it before anything is awaited, so decideKey, looking straight
+     after, finds the stage moved on and does not put the box up as well. */
+  $("keyIn").value = k;
+  autoTried = true;
+  keyFromBrowser = true;
+  keyStage = "trying";
+  tryKey().finally(() => { keyFromBrowser = false; });
+  return true;
+}
+async function browserSignIn(){ return signInWith(await browserKey()); }
+/* After a key is accepted, it is offered to the browser under its name. A key
+   the browser already holds under that name is left as it is, with nothing on
+   screen; a new or changed one is what brings up the browser's own offer to
+   save it, which is the teacher's to accept. */
+function rememberKey(k){
+  try{
+    if (!k || !window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return;
+    navigator.credentials.store(new PasswordCredential({ id: KEY_NAME, name: KEY_NAME, password: k }))
+      .catch(() => {});
+  }catch(e){}
+}
+
+/* The box was filled by the browser. Most often it cannot be read yet, and
+   until somebody clicks it never will be, so say that a click is all it
+   needs and let any click do. */
+let boxFilled = false;
+function fillSeen(){
+  boxFilled = true;
+  autoSignIn();
+  if (!autoTried && !typedKey && keyStage === "ask" && !$("keyIn").value)
+    $("keyMsg").textContent = "Your saved key is filled in. Click anywhere to sign in.";
+}
+/* Capture, so it runs before the box's own keydown: a key typed into the box
+   marks it as typed by the time the look below happens, and is not sent. */
+function gestureSignIn(e){
+  if (!boxFilled || autoTried || typedKey || keyStage !== "ask") return;
+  /* Sign in sends it on its own, and a second attempt alongside would be one
+     too many. */
+  const go = $("keyGo");
+  if (go && (e.target === go || go.contains(e.target))) return;
+  /* The browser lets the value be read as it handles the click, which may be
+     a moment after this runs, so a second look follows the first. */
+  setTimeout(autoSignIn, 0);
+  setTimeout(autoSignIn, 150);
+}
+document.addEventListener("pointerdown", gestureSignIn, true);
+document.addEventListener("keydown", gestureSignIn, true);
+
+/* One last look, and if nothing has come of the browser either way, the
+   teacher had better be asked. The browser's answer is waited for, but only
+   briefly: one that never answers must not keep the sign-in hidden. */
+async function decideKey(){
   if (OFFLINE || keyStage !== "wait") return;
+  const k = await Promise.race([browserKey(), new Promise(r => setTimeout(() => r(""), 700))]);
+  if (keyStage !== "wait") return;
+  if (signInWith(k)) return;
   autoSignIn();
   if (keyStage === "wait") askForKey();
 }
@@ -1551,6 +1652,11 @@ if (!OFFLINE){
   /* Early looks as well, so a fill that has already landed is acted on at
      once rather than waiting out the floor. */
   [60, 250].forEach(ms => setTimeout(autoSignIn, ms));
+  /* And the browser asked for the key straight away, which is the route that
+     usually opens the console: its answer comes back well inside the floor.
+     A teacher still inside their six hours is "trying" already, and this
+     stands aside; if that session turns out stale, decideKey asks again. */
+  browserSignIn();
 }
 
 /* ---------- classes grid ---------- */
