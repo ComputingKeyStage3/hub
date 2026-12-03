@@ -1212,9 +1212,14 @@ on("rsGo", "click", async () => {
       localStorage.setItem("hub_reset_wait", JSON.stringify({ user: rsUser, ticket: rsTicket }));
       $("resetModal").hidden = true;
       say("Sent to your teacher",
-          "Your teacher will see it next time they use the Lesson Hub. It waits up to " + d.days + " days. " +
-          "Come back to this page on this device and you will be signed in once they approve it. " +
-          "On another device, sign in with your new password once it is approved.");
+          "Your teacher needs to approve your password reset before you can continue.");
+      /* say() only takes plain text, so the line saying what to do next is
+         added after it: on a line of its own and bold, so it is what is read. */
+      const later = document.createElement("strong");
+      later.style.display = "block";
+      later.style.marginTop = "0.6em";
+      later.textContent = "Try again later on today or tomorrow when your teacher will likely have approved your password reset.";
+      $("sayText").appendChild(later);
       return;
     }
     $("rsStep1").hidden = true; $("rsStep2").hidden = false;

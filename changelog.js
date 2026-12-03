@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.3", text:"A student asking for a new password from home learning is told their teacher needs to approve it first, and to try again later today or tomorrow." },
   { v:"19.2.9", text:"Photoshop checklists: a text layer only counts once something is typed on it, so an empty text layer no longer ticks a text line." },
   { v:"19.2.8", text:"Mark work: the button beside the Target now swaps in the next target that still applies to the student each time it is pressed, going back to the first after the last, and its tooltip no longer jumps sideways as it appears." },
   { v:"19.2.7", text:"Mark work: on the Target step after ticking, a small swap button beside the heading lets you pick a different target from the things the student has not done yet." },
