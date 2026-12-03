@@ -983,6 +983,12 @@
     paintRail(current);
     repaint();
   });
+  /* the catalogue drawn from this tab's copy has been replaced by the real one */
+  window.addEventListener("hubcatalogue", () => {
+    /* not while a pop-up is open over the screen: it may hold a choice */
+    if (document.querySelector(".modal-back:not([hidden]), .modal.open")) return;
+    repaint();
+  });
   /* Draw the screen that is up again, the way Back does. */
   function repaint(){
     try{
@@ -995,6 +1001,7 @@
       else if (v === "studentsView") paintStudents();
       else if (v === "classView") openClass(cls);
       else if (v === "progressView") openProgressView();
+      else if (v === "resultsView" && typeof toResults === "function") toResults();
       else if (v === "homeView" && window.timetable) window.timetable.paintHome();
     }catch(e){}
   }

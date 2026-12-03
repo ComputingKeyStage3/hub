@@ -1113,6 +1113,10 @@
     paintToday(today);
     const live = panel(dash, "eye", "Open and scheduled");
     live.appendChild(UI ? UI.skeleton("lines", 3) : waiting("Loading"));
+    /* Drawn now, empty, so it never jumps in once the practicals are known. */
+    const marking = panel(dash, "check", "Marking");
+    marking.classList.add("dash-marking");
+    marking.appendChild(UI ? UI.skeleton("lines", 2) : waiting("Loading"));
     clearInterval(clock);
     clock = setInterval(() => {
       const t = $("dashToday");
@@ -1127,7 +1131,7 @@
     const ours = (name) => !who() || mine.has(String(name || "").toLowerCase());
     paintToday(today);
     paintLive(live, ours);
-    paintMarking(dash, ours, no);
+    paintMarking(marking, ours, no);
   }
   function panel(dash, icon, title){
     const p = el("section","dash-panel");
@@ -1372,33 +1376,41 @@
     try{ f = JSON.parse((row && row.feedback) || "{}") || {}; }catch(e){ f = {}; }
     return !!(f.strength || f.target || f.comment);
   };
-  async function paintMarking(dash, ours, no){
-    const old = dash.querySelector(".dash-marking");
-    if (old) old.remove();
-    dash.classList.remove("with-marking");
-    if (typeof catOf !== "function" || OFFLINE) return;
+  /* What Marking last showed in this tab, drawn straight away next time
+     while the real answer is asked for. */
+  const MARK_COPY = "hub_marking_copy";
+  async function paintMarking(p, ours, no){
+    if (typeof catOf !== "function" || OFFLINE){ fillMarking(p, []); return; }
     const nowIso = new Date().toISOString();
     const wanted = (assigns || []).filter(a => ours(a.group_name) && a.published &&
       !(a.release_at && a.release_at > nowIso) && catOf(a.lesson_id).practical);
-    if (!wanted.length) return;
+    try{
+      const copy = JSON.parse(sessionStorage.getItem(MARK_COPY) || "null");
+      if (copy && copy.who === who()) fillMarking(p, copy.list.filter(w => wanted.some(a => a.lesson_id === w.a.lesson_id && a.group_name === w.a.group_name)));
+    }catch(e){}
     const waiting = [];
+    /* brief=1: names and feedback only. A server not yet given brief sends
+       everything, which is slower but counts the same. */
     await Promise.all(wanted.map(async a => {
       try{
-        const r = await fetch(API + "/api/teacher/work?lesson=" + encodeURIComponent(a.lesson_id) +
+        const r = await fetch(API + "/api/teacher/work?brief=1&lesson=" + encodeURIComponent(a.lesson_id) +
                               "&group=" + encodeURIComponent(a.group_name), { headers: H(), cache:"no-store" });
         if (!r.ok) return;
         const d = await r.json();
         const rows = d.rows || [];
         const left = rows.filter(x => !hasFeedback(x)).length;
-        if (left) waiting.push({ a, left, of: rows.length });
+        if (left) waiting.push({ a: { lesson_id: a.lesson_id, group_name: a.group_name }, left, of: rows.length });
       }catch(e){}
     }));
-    if (no !== paintNo || !waiting.length || !dash.isConnected) return;
-    waiting.sort((x, y) => String(x.a.group_name).localeCompare(String(y.a.group_name)) ||
+    if (no !== paintNo || !p.isConnected) return;
+    try{ sessionStorage.setItem(MARK_COPY, JSON.stringify({ who: who(), list: waiting })); }catch(e){}
+    fillMarking(p, waiting);
+  }
+  function fillMarking(p, waiting){
+    body(p);
+    if (!waiting.length){ p.appendChild(el("p","hint","No practicals waiting to be marked.")); return; }
+    waiting = waiting.slice().sort((x, y) => String(x.a.group_name).localeCompare(String(y.a.group_name)) ||
                            titleOf(x.a.lesson_id).localeCompare(titleOf(y.a.lesson_id)));
-    const p = panel(dash, "check", "Marking");
-    p.classList.add("dash-marking");
-    dash.classList.add("with-marking");
     waiting.forEach(w => {
       const go = btn("Mark", "btn-ghost bmini2", () => {
         consoleNav.go("work.html?lesson=" + encodeURIComponent(w.a.lesson_id) + "&group=" + encodeURIComponent(w.a.group_name));

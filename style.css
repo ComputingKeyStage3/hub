@@ -7168,14 +7168,18 @@ body.has-rail #setBtn{display:none}
 #homeView.homedash .home-greet{margin:22px 0 4px}
 #homeView.homedash h2.home-hello{margin:0; font-size:var(--text-4xl); line-height:1.2}
 #homeView.homedash .home-date{display:block; margin:6px 0 0; font-size:var(--text-md); font-weight:600; color:var(--muted)}
-#homeView.homedash .homedash-grid{grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; margin-top:20px}
+#homeView.homedash .homedash-grid{align-items:start; margin-top:20px}
 .homedash-grid #dashToday{grid-row:auto}
 /* With practicals to mark, the two main panels give up a little width to a
    narrower Marking column; below 1100px it goes under them across the width. */
-#homeView.homedash .homedash-grid.with-marking{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .62fr)}
+/* Marking is always there, so nothing jumps in beside the others once the
+   practicals have been looked at. Home alone may use more of a wide screen
+   than the console's 1100px, since its three panels sit side by side. */
+#homeView.homedash .homedash-grid{grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) minmax(0, .7fr)}
+body.has-rail .page:has(> #homeView.homedash:not([hidden])){max-width:1500px}
 @media (max-width:1100px){
-  #homeView.homedash .homedash-grid.with-marking{grid-template-columns:repeat(2, minmax(0, 1fr))}
-  #homeView.homedash .homedash-grid.with-marking > .dash-marking{grid-column:1 / -1}
+  #homeView.homedash .homedash-grid{grid-template-columns:repeat(2, minmax(0, 1fr))}
+  #homeView.homedash .homedash-grid > .dash-marking{grid-column:1 / -1}
 }
 .dash-marking .mark-row .dash-words b{font-size:var(--text-sm)}
 /* the lesson for the class being taught right now, picked out in Open and scheduled */
@@ -7183,7 +7187,7 @@ body.has-rail #setBtn{display:none}
   box-shadow:inset 3px 0 0 var(--amber); padding-left:10px; padding-right:6px}
 .dash-row.live-teaching + .dash-row{border-top-color:transparent}
 .dash-row.live-later .dash-words b{color:var(--muted)}
-@media (max-width:760px){ #homeView.homedash .homedash-grid, #homeView.homedash .homedash-grid.with-marking{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:760px){ #homeView.homedash .homedash-grid{grid-template-columns:minmax(0,1fr)} }
 
 /* ---------- Manage: pacing a lesson ---------- */
 .pacebox .pace-sub{margin:-6px 0 14px; color:var(--muted); font-size:var(--text-base); text-align:left}

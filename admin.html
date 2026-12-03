@@ -5047,8 +5047,25 @@ let lessonKind = "lessons";
 /* Kept for as long as the page is open. Reloading the page starts again,
    and every screen has a refresh button for when something has changed. */
 let catLoaded = false;
+let catFresh = null, copyUsed = false;
 async function loadCatalogue(force){
   if (catLoaded && !force) return;
+  /* Not forced (forced means something was just saved and has to be read
+     back): answer from this tab's copy now, fetch behind it, and redraw the
+     screen that is up when the real one arrives. */
+  /* Once per page load only: after that, an unforced call comes from
+     something just saved (catPost), which must read the real one back. */
+  if (!force && !catLoaded && !catFresh && !copyUsed && catalogueFromCopy()){
+    copyUsed = true;
+    catLoaded = true;
+    paintClassTabs();
+    catFresh = fetchCatalogue().then(() => {
+      if (window.lessonOrder) window.lessonOrder.sortUnits(cat.units);
+      paintClassTabs();
+      window.dispatchEvent(new Event("hubcatalogue"));
+    }).catch(() => {}).finally(() => { catFresh = null; });
+    return;
+  }
   await fetchCatalogue();
   /* Sorted here, once, for both ways in. Every tile, heading and list on the
      console reads the units in the order this list holds them. */
@@ -5057,7 +5074,8 @@ async function loadCatalogue(force){
   paintClassTabs();
 }
 async function fetchCatalogue(){
-  fileLessons = [];
+  /* fileLessons is replaced below, not emptied here: emptied first, every
+     title on screen read as its id while a refresh was on its way. */
   /* No server, so lessons/index.json is the whole catalogue. It already
      says which year and unit every lesson belongs to, which is exactly the
      shape the hub files them in. */
@@ -5105,6 +5123,25 @@ async function fetchCatalogue(){
     ({ id: l.id, title: l.title || l.id, unit: l.unit || "", fromDb: true }));
   cat = catalog;
   assigns = cat.assignments || [];
+  /* Kept for this tab, so the next visit or refresh can draw at once (see
+     loadCatalogue). Too big to keep is fine: it just loads the slow way. */
+  try{ sessionStorage.setItem(CAT_COPY, JSON.stringify({ catalog, titles, at: Date.now() })); }catch(e){}
+}
+const CAT_COPY = "hub_cat_copy";
+/* The last catalogue this tab saw. Lessons, assessments and Home were all
+   waiting on two round trips to Vercel before drawing anything; with this
+   they draw from the copy and are drawn again when the fresh one lands. */
+function catalogueFromCopy(){
+  if (OFFLINE) return false;
+  let copy = null;
+  try{ copy = JSON.parse(sessionStorage.getItem(CAT_COPY) || "null"); }catch(e){}
+  if (!copy || !copy.catalog || Date.now() - (copy.at || 0) > 12 * 3600000) return false;
+  fileLessons = ((copy.titles && copy.titles.lessons) || []).map(l =>
+    ({ id: l.id, title: l.title || l.id, unit: l.unit || "", fromDb: true }));
+  cat = copy.catalog;
+  assigns = cat.assignments || [];
+  if (window.lessonOrder) window.lessonOrder.sortUnits(cat.units);
+  return true;
 }
 const catOf = (id) => (cat.lessons || []).find(l => l.lesson_id === id) || { unit: "", published: 0, position: 0, version_of: "" };
 /* The way into a lesson's work, which is what the button on its card is for.
@@ -7175,9 +7212,9 @@ if (OFFLINE){
 window.consoleReady = true;
 </script>
 <!-- the newer layout, built on top of everything above -->
-<script src="console-ui.js"></script>
+<script src="console-ui.js?v=19.2.1"></script>
 <script src="arbor-import.js"></script>
-<script src="timetable.js?v=19.2"></script>
+<script src="timetable.js?v=19.2.1"></script>
 <script src="student-profile.js"></script>
 <script src="console-search.js?v=19.0.2"></script>
 <script src="voice.js"></script>

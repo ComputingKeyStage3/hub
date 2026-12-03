@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.2.1", text:"Home uses more of a wide screen and always shows the Marking panel, so nothing jumps in. Home, the lessons and the assessments open straight away from what was last loaded, then update." },
   { v:"19.2", text:"Home: Live now is now Open and scheduled, listing scheduled lessons too and picking out the lesson for the class you are teaching now. Home learning says the day and period of the lesson it is due for. A Marking panel lists practicals with students still to mark, with a Mark button. Buttons on Home stay beside the words they belong to rather than dropping onto a line of their own." },
   { v:"19.1", text:"Mark work: the file check icon beside a Photoshop or Blender line is now green when it seems done and red when it seems not, with no number and nothing on work that has no file, and a small key at the bottom of the list says which is which." },
   { v:"19.0.9", text:"The console's Back and Forward buttons stay inside the console, so they no longer step onto Mark work or View work pages opened earlier. The Manage panel trial no longer says Pacing for the class." },
