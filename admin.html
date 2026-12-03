@@ -1457,9 +1457,10 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") keepTeache
    key saved before it had a name: :-webkit-autofill starts a do-nothing
    animation in style.css purely so that an event arrives, an input event with
    no inputType is a value that did not come from the keyboard, and a short
-   poll covers a fill that landed before this script ran. Where the fill is
-   seen but cannot be read, the first click anywhere is what lets it be read,
-   so that click signs in rather than only the button.
+   poll covers a fill that landed before this script ran. A fill that cannot
+   be read is left to Sign in, with nothing said about it: a line asking for
+   a click anywhere was tried in 19.2.5 and taken out, because it asked for
+   the very press this was meant to save.
 
    Anything typed stops all of it, because half a key must never be sent, and
    it is only ever tried once: a key the server refuses would otherwise be
@@ -1551,7 +1552,7 @@ on("keyIn", "input", (e) => {
   else setTimeout(autoSignIn, 0);             // a value that arrived on its own
 });
 on("keyIn", "animationstart", (e) => {
-  if (e.animationName === "autofilled") setTimeout(fillSeen, 0);
+  if (e.animationName === "autofilled") setTimeout(autoSignIn, 0);
 });
 
 /* ---- asking the browser for the key ----
@@ -1599,32 +1600,6 @@ function rememberKey(k){
       .catch(() => {});
   }catch(e){}
 }
-
-/* The box was filled by the browser. Most often it cannot be read yet, and
-   until somebody clicks it never will be, so say that a click is all it
-   needs and let any click do. */
-let boxFilled = false;
-function fillSeen(){
-  boxFilled = true;
-  autoSignIn();
-  if (!autoTried && !typedKey && keyStage === "ask" && !$("keyIn").value)
-    $("keyMsg").textContent = "Your saved key is filled in. Click anywhere to sign in.";
-}
-/* Capture, so it runs before the box's own keydown: a key typed into the box
-   marks it as typed by the time the look below happens, and is not sent. */
-function gestureSignIn(e){
-  if (!boxFilled || autoTried || typedKey || keyStage !== "ask") return;
-  /* Sign in sends it on its own, and a second attempt alongside would be one
-     too many. */
-  const go = $("keyGo");
-  if (go && (e.target === go || go.contains(e.target))) return;
-  /* The browser lets the value be read as it handles the click, which may be
-     a moment after this runs, so a second look follows the first. */
-  setTimeout(autoSignIn, 0);
-  setTimeout(autoSignIn, 150);
-}
-document.addEventListener("pointerdown", gestureSignIn, true);
-document.addEventListener("keydown", gestureSignIn, true);
 
 /* One last look, and if nothing has come of the browser either way, the
    teacher had better be asked. The browser's answer is waited for, but only

@@ -28,7 +28,8 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
-  { v:"19.4.1", text:"On an iPad, the word Home in a lesson's top bar stays inside its button; the lesson title is shortened instead." },
+  { v:"19.4.2", text:"Teacher console: the sign-in no longer says \"Click anywhere to sign in\" when the browser has filled in the key. Press Sign in as usual." },
+  { v:"19.4.1",text:"On an iPad, the word Home in a lesson's top bar stays inside its button; the lesson title is shortened instead." },
   { v:"19.4", text:"Passwords has a new look, with a row per student and tags in place of sentences. The History button beside Waiting for you shows who approved or denied your students' requests over the last 3 days, and says when another teacher has done one you have not seen. Requests from home learning say For Home Learning, and times say the time today, then yesterday, then the date." },
   { v:"19.3", text:"A student asking for a new password from home learning is told their teacher needs to approve it first, and to try again later today or tomorrow." },
   { v:"19.2.9", text:"Photoshop checklists: a text layer only counts once something is typed on it, so an empty text layer no longer ticks a text line." },
