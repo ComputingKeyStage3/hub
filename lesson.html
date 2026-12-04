@@ -1889,7 +1889,9 @@ const handedOver = handedLesson();
         const home = $("homeLink"); if (home) home.hidden = true;
         hideLoader();                       // otherwise the work stays behind it
         sendStrengthAndTarget();            // fills the marking boxes straight away
-        if (markingParam !== null && lesson.assessment && !lesson.practical){
+        /* Home learning is shown the same way since 19.5: its View work opens
+           the marked work beside the feedback, read only, not the page. */
+        if (markingParam !== null && ((lesson.assessment && !lesson.practical) || homeworkView())){
           showMarkingView();
           return;
         }
@@ -12267,7 +12269,53 @@ function buildReview(res, marking){
     if (marking) row.appendChild(markStepper(q, paintMark));
     rev.appendChild(row);
   });
+  if (homeworkView()) homeReviewTop(rev, res);
   return rev;
+}
+/* Home learning's marked work in the look the teacher's View work cards
+   have (19.5): how it went in one line, a bar, and one square per question
+   in the same colours as the card, each one jumping to its question. Each
+   question is then a card of its own, edged in its colour (.hwrev in
+   style.css). Counts rather than the score, because the score is already
+   said above this on the student's screen and beside it on the teacher's. */
+function homeReviewTop(rev, res){
+  rev.classList.add("hwrev");
+  const list = res.perQ || [];
+  const kind = (q) => !q.max ? "none" : q.pts === q.max ? "yes" : q.pts > 0 ? "part" : "no";
+  const n = { yes: 0, part: 0, no: 0, none: 0 };
+  list.forEach(q => n[kind(q)]++);
+  const top = el("div","hwrev-top");
+  const said = [];
+  if (n.yes) said.push(n.yes + " right");
+  if (n.part) said.push(n.part + " part right");
+  if (n.no) said.push(n.no + " wrong");
+  if (n.none) said.push(n.none + " not marked");
+  /* Nothing answered at all reads as every question wrong, which says the
+     wrong thing about somebody who has not opened it yet. */
+  const any = restoredData && Object.keys(restoredData).some(k => k.indexOf("__") !== 0);
+  top.appendChild(el("p","hwrev-said", any ? said.join(" · ") : "Nothing done yet"));
+  const got = list.reduce((a, q) => a + q.pts, 0), max = list.reduce((a, q) => a + q.max, 0);
+  if (max){
+    const bar = el("span","hwrev-bar");
+    const fill = el("span","hwrev-fill");
+    fill.style.width = Math.round(100 * got / max) + "%";
+    bar.appendChild(fill);
+    top.appendChild(bar);
+  }
+  const strip = el("div","hwrev-strip");
+  list.forEach(q => {
+    const k = kind(q);
+    const dot = el("button","hwrev-dot " + k, String(q.n));
+    dot.type = "button";
+    dot.title = q.n + ". " + (k === "yes" ? "Right" : k === "part" ? q.pts + " out of " + q.max : k === "no" ? "Wrong" : "Not marked");
+    dot.addEventListener("click", () => {
+      const row = rev.querySelector('.resq[data-q="' + (window.CSS && CSS.escape ? CSS.escape(q.id) : q.id) + '"]');
+      if (row) row.scrollIntoView({ block: "start", behavior: document.documentElement.dataset.motion === "less" ? "auto" : "smooth" });
+    });
+    strip.appendChild(dot);
+  });
+  top.appendChild(strip);
+  rev.insertBefore(top, rev.firstChild);
 }
 
 function renderAssessmentComplete(justFinished, res, st, sent){
@@ -13130,15 +13178,20 @@ function showMarkingView(){
   /* The total sits at the top of the Feedback column (paintMarkTotal), so
      the questions start at the top of this one. */
   const testPane = el("div","mv-pane");
-  if (markRes.perQ.length) testPane.appendChild(buildReview(markRes, true));
-  else testPane.appendChild(el("p","mv-note","This test has no questions that are marked."));
+  /* Home learning is marked by the computer and read here, so its marks
+     have no buttons to change them. */
+  const home = homeworkView();
+  if (markRes.perQ.length) testPane.appendChild(buildReview(markRes, !home));
+  else testPane.appendChild(el("p","mv-note", home ? "There is nothing in this home learning to show."
+    : "This test has no questions that are marked."));
   paintMarkTotal();
 
   /* ---- what they did after it ---- */
   const respPane = el("div","mv-pane");
   const holder = el("div","mv-resp");
   let seen = { any: false };
-  if (starOn()){
+  if (home){ /* home learning has no response or extension tasks */ }
+  else if (starOn()){
     seen = responseTopicDone(markRes);
     renderResponses(holder, seen.topic, null);
   } else assessmentExtension(holder);

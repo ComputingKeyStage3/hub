@@ -68,9 +68,17 @@
 
 <!-- ================= viewing work ================= -->
 <div id="workPane" class="workwrap" hidden>
+  <!-- Home learning only: the class as cards, the way a revision resource is
+       looked over. Pressing one shrinks these to a column down the left and
+       brings that student's marked work in beside it (19.5). -->
+  <div class="hwcol" id="hwCol" hidden>
+    <div class="glance-bar"><p class="glance-stats" id="hwStats"></p></div>
+    <div class="hw-grid" id="hwGrid"></div>
+  </div>
   <div class="worksplit">
     <div class="workmain">
       <div class="workbar">
+    <button class="btn-ghost iconbtn" id="shutWork" title="Back to the whole class" aria-label="Back to the whole class" hidden>&#10005;</button>
     <button class="btn-ghost iconbtn" id="prevStu" title="Previous student">&larr;</button>
     <select id="stuPick"></select>
     <button class="btn-ghost iconbtn" id="nextStu" title="Next student">&rarr;</button>
@@ -318,7 +326,7 @@ async function boot(){
        button into it says Mark work, so the tab it opens on does too. */
     if (lessonJson && (lessonJson.practical || lessonJson.assessment)) $("tabWork").textContent = "Mark work";
     /* a test has no pages to lay out on one, only its marked answers */
-    if (markingTest()) $("viewMode").hidden = true;
+    if (markedView()) $("viewMode").hidden = true;
     roster = students.sort(byUsername);
     rows = work;
     await addGuests();
@@ -337,6 +345,10 @@ async function boot(){
       document.title = "Student work \u00b7 " + (lessonJson && lessonJson.title ? lessonJson.title : lessonId);
     }
     if (!PRACTICE) paintSecondTab();
+    if (hwMode()){
+      $("hwCol").hidden = false;
+      $("workPane").classList.add("hw");
+    }
     if (!PRACTICE && reviseTasks().length){
       $("tabGlance").hidden = false;
       $("tabWork").hidden = revisionOnly();
@@ -403,7 +415,7 @@ async function bootFromLink(){
 
   try{ lessonJson = await fetchLesson(); }
   catch(e){ return shut(e.message); }
-  if (markingTest()) $("viewMode").hidden = true;
+  if (markedView()) $("viewMode").hidden = true;
 
   /* One student, made to look like a class of one so the rest of the page
      does not have to know the difference. */
@@ -544,6 +556,7 @@ async function refreshWork(){
     const back = roster.findIndex(x => x.username === who);
     paintPicker();
     if (!PRACTICE) paintSecondTab();
+    if (hwMode()) paintHwGrid();
     showStudent(back < 0 ? 0 : back);
     const now = new Date();
     $("workFresh").textContent = "Up to date as of " +
@@ -586,6 +599,7 @@ function tab(which){
      what it says: a mark saved there is a mark here. */
   if (progress && mb) paintMarkbookPane();
   else if (progress) syncProgressHeaderOffset();
+  if (!progress && hwMode()){ paintHwGrid(); if (!hwOpen()) return; }
   if (!progress && !framedYet) showStudent(idx);
 }
 on("tabProgress", "click", () => tab("progress"));
@@ -824,6 +838,187 @@ async function openGlance(st, t, v){
     /* after it is in the page: a mind map has to be measured to be drawn */
     setTimeout(() => { if (page.isConnected && page.start) page.start(); }, 0);
   });
+}
+
+/* ---------------- home learning, the class as cards ----------------
+   Home learning is marked by the computer as it is handed in, so what a
+   teacher wants first is the class at a glance: who has done it, how they
+   did, and which questions went wrong. A card opens that student's marked
+   work beside the Feedback column, with the cards shrunk to a column down
+   the left to move between them, as Manage does in the console. A revision
+   resource has its own glance (above) and never comes here. */
+function hwMode(){ return homeLearning() && !revisionOnly(); }
+function hwOpen(){ return $("workPane").classList.contains("hw-open"); }
+function hwTasks(){ return quantifiableTasks().filter(t => !t.extension); }
+function hwFigures(st){
+  const row = rows.find(r => r.username === st.username) || null;
+  const data = row ? row.data : null;
+  const state = homeLearningState(data);
+  let got = 0, max = 0;
+  const per = hwTasks().map(t => {
+    const sc = scoreTask(t.block, data ? data[t.id] : undefined);
+    got += sc.got; max += sc.max;
+    return { t: t, sc: sc, tried: attempted(data, t.id) };
+  });
+  return { row, data, state, got, max, per };
+}
+function paintHwGrid(){
+  const grid = $("hwGrid");
+  if (!grid || !lessonJson) return;
+  grid.innerHTML = "";
+  let done = 0, started = 0, none = 0;
+  /* Those who have done it first, then those part way, then the rest: what
+     has come in is what there is to look at. The order in the roster is
+     kept within each, so it still reads alphabetically. */
+  const list = roster.map((st, i) => ({ st, i, f: hwFigures(st) }));
+  list.sort((a, b) => b.f.state.rank - a.f.state.rank || a.i - b.i);
+  list.forEach(x => {
+    if (x.f.state.key === "done") done++; else if (x.f.state.began) started++; else none++;
+    grid.appendChild(hwCard(x.st, x.i, x.f));
+  });
+  if (!list.length) grid.appendChild(el("p","hint", "Nobody in this class yet."));
+  $("hwStats").textContent = done + " completed · " + started + " started · " + none + " not started";
+  markHwCards();
+}
+function hwCard(st, i, f){
+  const card = el("button","hw-card");
+  card.type = "button";
+  card.dataset.user = st.username;
+  card.title = "Open " + (st.display_name || st.username) + "\u2019s marked work";
+  const head = el("span","glance-head");
+  head.appendChild(el("b","", st.display_name || st.username));
+  head.appendChild(el("span","hlstate " + f.state.key, f.state.label));
+  card.appendChild(head);
+  /* The mark is the biggest thing on the card, and nought out of ten is a
+     different thing from never opening it, so that says so instead. */
+  const look = el("span","hw-look");
+  if (f.max && f.state.began){
+    look.appendChild(el("span","hw-score", f.got + " / " + f.max));
+    const bar = el("span","hw-bar");
+    const fill = el("span","hw-bar-fill");
+    fill.style.width = Math.round(100 * f.got / f.max) + "%";
+    bar.appendChild(fill);
+    look.appendChild(bar);
+  } else {
+    const tried = f.per.filter(p => p.tried).length;
+    look.appendChild(el("span","hw-none", !f.state.began ? "Nothing done yet"
+      : tried + " of " + f.per.length + (f.per.length === 1 ? " task" : " tasks") + " done"));
+  }
+  card.appendChild(look);
+  /* One mark per question, in order, so a question the whole class got
+     wrong shows as the same red square down every card. */
+  if (f.per.length && f.state.began){
+    const strip = el("span","hw-strip");
+    f.per.forEach((p, n) => {
+      const c = !p.tried ? "skip" : !p.sc.max ? "none" : p.sc.got === p.sc.max ? "yes" : p.sc.got > 0 ? "part" : "no";
+      const dot = el("span","hw-dot " + c);
+      dot.title = (n + 1) + ". " + p.t.label + ": " + (!p.tried ? "not answered" : !p.sc.max ? "not marked" : p.sc.got + "/" + p.sc.max);
+      strip.appendChild(dot);
+    });
+    card.appendChild(strip);
+  }
+  const foot = el("span","hw-foot");
+  const saved = niceSaved(lastSavedAt(f.data));
+  const tries = triesTaken(f.data, f.state);
+  foot.appendChild(el("span","", saved ? "Saved " + saved : ""));
+  if (tries > 1) foot.appendChild(el("span","", tries + " tries"));
+  card.appendChild(foot);
+  card.appendChild(el("span","hw-marked","\u2713 Feedback given"));
+  card.addEventListener("click", () => openHw(i));
+  return card;
+}
+/* Which card is open, and which have feedback: called whenever the picker
+   is, which is every time the student or their marking changes. */
+function markHwCards(){
+  if (!hwMode()) return;
+  const open = hwOpen(), now = roster[idx] && roster[idx].username;
+  document.querySelectorAll("#hwGrid .hw-card").forEach(c => {
+    c.classList.toggle("hw-current", open && c.dataset.user === now);
+    const st = roster.find(x => x.username === c.dataset.user);
+    c.classList.toggle("is-marked", !!st && isMarked(st));
+  });
+  const cur = open && document.querySelector("#hwGrid .hw-current");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
+}
+/* The movement is done here rather than in CSS because a transition never
+   runs on a school machine, where reduced motion is on everywhere; the Web
+   Animations below are asked first whether motion is wanted at all. The
+   numbers are the console's Manage panel's, so the two feel the same. */
+const HW_EASE = "cubic-bezier(.16, 1, .3, 1)";
+function hwAnim(node, frames, ms, ease){
+  if (!node || !node.animate || (window.hubMotion && window.hubMotion.off())) return null;
+  try{ return node.animate(frames, { duration: ms, easing: ease || HW_EASE }); }catch(e){ return null; }
+}
+function hwThen(anim, ms, fn){
+  let done = false;
+  const once = () => { if (!done){ done = true; fn(); } };
+  if (anim){ anim.onfinish = once; setTimeout(once, ms + 80); } else once();
+}
+function hwRects(){
+  return [...document.querySelectorAll("#hwGrid .hw-card")].map(c => [c, c.getBoundingClientRect()]);
+}
+/* Each card glides from where it was to where it lands (first, last,
+   invert, play), its size animated rather than scaled so the words in it
+   are never squashed on the way. */
+function hwGlide(before){
+  before.forEach(([c, r]) => {
+    const n = c.getBoundingClientRect();
+    if (!n.width || !r.width) return;
+    hwAnim(c, [{ transform: "translate(" + (r.left - n.left) + "px," + (r.top - n.top) + "px)",
+                 width: r.width + "px", height: r.height + "px", overflow: "hidden" },
+               { transform: "none", width: n.width + "px", height: n.height + "px", overflow: "hidden" }], 380);
+  });
+}
+function openHw(i){
+  if (hwOpen()){ if (i !== idx) showStudent(i); return; }
+  const pane = $("workPane");
+  const visible = !pane.hidden;
+  const before = visible ? hwRects() : [];
+  pane.classList.add("hw-open");
+  $("shutWork").hidden = false;
+  showStudent(i);
+  markHwCards();
+  hwGlide(before);
+  hwAnim(pane.querySelector(".worksplit"), [{ opacity: 0, transform: "translateX(32px)" }, { opacity: 1, transform: "none" }], 380);
+}
+function shutHw(){
+  const pane = $("workPane");
+  if (!hwOpen()) return;
+  stashDraft();
+  const a = hwAnim(pane.querySelector(".worksplit"), [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(32px)" }],
+                   180, "cubic-bezier(.4, 0, 1, 1)");
+  hwThen(a, 180, () => {
+    const before = hwRects();
+    pane.classList.remove("hw-open");
+    $("shutWork").hidden = true;
+    markHwCards();
+    hwGlide(before);
+  });
+}
+on("shutWork", "click", shutHw);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !hwOpen() || $("workPane").hidden) return;
+  if (document.querySelector(".modal-back:not([hidden])")) return;
+  if (e.target && e.target.closest && e.target.closest("textarea, input, select")) return;
+  shutHw();
+});
+/* A name in the mark book, or one of their marks, opens their work where
+   View work would: the marked work beside the feedback for home learning,
+   the resource itself for revision. A lesson still opens its pop-up. */
+function openFromMarkbook(st){
+  const at = roster.findIndex(x => x.username === st.username);
+  if (at < 0) return;
+  if (revisionOnly()){
+    tab("glance");
+    const t = reviseTasks()[0];
+    const row = rows.find(r => r.username === st.username);
+    const v = row && row.raw && t ? row.raw[t.id] : null;
+    if (v && v.kind) openGlance(st, t, v);
+    return;
+  }
+  if (!hwMode()) return openStudentPreview(st);
+  tab("work");
+  openHw(at);
 }
 
 /* ---------------- the markbook ----------------
@@ -1228,7 +1423,7 @@ function paintProgress(){
     const name = el("td","");
     const open = el("span","mblink", st.display_name || "");
     open.title = "Open " + (st.display_name || "their") + "\u2019s work";
-    open.addEventListener("click", () => { if (!(sheet && sheet.moved())) openStudentPreview(st); });
+    open.addEventListener("click", () => { if (!(sheet && sheet.moved())) openFromMarkbook(st); });
     name.appendChild(open);
     name.dataset.copy = st.display_name || "";
     tr.appendChild(name);
@@ -1275,7 +1470,7 @@ function paintProgress(){
         const cls = sc.max === 0 ? "none" : sc.got === sc.max ? "yes" : sc.got > 0 ? "part" : "no";
         const mark = el("span", cls + " score", sc.got + "/" + sc.max);
         mark.title = "Open " + st.display_name + "\u2019s " + t.label.toLowerCase();
-        mark.addEventListener("click", () => { if (!(sheet && sheet.moved())) openTaskPreview(st, t); });
+        mark.addEventListener("click", () => { if (!(sheet && sheet.moved())) { if (hl) openFromMarkbook(st); else openTaskPreview(st, t); } });
         td.appendChild(mark);
         /* the mark itself: "1/2" pasted into Excel turns into a date */
         td.dataset.copy = String(sc.got);
@@ -1656,7 +1851,7 @@ function frameFor(i, step, frame){
   };
   /* A test is marked question by question in a page of its own, which has
      no pages to step through and no summary to jump to. */
-  if (markingTest()){
+  if (markedView()){
     const page = "lesson.html?id=" + encodeURIComponent(lessonId) + "&group=" + encodeURIComponent(cls) +
       "&view=1&embed=1&marking=1";
     return {
@@ -1834,6 +2029,7 @@ function paintPicker(){
     btn.setAttribute("aria-pressed", only ? "true" : "false");
     btn.classList.toggle("on", only);
   }
+  markHwCards();
 }
 /* Marked is feedback saved for them, the same thing the Save button says.
    A class is marked in more than one sitting, so the ones done already are
@@ -3744,6 +3940,12 @@ function overridesFor(user){
    frame). A practical is still its work, marked down the right. */
 function markingTest(){
   return !PRACTICE && !!(lessonJson && lessonJson.assessment && !lessonJson.practical);
+}
+/* Home learning is shown the same way, read only, since 19.5: it is marked
+   by the computer when it is handed in, so the marked answers are what a
+   teacher wants to read, not the pages it was done on. */
+function markedView(){
+  return markingTest() || homeLearning();
 }
 /* code put right in the work while marking, by task, waiting for Save */
 let pendingEdits = {};

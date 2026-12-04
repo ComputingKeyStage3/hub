@@ -5228,16 +5228,17 @@ function catalogueFromCopy(){
 }
 const catOf = (id) => (cat.lessons || []).find(l => l.lesson_id === id) || { unit: "", published: 0, position: 0, version_of: "" };
 /* The way into a lesson's work, which is what the button on its card is for.
-   A practical is marked by hand, so it opens on the work. A test and home
-   learning mark themselves, so what a teacher wants first is the whole class
-   at once, and they open on the mark book. A lesson is looked at. */
+   A practical is marked by hand, so it opens on the work. A test
+   marks itself, so what a teacher wants first is the whole class at once,
+   and it opens on the mark book. Home learning opens on View work, which
+   for it is the class as cards (19.5). A lesson is looked at. */
 const workWay = (id) => {
   const l = catOf(id);
   if (l.practical) return { label:"Mark work", tab:"" };
   /* Home learning that is only a Revision task has no marks to open on:
      what there is to see is what each student made, on the View work tab. */
   if (l.revision) return { label:"View work", tab:"glance" };
-  if (l.assessment || kindOf(l) === "homework") return { label:"Mark book", tab:"markbook" };
+  if (l.assessment) return { label:"Mark book", tab:"markbook" };
   return { label:"View work", tab:"" };
 };
 const titleOf = (id) => { const l = fileLessons.find(x => x.id === id); return l ? l.title : id; };

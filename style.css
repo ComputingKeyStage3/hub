@@ -9741,6 +9741,84 @@ button.glance-look:hover, button.glance-look:focus-visible{border-color:var(--am
 .glance-bigpics{display:flex; flex-direction:column; gap:12px; align-items:center}
 .glance-bigpics img{display:block; max-width:100%; max-height:75vh; max-height:75dvh; object-fit:contain; background:#fff}
 
+/* ---------- Home learning's marked work, in the cards' look ----------
+   buildReview() with homeReviewTop() on top, for the student's View my
+   marked work and the teacher's View work alike. Every selector starts
+   .hwrev, which only home learning carries, so a test's review is as it
+   was. The colours are the View work card's: mint, amber, red. */
+.review.hwrev{border-top:0; padding-top:0; display:flex; flex-direction:column; gap:10px}
+.markview .review.hwrev{background:none; border:0; padding:0}
+.hwrev-top{display:flex; flex-direction:column; gap:8px; padding:12px 14px; background:var(--panel);
+  border:1.5px solid var(--line); border-radius:var(--rad-md)}
+.hwrev-said{margin:0; font-weight:700}
+.hwrev-bar{display:block; height:8px; border-radius:var(--rad-pill); background:var(--line); overflow:hidden}
+.hwrev-fill{display:block; height:100%; border-radius:inherit; background:var(--mint)}
+.hwrev-strip{display:flex; flex-wrap:wrap; gap:5px}
+.hwrev-dot{min-width:26px; height:26px; padding:0 4px; border-radius:6px; border:0; cursor:pointer;
+  font:inherit; font-size:var(--text-xs); font-weight:800; background:var(--line); color:var(--text)}
+.hwrev-dot.yes{background:var(--mint); color:#fff}
+.hwrev-dot.part{background:var(--amber); color:var(--amber-ink)}
+.hwrev-dot.no{background:var(--red); color:#fff}
+.hwrev-dot:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+.review.hwrev .resq{margin:0; padding:12px 14px; background:var(--panel); border:1.5px solid var(--line);
+  border-left:5px solid var(--line-2); border-radius:var(--rad-md); scroll-margin-top:12px}
+.markview .review.hwrev .resq:first-child, .review.hwrev .resq:first-child{border-top:1.5px solid var(--line)}
+.review.hwrev .resq.right{border-left-color:var(--mint)}
+.review.hwrev .resq.part{border-left-color:var(--amber)}
+.review.hwrev .resq.wrong{border-left-color:var(--red)}
+
+/* ---------- Home learning's View work: the class as cards ----------
+   Every selector starts #workPane.hw or .hw-, so nothing else on the
+   marking screen is touched. Shut, the cards fill the pane and the marking
+   is hidden; open, they shrink to a column down the left and the marking
+   sits beside them, as Manage does in the console. The movement between
+   the two is in work.html (hwGlide), because a CSS transition never runs
+   on a school machine. */
+#workPane.hw:not(.hw-open) > .worksplit{display:none}
+#workPane.hw:not(.hw-open) > .hwcol{flex:1; min-height:0; overflow-y:auto}
+#workPane.hw.hw-open{display:grid; grid-template-columns:220px minmax(0,1fr); grid-template-rows:minmax(0,1fr); column-gap:18px}
+#workPane.hw.hw-open > .hwcol{min-height:0; overflow-y:auto; overflow-x:hidden; padding:2px}
+#workPane.hw.hw-open > .worksplit{min-height:0}
+#workPane.hw.hw-open .glance-bar{display:none}
+.hw-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr))}
+#workPane.hw-open .hw-grid{grid-template-columns:minmax(0,1fr); gap:8px}
+.hw-card{display:flex; flex-direction:column; gap:8px; padding:12px; min-width:0; text-align:left;
+  background:var(--panel); border:1.5px solid var(--line); border-radius:var(--rad-md);
+  font:inherit; color:inherit; cursor:pointer}
+.hw-card:hover, .hw-card:focus-visible{border-color:var(--amber)}
+.hw-card .glance-head{display:flex; justify-content:space-between; gap:8px; align-items:center}
+.hw-card .hlstate{font-size:var(--text-xs)}
+.hw-look{display:flex; flex-direction:column; gap:6px; padding:6px 0 2px}
+.hw-score{font-size:var(--text-2xl); font-weight:800; line-height:1.1}
+.hw-none{font-weight:700; color:var(--muted)}
+.hw-bar{display:block; height:8px; border-radius:var(--rad-pill); background:var(--line); overflow:hidden}
+.hw-bar-fill{display:block; height:100%; border-radius:inherit; background:var(--mint)}
+.hw-strip{display:flex; flex-wrap:wrap; gap:4px}
+.hw-dot{width:14px; height:14px; border-radius:4px; background:var(--line); box-sizing:border-box}
+.hw-dot.yes{background:var(--mint)}
+.hw-dot.part{background:var(--amber)}
+.hw-dot.no{background:var(--red)}
+.hw-dot.skip{background:none; border:1.5px dashed var(--line-2)}
+.hw-foot{display:flex; justify-content:space-between; gap:8px; font-size:var(--text-sm); color:var(--muted); min-height:1.2em}
+.hw-marked{display:none; font-size:var(--text-sm); font-weight:700; color:var(--mint)}
+.hw-card.is-marked .hw-marked{display:block}
+/* In the column a card is a name, how far they got and the mark: enough to
+   pick the next one, with the detail now on the right. */
+#workPane.hw-open .hw-card{gap:4px; padding:10px 12px}
+#workPane.hw-open .hw-card :is(.hw-strip, .hw-foot, .hw-bar, .hlstate){display:none}
+#workPane.hw-open .hw-look{flex-direction:row; padding:0}
+#workPane.hw-open .hw-score{font-size:var(--text-md)}
+#workPane.hw-open .hw-none{font-size:var(--text-sm)}
+#workPane.hw-open .hw-card.hw-current{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber); cursor:default}
+/* Below a computer's width the window scrolls rather than the pane: the bar
+   holds to the top over the cards, and an open student has the screen to
+   themselves, with the cross in the bar to go back to everyone. */
+@media (max-width:1000px){
+  body.workpage:has(> #workPane.hw:not([hidden])) > .homebar{position:sticky; top:0; z-index:20}
+  #workPane.hw.hw-open{display:block}
+  #workPane.hw.hw-open > .hwcol{display:none}
+}
+
 /* Manage lesson as a panel (trial, Settings > Console layout). The class's
    lessons screen becomes two columns: its lessons shrunk to a skinny list
    of titles on the left, Manage on the right. Every selector starts
