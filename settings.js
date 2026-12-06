@@ -206,7 +206,7 @@ window.hubOfferSave = function(form){
       '<div class="field"><label for="pwUser">Username</label><input type="text" id="pwUser" name="username" autocomplete="username" readonly></div>' +
       '<div class="field"><label for="pwNew">New password (12\u201325 characters)</label><input type="password" id="pwNew" name="new-password" autocomplete="new-password"></div>' +
       '<div class="field"><label for="pwNew2">Type it again</label><input type="password" id="pwNew2" autocomplete="new-password"></div>' +
-      '<p class="subnote">Your iPad may offer to save it. Press Save Password.</p>' +
+      '<p class="subnote">You may be offered to update your saved password: press Update or Save Password.</p>' +
       '<p class="hint" id="pwMsg"></p></div>' +
       '<button class="btn-primary modal-cta" id="pwGo" type="submit">Change password</button>' +
       '<button class="btn-ghost modal-stay" id="pwCancel" type="button">Cancel</button></form>';
