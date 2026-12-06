@@ -1073,6 +1073,7 @@ html[data-bg=dark] .shot-viewer-close,html[data-bg=night] .shot-viewer-close{bac
 .result-card:has(.sc-star){gap:10px; padding-left:16px}
 .star-card .st{max-width:55%}
 .result-card .st-line{display:block}
+.result-card .st-open{color:var(--amber); font-weight:600}
 .result-card .st-line + .st-line{margin-top:4px}
 /* the Target in the red the summary page uses for it */
 .result-card .st i{color:var(--red)}

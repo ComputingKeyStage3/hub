@@ -597,6 +597,19 @@ async function loadMyMark(){
   }catch(e){}
 }
 
+/* The student has had their feedback in front of them, so Home stops
+   flashing it and shows the Strength and Target on its card from now on.
+   Told to the server, inside the feedback, so it holds on every device.
+   Only their own feedback: never a teacher looking, a preview or offline. */
+let feedbackSeenSent = false;
+function markFeedbackSeen(f){
+  if (feedbackSeenSent || !f || f.seen || spectate || guest || OFFLINE || !token || !apiReady) return;
+  feedbackSeenSent = true;
+  fetch(API + "/api/work", { method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ seen: lessonId }) }).catch(() => { feedbackSeenSent = false; });
+}
+
 function showFeedback(raw){
   teacherNote = parseFeedback(raw);
   /* feedback fetched after the work was put back: its ticks go on now, and
@@ -784,6 +797,7 @@ function feedbackCard(f){
   /* The grade or mark is shown at the top of the page, so this card is just
      what the teacher wrote. */
   if (!f || (!f.strength && !f.target && !f.comment)) return null;
+  markFeedbackSeen(f);
   const card = el("div","st-card");
   card.appendChild(el("h2","sect-head","Your feedback"));
   if (f.strength){

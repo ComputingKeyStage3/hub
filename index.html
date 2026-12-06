@@ -155,10 +155,10 @@
     <form id="rsStep1" autocomplete="on" novalidate>
       <h2 style="margin-top:0">Reset your password</h2>
       <p class="modal-text" id="rsWho"></p>
-      <div class="field"><label for="rsUserBox">Username</label><input type="text" id="rsUserBox" name="username" autocomplete="username" readonly></div>
+      <div class="field sr-only" aria-hidden="true"><label for="rsUserBox">Username</label><input type="text" id="rsUserBox" tabindex="-1" name="username" autocomplete="username" readonly></div>
       <div class="field"><label for="rp1">New password (12–25 characters)</label><input type="password" id="rp1" name="new-password" autocomplete="new-password"></div>
       <div class="field"><label for="rp2">Type it again</label><input type="password" id="rp2" autocomplete="new-password"></div>
-      <p class="subnote">It must be at least 12 characters long. Your iPad may offer to save it: press Save Password.</p>
+      <p class="subnote">It must be at least 12 characters long. You may be offered to update your saved password: press Update or Save Password.</p>
       <button class="btn-primary modal-cta" id="rsGo" type="submit">Update password</button>
       <button class="btn-ghost modal-stay" id="rsCancel" type="button">Cancel</button>
       <p class="hint" id="rsMsg" style="margin-top:10px"></p>
@@ -197,7 +197,7 @@
     <div class="field"><label for="npUser">Username</label><input type="text" id="npUser" name="username" autocomplete="username" readonly></div>
     <div class="field"><label for="np1">New password (12–25 characters)</label><input type="password" id="np1" name="new-password" autocomplete="new-password"></div>
     <div class="field"><label for="np2">Type it again</label><input type="password" id="np2" autocomplete="new-password"></div>
-    <p class="subnote">It must be at least 12 characters long. Keep it to yourself. Your iPad may offer to save it: press Save Password.</p>
+    <p class="subnote">It must be at least 12 characters long. Keep it to yourself. You may be offered to update your saved password: press Update or Save Password.</p>
     <button class="btn-primary modal-cta" id="npGo" type="submit">Save my password</button>
     <p class="hint" id="npMsg" style="margin-top:10px"></p>
   </form>
@@ -715,15 +715,34 @@ function readyToSit(c, r, f){
   const shut = closeDateOf(c);
   return !(shut && shut < todayHere());
 }
-/* The Assessments tab glows while there is one to sit. */
+/* Feedback a student has not opened yet. The Strength and Target are read
+   on the work itself, where the response tasks are, and not here first:
+   read on this card, the next step of clicking into the work was lost on
+   them. The lesson page marks it read (seen) on the server. */
+function feedbackUnread(f){
+  return !!(f && (f.strength || f.target || f.comment) && !f.seen);
+}
+/* ...and flashes until it is opened, or until something newer has come out
+   for their class: a student who was away when it was handed back would
+   otherwise have an old practical flashing at them for the rest of the year. */
+function feedbackStillNew(c, f){
+  if (!feedbackUnread(f)) return false;
+  const at = f.at || (f.updated_at ? String(f.updated_at).replace(" ", "T") + "Z" : "");
+  if (!at) return true;
+  const cat = (catalogue && catalogue.lessons) || [];
+  return !cat.some(x => x.lesson_id !== c.lesson_id && x.released_at && x.released_at > at);
+}
+/* The Assessments tab glows while there is one to sit, or new feedback on
+   one to open. */
 function markAssessmentsTab(){
   const tab = $("tabResults"); if (!tab) return;
   const cat = (catalogue && catalogue.lessons) || [];
   const resOf = new Map(((myResults && myResults.results) || []).map(r => [r.lesson_id, r]));
-  const fbOf = new Set(((myResults && myResults.feedback) || [])
-    .filter(row => { const f = parseFeedback(row.feedback); return f.strength || f.target || f.comment; })
-    .map(row => row.lesson_id));
-  tab.classList.toggle("ready-glow", cat.some(c => readyToSit(c, resOf.get(c.lesson_id), fbOf.has(c.lesson_id))));
+  const fbRows = new Map(((myResults && myResults.feedback) || [])
+    .map(row => [row.lesson_id, Object.assign({ updated_at: row.updated_at }, parseFeedback(row.feedback))])
+    .filter(([, f]) => f.strength || f.target || f.comment));
+  tab.classList.toggle("ready-glow", cat.some(c => readyToSit(c, resOf.get(c.lesson_id), fbRows.has(c.lesson_id))
+    || (c.assessment && feedbackStillNew(c, fbRows.get(c.lesson_id)))));
 }
 
 function paintLessons(byId){
@@ -1148,8 +1167,8 @@ let rsDevice = false;     // this is their own iPad, so no teacher is needed
 function openReset(own){
   rsDevice = !!own;
   $("rsWho").textContent = rsDevice
-    ? "This is your iPad, so you can choose a new password straight away."
-    : "This is not an iPad you have signed in on before, so your teacher needs to approve your new password. You must email or see your teacher so they know it was you.";
+    ? "Choose a new password."
+    : "Your teacher needs to approve your new password. You must email or see your teacher so they know it was you.";
   $("rsGo").textContent = rsDevice ? "Save my new password" : "Update password";
   $("rsUserBox").value = rsUser;
   $("rsStep1").hidden = false; $("rsStep2").hidden = true;
@@ -1262,7 +1281,9 @@ async function deviceReset(pw){
     const r = await fetch(API + "/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
       body: JSON.stringify({ action:"device-reset", username: rsUser, newPassword: pw, deviceKey: hubDeviceKey() }) });
     const d = await r.json();
-    if (r.status === 403){ busy.reset(); openReset(false); $("rsMsg").textContent = d.error || ""; return; }
+    /* Turned down: they are only asked to try again, and the next press
+       quietly goes to their teacher instead, with what they typed kept. */
+    if (r.status === 403){ busy.reset(); rsDevice = false; $("rsMsg").textContent = "That did not work. Please try again."; return; }
     if (!r.ok) throw new Error(d.error || "Could not save it.");
     hubOfferSave($("rsStep1"));
     await busy.done("Saved");
@@ -1500,9 +1521,16 @@ function resultCard(e){
     p.appendChild(document.createTextNode(text));
     st.appendChild(p);
   };
-  line("Strength", "s", strength);
-  line("Target", "t", target);
-  line("Comment", "c", f.comment || "");
+  if (feedbackUnread(e.f)){
+    /* Not read yet: the card says where to read it instead of saying it. */
+    card.classList.add("fb-unread");
+    st.appendChild(el("span","st-line st-open","Your teacher has given you feedback. Click here to read it."));
+    if (e.c.assessment && feedbackStillNew(e.c, e.f)) card.classList.add("ready-glow");
+  } else {
+    line("Strength", "s", strength);
+    line("Target", "t", target);
+    line("Comment", "c", f.comment || "");
+  }
   card.appendChild(sc); card.appendChild(body); card.appendChild(st);
   return card;
 }
