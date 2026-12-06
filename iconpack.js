@@ -13,8 +13,8 @@
 
    An icon from the pack is named "ip:<its name>" wherever one is saved, so it
    cannot be mistaken for one of the stickers in tasks-extra.js, which are
-   just a name. Every icon is drawn in black and one colour, and the colour is
-   given when it is drawn, so a card's picture can be the card's colour.
+   just a name. Every icon is drawn in black and one colour, chosen here from
+   what the icon is (NATURAL below), never from the card it sits on.
    ===================================================================== */
 (function(){
   "use strict";
@@ -48,10 +48,11 @@
   /* A colour of its own for anything that has one in real life. Everything
      used to come out in the card's colour, which on a blue card made every
      face, hand, apple and tree blue. A thing with no colour of its own (a
-     laptop, a folder, a padlock) still takes the card's, so a card's picture
-     can still match the card. Matched on whole parts of the icon's name, so
+     laptop, a folder) is a light grey. It used to take the card's colour
+     instead, and the teacher asked for that to go: on a blue card most of
+     the pictures were still blue. Matched on whole parts of the icon's name, so
      "star" is not "start" and "tea" is not "team". */
-  const YELLOW = "#F7C744", GOLD = "#E9A92B", GREEN = "#5DB565", RED = "#E25A4F", ORANGE = "#F08A3C",
+  const PLAIN = "#D5DCE4", YELLOW = "#F7C744", GOLD = "#E9A92B", GREEN = "#5DB565", RED = "#E25A4F", ORANGE = "#F08A3C",
         BROWN = "#B87B48", PINK = "#F29AB8", PURPLE = "#9466C9", WATER = "#4A9BE0", CLOUD = "#C3CEDC", ICE = "#BDE3F4";
   const NATURAL = [
     [PINK,   "pig icecream cream candy lollipop flamingo peach"],
@@ -63,7 +64,8 @@
     [ORANGE, "orange carrot pumpkin pizza basketball fox tiger croissant juice french fries"],
     [BROWN,  "coffee tea chocolate bread cookie cake doughnut hamburger sandwich dog bear horse monkey owl wood potato nut bone hedgehog squirrel deer koala cattle rabbit turkey drumstick barbecue sheep"],
     [PURPLE, "grape grapes eggplant aubergine plum butterfly"],
-    [WATER,  "water rain raindrop fish whale dolphin shark ocean sea"]
+    [WATER,  "water rain raindrop fish whale dolphin shark ocean sea"],
+    [GOLD,   "padlock lock locking unlock key keyhole"]
   ].map(([hue, words]) => [hue, new Set(words.split(" "))]);
   /* Names where a part means something else here: a tree diagram is an
      algorithm, not a plant, and a bug report is not a beetle. */
@@ -82,6 +84,9 @@
       const parts = name.split("-");
       const hit = NATURAL.find(([, words]) => parts.some(p => words.has(p)));
       if (hit) hue = hit[0];
+      else if (cat === "Character" && /^(check|correct|success)/.test(name)) hue = GREEN;
+      else if (cat === "Character" && /^(close|error|forbid|big-x)/.test(name)) hue = RED;
+      else if (cat === "Character" && /^attention/.test(name)) hue = ORANGE;
       else if (cat === "Animals") hue = BROWN;
       else if (cat === "Foods" && !/bottle|bowl|board|chopsticks|cook|cup|dish|fork|glove|kettle|knife|machine|measuring|oven|pot|refrigerator|shovel|spoon|thermos|tray|chef/.test(name)) hue = ORANGE;
     }
@@ -97,7 +102,8 @@
   function body(name, hue){
     const key = bare(name), it = data && data.icons[key];
     if (!it) return "";
-    const fill = naturalHue(key) || hue || "#4587D0";
+    /* `hue` is still passed by every caller and no longer used: see PLAIN */
+    const fill = naturalHue(key) || PLAIN;
     let out = it[1].replace(BLUE, fill).replace(SECOND, fill === YELLOW || fill === GOLD ? "#FFFFFF" : "#FFD54A").replace(LINE, 'stroke-width="2.7"');
     if (isLight(fill)) out = out.replace(WHITE_LINE, 'stroke="#1D1D1B"');
     return out;

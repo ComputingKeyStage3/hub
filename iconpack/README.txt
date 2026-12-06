@@ -10,7 +10,7 @@ two-fingers (the back of a hand, which reads as rude) and easy (a fist
 with one finger up).
 The two blues are swapped for other colours when an icon is drawn: a
 colour of its own for anything that has one (faces yellow, leaves green),
-otherwise the colour of the card it is on. See NATURAL in ../iconpack.js.
+otherwise a light grey. Never the colour of the card it is on. See NATURAL in ../iconpack.js.
 
 Shape: { pack, size, cats: [names], icons: { name: [category number, svg] } }
 Read by ../iconpack.js, and fetched only when a page first wants an icon.

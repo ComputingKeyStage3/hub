@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.5.4", text:"Pictures on revision cards and mind maps no longer take the card's colour at all: anything without a colour of its own is light grey, and padlocks and keys are gold." },
   { v:"19.5.3", text:"Pictures on revision cards and mind maps: anything with a colour of its own keeps it whatever colour the card is, so faces, hands and people are yellow, plants green, food and animals their own colours. Everything else still takes the card's colour. Six body and hand pictures that did not belong in a school are gone." },
   { v:"19.5.2", text:"A unit in Lessons has a download button beside the bin: it saves every lesson file on the open tab as one zip, the unit's lessons, its home learning, or the cover lessons in its topic." },
   { v:"19.5.1", text:"HL due on Home can be clicked: it opens that home learning in its class's unit and picks it out, as View lesson does. Pressing outside a resource being tried out on View work closes it. Passwords no longer flashes its students every 5 seconds, and Refresh there is the same height as Live and Paused." },
