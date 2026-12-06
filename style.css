@@ -1794,6 +1794,8 @@ html.builder .loadscreen{z-index:90}
 .pwtag.now,.pwtag.good{background:var(--mint-dim); color:color-mix(in srgb, var(--mint) 70%, var(--text))}
 .pwtag.bad{background:var(--red-dim); color:color-mix(in srgb, var(--red) 75%, var(--text))}
 .pwwhen{color:var(--muted); font-size:var(--text-sm); white-space:nowrap}
+/* A request from a device the student has not signed in on, while they have one: a small hollow ring after the username, explained on hover. Meant to be noticed by a teacher who looks, not to alarm. */
+.pwaway{display:inline-block; width:7px; height:7px; margin-left:6px; border:1.5px solid currentColor; border-radius:50%; opacity:.55; vertical-align:middle; cursor:help}
 .pwacts{display:flex; gap:8px}
 .pwacts button{font-size:var(--text-base); padding:7px 14px}
 /* nothing waiting: a tick and a line, not a paragraph */

@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.5.9", text:"Forgot password on a student's own iPad now lets them choose a new password straight away, with no teacher needed. From anywhere else it still goes to their teacher, the student is told to email or see you, and Passwords marks a request from a different device with a small ring after the username. iPads now offer to save new passwords." },
   { v:"19.5.8", text:"A new question type, Pick one: students choose one of a few cards, each a picture, some words or both, by clicking anywhere on the card or its circle, and the whole card is marked as chosen. It marks itself in assessments and shows the cards again in the review." },
   { v:"19.5.7", text:"Update from files, the new button beside a unit's download button in Lessons: pick edited lesson files or the unit's zip, and each one is matched to the lesson or version it came from. A check screen shows what each changes, the marks, and any work it would affect before anything is saved, and the whole update can be put back for 30 days. The unit's zip now includes versions." },
   { v:"19.5.6", text:"A Label task can now put its boxes beside words instead of on a picture: choose Beside words in the builder, type each line and the word that belongs with it, and no picture is needed. Good for matching keys to jobs or words to definitions." },

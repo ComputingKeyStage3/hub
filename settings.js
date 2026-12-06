@@ -1,6 +1,48 @@
 /* Shared display settings (background + font). Include on any page:
      <script src="settings.js"></script>  then  initSettings(buttonElement)
    Choices persist per device in localStorage under hub_prefs. */
+
+/* This iPad's own key. Made once, kept for good, and sent with every sign-in
+   so the server can recognise the student's own device: Forgot password on it
+   needs no teacher. Nothing clears it, signing out included, because a key
+   only counts once its owner has proved who they are on it. Safari deletes
+   what a site stores after seven days of using Safari without visiting the
+   site; each visit starts that count again, and a site added to the Home
+   Screen is not subject to it. persist() asks for the strongest keeping the
+   browser offers, which is all a page can do. */
+window.hubDeviceKey = function(){
+  let k = "";
+  try{ k = localStorage.getItem("hub_device_key") || ""; }catch(e){ return ""; }
+  if (!/^[0-9a-f]{64}$/.test(k)){
+    try{
+      const b = new Uint8Array(32); crypto.getRandomValues(b);
+      k = Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("hub_device_key", k);
+    }catch(e){ return ""; }
+  }
+  try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  return k;
+};
+
+/* Safari and other browsers offer to save a password when a real form holding
+   a username and a password is submitted. Ours sign in by fetch, so once a
+   password has been accepted the form is submitted for real, into a hidden
+   frame at about:blank: nothing leaves the device, and the browser sees a
+   submitted form. POST so the password never sits in an address. */
+window.hubOfferSave = function(form){
+  try{
+    let sink = document.getElementById("pwSink");
+    if (!sink){
+      sink = document.createElement("iframe");
+      sink.name = sink.id = "pwSink"; sink.hidden = true; sink.tabIndex = -1;
+      sink.setAttribute("aria-hidden", "true"); sink.title = "";
+      document.body.appendChild(sink);
+    }
+    form.method = "post"; form.action = "about:blank"; form.target = "pwSink";
+    HTMLFormElement.prototype.submit.call(form);
+  }catch(e){}
+};
+
 (function(){
   const THEMES = [
     ["","Light","#EDEDED"], ["night","Dark","#2C2C33"]
@@ -158,14 +200,16 @@
     const pwBack = document.createElement("div");
     pwBack.className = "modal-back no-print"; pwBack.id = "setPwModal"; pwBack.hidden = true;
     pwBack.innerHTML =
-      '<div class="modal" role="dialog" aria-modal="true">' +
+      '<form class="modal" role="dialog" aria-modal="true" id="pwForm" autocomplete="on" novalidate>' +
       '<h2 style="margin-top:0">Change my password</h2>' +
       '<div class="modal-scroll">' +
-      '<div class="field"><label for="pwNew">New password (12\u201325 characters)</label><input type="password" id="pwNew" autocomplete="new-password"></div>' +
+      '<div class="field"><label for="pwUser">Username</label><input type="text" id="pwUser" name="username" autocomplete="username" readonly></div>' +
+      '<div class="field"><label for="pwNew">New password (12\u201325 characters)</label><input type="password" id="pwNew" name="new-password" autocomplete="new-password"></div>' +
       '<div class="field"><label for="pwNew2">Type it again</label><input type="password" id="pwNew2" autocomplete="new-password"></div>' +
+      '<p class="subnote">Your iPad may offer to save it. Press Save Password.</p>' +
       '<p class="hint" id="pwMsg"></p></div>' +
-      '<button class="btn-primary modal-cta" id="pwGo">Change password</button>' +
-      '<button class="btn-ghost modal-stay" id="pwCancel">Cancel</button></div>';
+      '<button class="btn-primary modal-cta" id="pwGo" type="submit">Change password</button>' +
+      '<button class="btn-ghost modal-stay" id="pwCancel" type="button">Cancel</button></form>';
     document.body.appendChild(pwBack);
     function paint(){
       const p = prefs();
@@ -270,12 +314,16 @@
     back.querySelector("#pwOpen").addEventListener("click", () => {
       pwBack.querySelector("#pwNew").value = pwBack.querySelector("#pwNew2").value = "";
       pwBack.querySelector("#pwMsg").textContent = "";
+      pwBack.querySelector("#pwUser").value = localStorage.getItem("hub_user") || "";
       back.hidden = true; pwBack.hidden = false;
       pwBack.querySelector("#pwNew").focus();
     });
     pwBack.querySelector("#pwCancel").addEventListener("click", closePw);
     pwBack.addEventListener("mousedown", (e) => { if (e.target === pwBack) closePw(); });
-    pwBack.querySelector("#pwGo").addEventListener("click", async () => {
+    /* Enter and the button both arrive here as a submit. The real submission
+       happens only through hubOfferSave, once the server has said yes. */
+    pwBack.querySelector("#pwForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
       const msg = pwBack.querySelector("#pwMsg");
       const next = pwBack.querySelector("#pwNew").value, again = pwBack.querySelector("#pwNew2").value;
       if (next.length < 12 || next.length > 25){ msg.textContent = "Your password must be 12 to 25 characters."; return; }
@@ -285,9 +333,10 @@
       try{
         const r = await fetch(API + "/api/login", { method:"POST",
           headers:{ "Content-Type":"application/json", Authorization: "Bearer " + localStorage.getItem("hub_token") },
-          body: JSON.stringify({ action:"set-password", newPassword: next }) });
+          body: JSON.stringify({ action:"set-password", newPassword: next, deviceKey: window.hubDeviceKey() }) });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || "Could not change it.");
+        window.hubOfferSave(pwBack.querySelector("#pwForm"));
         /* Changing it signs out every other browser, and hands this one the
            sign-in that still works. A lesson open here holds its own copy,
            so it is told. */

@@ -150,22 +150,25 @@
 
 <div class="modal-back no-print" id="resetModal" hidden>
   <div class="modal" role="dialog" aria-modal="true">
-    <div id="rsStep1">
+    <!-- A real form with the username in it, so Safari offers to save the
+         new password (hubOfferSave in settings.js). -->
+    <form id="rsStep1" autocomplete="on" novalidate>
       <h2 style="margin-top:0">Reset your password</h2>
       <p class="modal-text" id="rsWho"></p>
-      <div class="field"><label for="rp1">New password (12–25 characters)</label><input type="password" id="rp1" autocomplete="new-password"></div>
+      <div class="field"><label for="rsUserBox">Username</label><input type="text" id="rsUserBox" name="username" autocomplete="username" readonly></div>
+      <div class="field"><label for="rp1">New password (12–25 characters)</label><input type="password" id="rp1" name="new-password" autocomplete="new-password"></div>
       <div class="field"><label for="rp2">Type it again</label><input type="password" id="rp2" autocomplete="new-password"></div>
-      <p class="subnote">It must be at least 12 characters long.</p>
-      <button class="btn-primary modal-cta" id="rsGo">Update password</button>
-      <button class="btn-ghost modal-stay" id="rsCancel">Cancel</button>
+      <p class="subnote">It must be at least 12 characters long. Your iPad may offer to save it: press Save Password.</p>
+      <button class="btn-primary modal-cta" id="rsGo" type="submit">Update password</button>
+      <button class="btn-ghost modal-stay" id="rsCancel" type="button">Cancel</button>
       <p class="hint" id="rsMsg" style="margin-top:10px"></p>
-    </div>
+    </form>
     <div id="rsStep2" hidden>
       <h2 style="margin-top:0">Waiting for your teacher</h2>
       <div class="load-dots" style="margin:18px 0"><span></span><span></span><span></span></div>
       <p class="modal-text">Put your hand up, your teacher needs to approve this. Keep this window open.</p>
       <p class="handin" id="rsCount"></p>
-      <button class="btn-ghost modal-stay" id="rsGiveUp">Cancel</button>
+      <button class="btn-ghost modal-stay" id="rsGiveUp" type="button">Cancel</button>
     </div>
   </div>
 </div>
@@ -188,15 +191,16 @@
 </div>
 
 <div class="modal-back no-print" id="pwModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true">
+  <form class="modal" role="dialog" aria-modal="true" id="npForm" autocomplete="on" novalidate>
     <h2 style="margin-top:0">Choose your password</h2>
     <p class="modal-text" id="pwWho"></p>
-    <div class="field"><label for="np1">New password (12–25 characters)</label><input type="password" id="np1" autocomplete="new-password"></div>
+    <div class="field"><label for="npUser">Username</label><input type="text" id="npUser" name="username" autocomplete="username" readonly></div>
+    <div class="field"><label for="np1">New password (12–25 characters)</label><input type="password" id="np1" name="new-password" autocomplete="new-password"></div>
     <div class="field"><label for="np2">Type it again</label><input type="password" id="np2" autocomplete="new-password"></div>
-    <p class="subnote">It must be at least 12 characters long. Keep it to yourself.</p>
-    <button class="btn-primary modal-cta" id="npGo">Save my password</button>
+    <p class="subnote">It must be at least 12 characters long. Keep it to yourself. Your iPad may offer to save it: press Save Password.</p>
+    <button class="btn-primary modal-cta" id="npGo" type="submit">Save my password</button>
     <p class="hint" id="npMsg" style="margin-top:10px"></p>
-  </div>
+  </form>
 </div>
 
 <script>
@@ -489,8 +493,8 @@ async function signIn(){
   try{
     const r = await fetch(API + "/api/login", {
       method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify(password ? { username: username, password: password }
-                                    : { action: "reset-signin", username: username })
+      body: JSON.stringify(password ? { username: username, password: password, deviceKey: hubDeviceKey() }
+                                    : { action: "reset-signin", username: username, deviceKey: hubDeviceKey() })
     });
     const d = await r.json();
     if (!r.ok){
@@ -525,6 +529,10 @@ async function signIn(){
        opens their account. */
     if (d.mustSet) localStorage.setItem("hub_must_set", uname);
     else localStorage.removeItem("hub_must_set");
+    /* Their own password worked, so the iPad is offered it to keep. Never the
+       starting password: that is the whole class's, and the password they
+       choose next is offered instead. */
+    if (password && !d.mustSet) hubOfferSave($("loginForm"));
     if (d.mustSet) forcePassword(d.name);
     else if (!openWantedLesson()) loadLessons();
   }catch(e){
@@ -1033,10 +1041,12 @@ function clearStudentCache(){
 /* ---- first sign-in (or after a teacher approves a reset): choose a password ---- */
 function forcePassword(name){
   $("pwWho").textContent = "Hello " + String(name || "").split(" ")[0] + ", before you start, pick a password only you know.";
+  $("npUser").value = localStorage.getItem("hub_user") || "";
   $("pwModal").hidden = false;
   $("np1").focus();
 }
-on("npGo", "click", async () => {
+on("npForm", "submit", async (e) => {
+  e.preventDefault();
   const a = $("np1").value, b = $("np2").value;
   if (a.length < 12 || a.length > 25){ $("npMsg").textContent = "It must be 12 to 25 characters long."; return; }
   if (a !== b){ $("npMsg").textContent = "The two boxes don't match."; return; }
@@ -1044,9 +1054,10 @@ on("npGo", "click", async () => {
   try{
     const r = await fetch(API + "/api/login", { method:"POST",
       headers:{ "Content-Type":"application/json", Authorization: "Bearer " + localStorage.getItem("hub_token") },
-      body: JSON.stringify({ action:"set-password", newPassword: a }) });
+      body: JSON.stringify({ action:"set-password", newPassword: a, deviceKey: hubDeviceKey() }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Could not save it.");
+    hubOfferSave($("npForm"));
     /* Choosing a password signs out every other browser, and this one is
        handed the sign-in that still works. */
     if (d.token) localStorage.setItem("hub_token", d.token);
@@ -1097,7 +1108,7 @@ on("forgotBtn", "click", async () => {
   $("forgotBtn").textContent = "Checking…";
   try{
     const r = await fetch(API + "/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"forgot", username: u }) });
+      body: JSON.stringify({ action:"forgot", username: u, deviceKey: hubDeviceKey() }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Could not check that.");
     if (!d.exists){
@@ -1111,6 +1122,10 @@ on("forgotBtn", "click", async () => {
        Not when a cover lesson is on: the teacher in the room may not know
        the starting password, so that is still offered first. */
     if (rsReset && rsReset.state === "waiting" && !coverOffer(d)){ sayReset(); return; }
+    /* Their own iPad: they have signed in on it before, so it is them, and
+       they choose a new password with nobody to wait for. Ahead of the cover
+       offer, because this gets them into their own account. */
+    if (d.device){ openReset(true); return; }
     /* From a home learning link the request is sent the same way, but waits
        days for a teacher to see it in the console rather than five minutes
        for one in the room (see rsGo). */
@@ -1129,8 +1144,14 @@ function sayReset(){
   say(rsReset.state === "waiting" ? "Your password has been reset" : "Your reset has run out", rsReset.words,
       () => { $("p").value = ""; $("p").focus(); });
 }
-function openReset(){
-  $("rsWho").textContent = "Signing in as " + rsUser + ". Choose a new password, then your teacher will approve it.";
+let rsDevice = false;     // this is their own iPad, so no teacher is needed
+function openReset(own){
+  rsDevice = !!own;
+  $("rsWho").textContent = rsDevice
+    ? "This is your iPad, so you can choose a new password straight away."
+    : "This is not an iPad you have signed in on before, so your teacher needs to approve your new password. You must email or see your teacher so they know it was you.";
+  $("rsGo").textContent = rsDevice ? "Save my new password" : "Update password";
+  $("rsUserBox").value = rsUser;
   $("rsStep1").hidden = false; $("rsStep2").hidden = true;
   $("rsMsg").textContent = ""; $("rp1").value = ""; $("rp2").value = "";
   $("resetModal").hidden = false;
@@ -1192,10 +1213,12 @@ function stopReset(){
   clearInterval(rsPoll); rsPoll = null;
   $("resetModal").hidden = true;
 }
-on("rsGo", "click", async () => {
+on("rsStep1", "submit", async (e) => {
+  e.preventDefault();
   const a = $("rp1").value, b = $("rp2").value;
   if (a.length < 12 || a.length > 25){ $("rsMsg").textContent = "It must be 12 to 25 characters long."; return; }
   if (a !== b){ $("rsMsg").textContent = "The two boxes don't match."; return; }
+  if (rsDevice) return deviceReset(a);
   const busy = hubMotion.busy($("rsGo"), "Sending to your teacher");
   $("rsMsg").textContent = "";
   try{
@@ -1212,7 +1235,7 @@ on("rsGo", "click", async () => {
       localStorage.setItem("hub_reset_wait", JSON.stringify({ user: rsUser, ticket: rsTicket }));
       $("resetModal").hidden = true;
       say("Sent to your teacher",
-          "Your teacher needs to approve your password reset before you can continue.");
+          "Your teacher needs to approve your password reset before you can continue. You must email or see your teacher so they know it was you, or it may not be approved.");
       /* say() only takes plain text, so the line saying what to do next is
          added after it: on a line of its own and bold, so it is what is read. */
       const later = document.createElement("strong");
@@ -1229,6 +1252,25 @@ on("rsGo", "click", async () => {
     rsPoll = setInterval(pollReset, 5000);
   }catch(e){ busy.fail(); $("rsMsg").textContent = e.message; }
 });
+/* The server checks the key again: the answer to Forgot password is only a
+   hint about which form to show. If it now says no (the key was cleared from
+   their account, say), they are moved on to asking their teacher. */
+async function deviceReset(pw){
+  const busy = hubMotion.busy($("rsGo"), "Saving");
+  $("rsMsg").textContent = "";
+  try{
+    const r = await fetch(API + "/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"device-reset", username: rsUser, newPassword: pw, deviceKey: hubDeviceKey() }) });
+    const d = await r.json();
+    if (r.status === 403){ busy.reset(); openReset(false); $("rsMsg").textContent = d.error || ""; return; }
+    if (!r.ok) throw new Error(d.error || "Could not save it.");
+    hubOfferSave($("rsStep1"));
+    await busy.done("Saved");
+    $("resetModal").hidden = true;
+    $("rp1").value = $("rp2").value = "";
+    signedInByReset(d);
+  }catch(e){ busy.fail(); $("rsMsg").textContent = e.message === "Failed to fetch" ? "Could not reach the server. Try again in a moment." : e.message; }
+}
 function tickCountdown(){
   const left = Math.max(0, Math.ceil((rsDeadline - Date.now())/1000));
   const m = Math.floor(left/60), sec = String(left%60).padStart(2,"0");
@@ -1243,7 +1285,7 @@ async function pollReset(){
   }
   try{
     const r = await fetch(API + "/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"reset-status", username: rsUser, ticket: rsTicket }) });
+      body: JSON.stringify({ action:"reset-status", username: rsUser, ticket: rsTicket, deviceKey: hubDeviceKey() }) });
     const d = await r.json();
     if (d.status === "approved"){
       stopReset();
@@ -1280,7 +1322,7 @@ async function checkHomeReset(){
   if (sessionLasting() && !mustSetPassword()) return;
   try{
     const r = await fetch(API + "/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ action:"reset-status", username: wait.user, ticket: wait.ticket }) });
+      body: JSON.stringify({ action:"reset-status", username: wait.user, ticket: wait.ticket, deviceKey: hubDeviceKey() }) });
     const d = await r.json();
     if (!r.ok) return;
     if (d.status === "waiting"){
