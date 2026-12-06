@@ -1211,6 +1211,36 @@ html[data-bg=dark] .seg{background:#3D434F}
   border-color:var(--red); background:var(--red-dim);
   box-shadow:0 0 0 3px color-mix(in srgb, var(--red) 22%, transparent);
 }
+/* Pick one: multiple choice where an option is a card, a picture and/or
+   words. The whole card is the label, so the picture, the words and the
+   circle all choose it, and the chosen card is marked all the way round,
+   not only at its circle. Cards are as wide as a picture needs and wrap. */
+.pick-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px}
+.pick-grid.pick-words-only{grid-template-columns:repeat(auto-fill, minmax(180px, 1fr))}
+.pick-card{
+  display:flex; flex-direction:column; gap:10px; margin:0; padding:10px; cursor:pointer;
+  background:var(--panel); border:2px solid var(--line-2); border-radius:var(--rad-md);
+  transition:border-color .12s, background .12s, box-shadow .12s;
+}
+.pick-card:hover{border-color:var(--amber)}
+/* the ring for the keyboard only: a click focuses the circle too */
+.pick-card:has(input:focus-visible){outline:2px solid var(--amber); outline-offset:2px}
+.pick-card.chosen{
+  border-color:var(--amber); background:var(--panel-2);
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--amber) 22%, transparent);
+}
+.pick-frame{display:flex; align-items:center; justify-content:center; background:#fff;
+  border-radius:var(--rad-sm); overflow:hidden; aspect-ratio:6 / 5}
+.pick-pic{display:block; max-width:100%; max-height:100%; object-fit:contain; pointer-events:none}
+.pick-foot{display:flex; align-items:center; gap:10px; min-height:24px}
+.pick-foot input{width:22px; height:22px; margin:0; flex:none; accent-color:var(--amber)}
+.pick-words{font-size:var(--text-lg); line-height:1.4; font-weight:600; min-width:0; overflow-wrap:anywhere}
+/* Two pictures are compared, so on a phone they stay side by side rather
+   than one below the other with the first scrolled away. */
+@media (max-width:640px){
+  .pick-grid, .pick-grid.pick-words-only{grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px}
+  .pick-card{padding:8px; gap:8px}
+}
 input[type=text],input[type=password],textarea,select{
   background:var(--panel); border:1.5px solid var(--line-2); color:var(--text); border-radius:var(--rad-md);
 }
@@ -1265,6 +1295,18 @@ textarea.code{background:var(--code-bg) !important; color:var(--code-fg) !import
 .rev-opt.answer{border-color:var(--mint); box-shadow:0 0 0 2px var(--mint-dim)}
 .rev-opt .tag{margin-left:auto; font-size:var(--text-base); font-weight:700}
 .rev-opt.answer .tag{color:var(--mint)}
+/* Pick one in the review: the same cards, smaller, with the answer ringed */
+.rev-pick{display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin:8px 0 2px}
+.rev-pick-card{display:flex; flex-direction:column; gap:6px; padding:8px; border:1.5px solid var(--line);
+  border-radius:var(--rad-md); background:var(--panel); font-size:var(--text-base)}
+.rev-pick-pic{display:block; width:100%; aspect-ratio:6 / 5; object-fit:contain; background:#fff; border-radius:var(--rad-sm)}
+.rev-pick-words{font-weight:600}
+.rev-pick-card.picked.good{color:var(--mint); border-color:var(--mint)}
+.rev-pick-card.picked.bad{color:var(--red); border-color:var(--red)}
+.rev-pick-card.answer{border-color:var(--mint); box-shadow:0 0 0 2px var(--mint-dim)}
+.rev-pick-card .tag{font-size:var(--text-sm); font-weight:700}
+.rev-pick-card.answer .tag{color:var(--mint)}
+.rev-pick-card.picked.bad .tag{color:var(--red)}
 
 .rev-order{display:grid; gap:8px; margin:8px 0 2px}
 .rev-order .row{display:flex; align-items:center; gap:10px; padding:11px 14px; border:1.5px solid var(--line);
@@ -2078,6 +2120,24 @@ html.builder .loadscreen{z-index:90}
 .checkst-pair{display:grid; grid-template-columns:1fr 1fr; gap:10px}
 .checkst-pair .bfield{margin:0}
 @media (max-width:640px){ .checkst-pair{grid-template-columns:1fr} }
+/* The Pick one editor: a row per card, the dot marking the right one */
+.pick-ed{display:flex; flex-direction:column; gap:8px; margin:6px 0 8px}
+.pick-ed-row{display:flex; align-items:flex-start; gap:10px; padding:10px; border:1.5px solid var(--line);
+  border-radius:var(--rad-md); background:var(--panel)}
+.pick-ed-row.right{border-color:var(--mint)}
+.pick-ed-row > input[type=radio]{width:20px; height:20px; margin:10px 0 0; flex:none; accent-color:var(--mint)}
+.pick-ed-pic{flex:none; width:96px; height:80px; display:flex; align-items:center; justify-content:center;
+  background:var(--panel-2); border:1px solid var(--line); border-radius:var(--rad-sm); overflow:hidden}
+/* white behind a picture only, the way the student sees it */
+.pick-ed-pic:has(img){background:#fff}
+.pick-ed-pic img{max-width:100%; max-height:100%; object-fit:contain}
+.pick-ed-pic .bhelp{text-align:center; font-size:var(--text-sm)}
+.pick-ed-side{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px}
+.pick-ed-side .brow{flex-wrap:wrap; gap:6px; align-items:center}
+@media (max-width:640px){
+  .pick-ed-row{flex-wrap:wrap}
+  .pick-ed-side{flex-basis:100%}
+}
 .bhelp.warn{color:var(--amber-dark); font-weight:700}
 
 /* a page of tasks on the student side */

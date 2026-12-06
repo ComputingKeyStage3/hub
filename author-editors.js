@@ -388,6 +388,7 @@ const TASK_ICONS = {
   table:     '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/>',
   label:     '<path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
   hotspot:   '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="14" cy="11" r="3.5"/><path d="M14 11h.01M7 16l2.5-2.5"/>',
+  pick:      '<rect x="3" y="4" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="12" rx="1.5"/><circle cx="17" cy="19.5" r="1.5"/><circle cx="7" cy="19.5" r="1.5"/>',
   boardgame: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
   swipe:     '<rect x="6" y="4" width="11" height="15" rx="2" transform="rotate(10 12 12)"/><path d="M3 20h5M16 20h5"/>',
   quest:     '<path d="M3 20c4-6 14-6 18 0"/><path d="M12 15V4l6 3-6 3"/>',
@@ -2639,6 +2640,132 @@ function labelLines(b, add){
   w.appendChild(more);
   add(w);
 }
+
+/* Pick one: the question, then the cards, each with the dot that says it
+   is the right one, its picture and its words. A card can be a picture
+   alone, words alone, or both. Redrawn whole on every change of picture or
+   of the right answer; typing only saves, so the caret stays put. */
+EDITORS.pick = function(b, k){
+  const { R, add, settings } = k;
+  if (!Array.isArray(b.options)) b.options = [];
+  b.options = b.options.map(o => (o && typeof o === "object") ? o : { text: String(o || "") });
+  R("Question", "prompt", { rows:2 });
+  const w = el("div","bfield");
+  const head = el("div","brow");
+  head.appendChild(el("label","","Cards (pick the right one)"));
+  head.appendChild(helpDot("Students see the cards in this order and choose one, by its circle or anywhere on the card. "
+    + "Give a card a picture, some words, or both. Worth one mark."));
+  w.appendChild(head);
+  const list = el("div","pick-ed");
+  w.appendChild(list);
+  const file = el("input","sb-picker");
+  file.type = "file"; file.accept = "image/*";
+  w.appendChild(file);
+  const changed = () => { saveDraft(); schedulePreview(); };
+  /* one name for the editor, so its dots are one group */
+  const group = "pick-right-" + Math.random().toString(36).slice(2);
+  function paint(){
+    list.innerHTML = "";
+    b.options.forEach((o, i) => {
+      const row = el("div","pick-ed-row" + (Number(b.answer) === i ? " right" : ""));
+      const right = el("input");
+      right.type = "radio"; right.name = group;
+      right.checked = Number(b.answer) === i;
+      right.title = "This is the right one";
+      right.setAttribute("aria-label", "Card " + (i + 1) + " is the right one");
+      right.addEventListener("change", () => { b.answer = i; changed(); paint(); });
+      row.appendChild(right);
+      const pic = el("div","pick-ed-pic");
+      const src = (o.imgId || o.url) ? pictureSrc(o) : "";
+      if (src){ const img = el("img"); img.src = src; img.alt = ""; pic.appendChild(img); }
+      else pic.appendChild(el("span","bhelp","No picture"));
+      row.appendChild(pic);
+      const side = el("div","pick-ed-side");
+      const words = el("input","checkname");
+      words.value = o.text || "";
+      words.placeholder = src ? "Words under the picture (optional)" : "Words on the card";
+      words.setAttribute("aria-label", "Words on card " + (i + 1));
+      words.addEventListener("input", () => { o.text = words.value; changed(); });
+      side.appendChild(words);
+      if (src){
+        const alt = el("input","checkname");
+        alt.value = o.alt || "";
+        alt.placeholder = "What the picture shows, for a screen reader. Do not give the answer away.";
+        alt.setAttribute("aria-label", "What the picture on card " + (i + 1) + " shows");
+        alt.addEventListener("input", () => { o.alt = alt.value; changed(); });
+        side.appendChild(alt);
+      }
+      const btns = el("div","brow");
+      const said = el("span","bhelp","");
+      const up = el("button","btn-ghost bmini2", src ? "Change the picture" : "Add a picture");
+      up.type = "button";
+      up.addEventListener("click", () => {
+        file.onchange = () => {
+          const f = file.files && file.files[0];
+          file.value = "";
+          if (!f) return;
+          said.textContent = "Shrinking and uploading…";
+          uploadPicture(f, o.alt || "", (made, why) => {
+            if (!made){ said.textContent = why; said.classList.add("warn"); return; }
+            o.imgId = made.id; o.url = "";
+            changed(); paint();
+          });
+        };
+        file.click();
+      });
+      btns.appendChild(up);
+      if (!OFFLINE && window.pictureLibrary){
+        const lib = el("button","btn-ghost bmini2","Use an uploaded one");
+        lib.type = "button";
+        lib.addEventListener("click", () => window.pictureLibrary.open({ pick: (id) => {
+          o.imgId = id; o.url = ""; changed(); paint();
+        } }));
+        btns.appendChild(lib);
+      }
+      if (src){
+        const drop = el("button","btn-ghost bmini2","Remove the picture");
+        drop.type = "button";
+        drop.addEventListener("click", () => { delete o.imgId; delete o.url; changed(); paint(); });
+        btns.appendChild(drop);
+      }
+      btns.appendChild(said);
+      side.appendChild(btns);
+      /* Offline nothing can be uploaded, so a picture is an address, the
+         way a table cell takes one; a picture in the site's own images
+         folder is given the same way. */
+      if (!o.imgId){
+        const addr = el("input","checkname");
+        addr.value = o.url || "";
+        addr.placeholder = "Or the address of a picture, e.g. images/photoshop/star-a.svg";
+        addr.setAttribute("aria-label", "Picture address for card " + (i + 1));
+        addr.addEventListener("change", () => { o.url = addr.value.trim(); changed(); paint(); });
+        side.appendChild(addr);
+      }
+      row.appendChild(side);
+      const rm = el("button","btn-ghost bmini","✕");
+      rm.type = "button";
+      rm.title = "Remove this card";
+      rm.disabled = b.options.length <= 2;
+      rm.addEventListener("click", () => {
+        b.options.splice(i, 1);
+        const at = Number(b.answer) || 0;
+        if (at === i) b.answer = 0; else if (at > i) b.answer = at - 1;
+        changed(); paint();
+      });
+      row.appendChild(rm);
+      list.appendChild(row);
+    });
+  }
+  const more = el("button","btn-ghost bmini2","+ Add a card");
+  more.type = "button";
+  more.addEventListener("click", () => { b.options.push({ text:"" }); changed(); paint(); });
+  paint();
+  w.appendChild(more);
+  add(w);
+  settings(() => {
+    if (topicTags()) k.F("Topic tag", "topic", { help:"Used for Strength and Target feedback." });
+  });
+};
 
 EDITORS.binary = EDITORS.binadd = function(b, k){
   const { F, toggleRow, add, redraw, settings } = k;

@@ -232,6 +232,7 @@
           <button class="pal" data-add="order"><b>Put in order</b><span>Drag to sort</span></button>
           <button class="pal" data-add="table"><b>Table</b><span>They fill in the blank cells</span></button>
           <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
+          <button class="pal" data-add="pick"><b>Pick one</b><span>They choose a card: a picture, words or both</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
           <button class="pal" data-add="boss"><b>Boss battle</b><span>A quiz where right answers beat a boss</span></button>
         </div>
@@ -325,6 +326,7 @@
           <button class="pal" data-add="table"><b>Table</b><span>They fill in the blank cells</span></button>
           <button class="pal" data-add="short"><b>Short answer</b><span>Matched to the answers you set</span></button>
           <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
+          <button class="pal" data-add="pick"><b>Pick one</b><span>They choose a card: a picture, words or both</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
           <button class="pal" data-add="text"><b>Paragraph</b><span>Instructions or context</span></button>
         </div>
@@ -659,6 +661,7 @@ const BLANK = {
   frame:    () => ({ type:"frame", url:"", heading:"", task:"", width:"100%", height:520, confirm:false }),
   link:     () => ({ type:"link", url:"", title:"Open this", heading:"", task:"", confirm:false }),
   mc:       () => ({ type:"mc", prompt:"", options:["",""], answer:0, topic:"" }),
+  pick:     () => ({ type:"pick", prompt:"", options:[{ text:"" }, { text:"" }], answer:0, topic:"" }),
   blanks:   () => ({ type:"blanks", prompt:"", text:"The [[cat]] sat on the mat.", distractors:"", topic:"" }),
   order:    () => ({ type:"order", prompt:"", items:["","",""], topic:"" }),
   notes:    () => ({ type:"notes", title:"", task:"", starter:"" }),
@@ -774,7 +777,7 @@ const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
                 short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Photoshop help", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
-                table:"Table", hotspot:"Click the right spot" };
+                table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
 
 /* The lesson page hashes what a student types and compares it with this, so
    the answer is never sitting in the lesson file for anyone to read. Same
@@ -1692,6 +1695,24 @@ function compileOne(b, id, target){
     else if (b.type === "mc")
       push(keepArrays({ type:"mc", id, prompt: b.prompt || "", options: (b.options || []).map(optionHtml).filter(Boolean),
         answer: Number(b.answer) || 0, topic: lesson.assessment ? b.topic : "" }));
+    /* A card with nothing on it is left out, and the right answer is
+       counted again afterwards: dropping an empty card above it would
+       otherwise move the mark onto the card below. */
+    else if (b.type === "pick"){
+      const cards = [];
+      let answer = 0;
+      (b.options || []).forEach((o, j) => {
+        o = o || {};
+        const text = String(o.text || "").trim();
+        const card = keepArrays({ text, imgId: o.imgId || "", url: o.imgId ? "" : String(o.url || "").trim(),
+                                  alt: String(o.alt || "").trim() });
+        if (!card.text && !card.imgId && !card.url) return;
+        if (j === (Number(b.answer) || 0)) answer = cards.length;
+        cards.push(card);
+      });
+      push(keepArrays({ type:"pick", id, prompt: b.prompt || "", note: b.note || "", options: cards,
+        answer, topic: lesson.assessment ? b.topic : "" }));
+    }
     else if (b.type === "blanks")
       push(keepArrays({ type:"blanks", id, prompt: b.prompt || "", text: b.text || "", rich: b.rich ? true : undefined,
         distractors: (b.distractors || "").split(/\s*,\s*/).filter(Boolean),
@@ -2472,7 +2493,7 @@ function shortAnswerNotes(body, b){
    as the Progress tab; this only offers the levels that mean something for
    the kind of task it is. The tasks that can be marked are the ones the
    Progress tab counts. */
-const GATE_TYPES = ["quiz","mc","order","blanks","short","ide","web","scratch"];
+const GATE_TYPES = ["quiz","mc","pick","order","blanks","short","ide","web","scratch"];
 const EYE_SHUT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" ' +
   'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>' +
@@ -7673,6 +7694,8 @@ async function uploadCarriedPictures(data, msg){
     if (Array.isArray(v)){ v.forEach(walk); return; }
     if (!v || typeof v !== "object") return;
     if (v.type === "picture" && DATA_PIC.test(String(v.url || ""))) found.push({ block: v, src: v.url });
+    if (v.type === "pick" && Array.isArray(v.options))
+      v.options.forEach(o => { if (o && DATA_PIC.test(String(o.url || ""))) found.push({ block: o, src: o.url }); });
     /* A table's rows are lists of cells, and a cell with a picture keeps it
        the way a picture task does, so it takes an id the same way. */
     if (v.type === "table" && Array.isArray(v.rows))

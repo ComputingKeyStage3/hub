@@ -29,7 +29,7 @@
   const KNOWN = ["text","question","python","embed","link","quiz","password","caesar","image",
     "picture","video","pastelink","frame","web","pdfview","scratch","binary","binadd",
     "board","storyboard","label","notes","mindmap","keywords","helper",
-    "mc","order","blanks","short","ide","page","exam","table","hotspot",
+    "mc","pick","order","blanks","short","ide","page","exam","table","hotspot",
     "extension","group","choice","poster","boss","pixels","boardgame","swipe","quest","revise"];
   const LAST = "hub_lastUpdate";
   const COPY_DAYS = 30;

@@ -131,7 +131,7 @@
         return filled < gaps ? "Fill in every gap." : "";
       }
       case "order":   return ctx.started(b, v) ? "" : "Put the list in order.";
-      case "mc":      return ctx.started(b, v) ? "" : "Choose an answer.";
+      case "mc": case "pick": return ctx.started(b, v) ? "" : "Choose an answer.";
       case "question": return writtenNeed(b, v);
       case "storyboard": return storyNeed(b, v);
       case "mindmap":
@@ -197,7 +197,7 @@
   }
   /* Whether a task is something to do rather than something to read. Reading
      has nothing to finish, so only Understood ends it. */
-  const WORK = ["quiz","short","table","blanks","order","mc","hotspot","label","question",
+  const WORK = ["quiz","short","table","blanks","order","mc","pick","hotspot","label","question",
                 "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest"];
   const isWork = (b) => !!b && WORK.indexOf(b.type) >= 0 && !b.demo && !(b.type === "pixels" && b.viewOnly === true);
   /* Everything right, so there is nothing left to decide and Finished can be

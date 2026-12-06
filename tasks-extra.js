@@ -4806,4 +4806,83 @@
     };
   };
 
+  /* ===================================================================
+     PICK ONE
+     { type:"pick", prompt, options:[{ text, imgId | url, alt }], answer }
+     Multiple choice drawn as cards: each option a picture, some words, or
+     both, and the whole card is the button. Saved as the number of the
+     card picked, exactly as multiple choice saves its answer, so marking
+     is the same one line everywhere. It replaced "click on the one that is
+     a bitmap" done as a spot on a picture of two stars, where a click in
+     the gap between them was a wrong answer nobody meant to give.
+     =================================================================== */
+  /* What a card is called where it cannot be drawn: the review's line,
+     the PDF and the markbook. Its words, or which picture it was. */
+  window.pickOptionText = function(b, j){
+    const o = (Array.isArray(b && b.options) ? b.options : [])[j];
+    if (!o) return "";
+    const words = String(o.text || "").trim();
+    return words || (o.alt ? String(o.alt).trim() : "") || "Picture " + (j + 1);
+  };
+  window.pickOptionSrc = function(o){
+    if (!o || (!o.imgId && !o.url)) return "";
+    return typeof window.pictureSrc === "function" ? window.pictureSrc(o) : (o.url || "");
+  };
+  window.rPick = function(b, ctx){
+    const s = make("section", "picktask");
+    const opts = Array.isArray(b.options) ? b.options : [];
+    const grid = make("div", "pick-grid");
+    grid.setAttribute("role", "radiogroup");
+    /* Words alone sit as a column of wide cards; pictures as a row of
+       squares that wraps, so two pictures are side by side the way the
+       question compares them. */
+    if (!opts.some(o => o && (o.imgId || o.url))) grid.classList.add("pick-words-only");
+    let chosen = null;
+    const cards = opts.map((o, j) => {
+      o = o || {};
+      /* A label round the radio, so a press anywhere on the card picks it
+         and the arrow keys move between cards as they do between radios. */
+      const card = make("label", "pick-card");
+      const radio = make("input");
+      radio.type = "radio";
+      radio.name = "pick-" + (b.id || "x");
+      radio.value = String(j);
+      radio.addEventListener("change", () => { chosen = j; paint(); if (ctx && ctx.changed) ctx.changed(); });
+      const src = window.pickOptionSrc(o);
+      if (src){
+        const frame = make("span", "pick-frame");
+        const img = make("img", "pick-pic");
+        img.src = src;
+        img.alt = String(o.alt || o.text || "Picture " + (j + 1));
+        img.draggable = false;
+        frame.appendChild(img);
+        card.appendChild(frame);
+      }
+      const foot = make("span", "pick-foot");
+      foot.appendChild(radio);
+      const words = String(o.text || "").trim();
+      if (words) foot.appendChild(make("span", "pick-words", words));
+      card.appendChild(foot);
+      grid.appendChild(card);
+      return { card, radio };
+    });
+    function paint(){
+      cards.forEach((c, k) => {
+        c.card.classList.toggle("chosen", k === chosen);
+        c.radio.checked = k === chosen;
+      });
+    }
+    s.appendChild(grid);
+    return {
+      section: s,
+      get: () => chosen,
+      set: (v) => {
+        if (typeof v !== "number" || v < 0 || v >= cards.length) return;
+        chosen = v;
+        paint();
+      },
+      done: () => chosen !== null || !cards.length
+    };
+  };
+
 })();

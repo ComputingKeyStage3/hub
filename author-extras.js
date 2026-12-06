@@ -382,6 +382,14 @@ function taskProblems(b){
       if (!plainText(b.prompt)) out.push("No question written");
       if ((b.options || []).filter(o => String(o).trim()).length < 2) out.push("Needs at least two options");
       break;
+    case "pick": {
+      if (!plainText(b.prompt)) out.push("No question written");
+      const cards = b.options || [];
+      const filled = (o) => !!o && (String(o.text || "").trim() || o.imgId || String(o.url || "").trim());
+      if (cards.filter(filled).length < 2) out.push("Needs at least two cards with a picture or words");
+      else if (!filled(cards[Number(b.answer) || 0])) out.push("The card marked right is empty");
+      break;
+    }
     case "short":
       if (!plainText(b.prompt)) out.push("No question written");
       if (!(b.answers || []).some(a => String(a).trim())) out.push("No accepted answers");

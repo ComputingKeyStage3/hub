@@ -2642,7 +2642,7 @@ function questionAnswered(it){
   try{ v = fields[b.id] ? fields[b.id].get() : null; }catch(e){ v = null; }
   const filled = (x) => String(x == null ? "" : x).trim() !== "";
   switch (b.type){
-    case "mc": return v !== null && v !== undefined;
+    case "mc": case "pick": return v !== null && v !== undefined;
     /* A list starts shuffled, so it counts once it has been moved. */
     case "order": return Array.isArray(v) && v.join(",") !== orderStart(b).join(",");
     case "blanks": return Array.isArray(v) && v.every(filled);
@@ -5427,7 +5427,7 @@ function buildBlock(b, i){
               pdfview:rPdfView, scratch:rScratch, binary:rBinary, binadd:rBinAdd,
               board:rBoardTask, storyboard:rStoryboardTask, label:rLabelTask, notes:rNotesTask, mindmap:rMindmapTask, web:rWeb,
               keywords:rKeywordsTask, helper:rHelperTask,
-              mc:rMC, order:rOrder, blanks:rBlanks, short:rShort, ide:rIDE, page:rPage,
+              mc:rMC, pick:rPickTask, order:rOrder, blanks:rBlanks, short:rShort, ide:rIDE, page:rPage,
               exam:rExamTask, table:rTableTask, hotspot:rHotspotTask,
               extension:rExtension, group:rGroup, choice:rChoice,
               poster:rPosterTask, boss:rBossTask, pixels:rPixelsTask,
@@ -5454,7 +5454,7 @@ function buildBlock(b, i){
    "Put in order" used to be in here and did nothing: any order can be handed
    in, so its check passes from the moment it is drawn. Nothing ever became
    finished, so nothing was ever brought into view. */
-const FINISHABLE = ["quiz","mc","blanks","binary","binadd","label","caesar","password"];
+const FINISHABLE = ["quiz","mc","pick","blanks","binary","binadd","label","caesar","password"];
 
 /* ---------- holding back the rest of a page ----------
    A teacher can set a task that can be marked to keep everything below it
@@ -9270,6 +9270,18 @@ const rPosterTask  = (b) => Object.assign(wrapExtra(b, window.rPoster, "Poster")
                                           { brief: { eyebrow: "Poster", title: b.title || "", text: "" } });
 const rBossTask    = (b) => wrapExtra(b, window.rBoss,    "Boss battle");
 const rHotspotTask = (b) => wrapExtra(b, window.rHotspot, "Click the right spot");
+/* Pick one asks its question the way multiple choice does, in prompt, so
+   the heading, the number in an assessment and the review all read it the
+   same way; wrapExtra would look in title. */
+function rPickTask(b){
+  const made = window.rPick(b, { changed: markDirty });
+  fields[b.id] = { get: made.get, set: made.set };
+  return {
+    section: made.section,
+    check: () => (b.required === false || made.done()) ? { ok:true } : { ok:false, message:"Choose an answer" },
+    brief: { eyebrow: "Question", title: askHtml(b.prompt || ""), text: b.note || "" }
+  };
+}
 const rPixelsTask  = (b) => wrapExtra(b, window.rPixels,  "Pixel studio");
 const rBoardGameTask = (b) => wrapExtra(b, window.rBoardGame, "Board game");
 const rSwipeTask   = (b) => wrapExtra(b, window.rSwipe,   "Swipe");
@@ -11656,7 +11668,7 @@ function computeAssessment(){
       && Array.isArray(b.checks)
       && b.checks.some(c => (parseInt(c.marks, 10) || 0) > 0));
     const quizHere = home && b.type === "quiz" && (b.questions || []).length > 0;
-    if (!codingMarks && !quizHere && !["mc","order","blanks","short","exam","table","label","hotspot"].includes(b.type)
+    if (!codingMarks && !quizHere && !["mc","pick","order","blanks","short","exam","table","label","hotspot"].includes(b.type)
         && !(b.type === "pixels" && b.target)){
       noMark(b);
       return;
@@ -11680,6 +11692,12 @@ function computeAssessment(){
       pts = chosen === b.answer ? 1 : 0;
       review = { yours: chosen === null ? "(not answered)" : stripTags(b.options[chosen]),
                  correct: stripTags(b.options[b.answer]) };
+    } else if (b.type === "pick"){
+      max = 1;
+      const chosen = (v === null || v === undefined) ? null : v;
+      pts = chosen === b.answer ? 1 : 0;
+      review = { yours: chosen === null ? "(not answered)" : window.pickOptionText(b, chosen),
+                 correct: window.pickOptionText(b, b.answer) };
     } else if (b.type === "order"){
       /* a mark for every line in its right place, decided in ordermarks.js */
       const m = window.orderMarks.marks(b, v);
@@ -11779,7 +11797,7 @@ function computeAssessment(){
 }
 
 /* What a question with no heading of its own is called in the review. */
-const REVIEW_NAME = { table:"Complete the table", label:"Label the picture", hotspot:"Click the right spot",
+const REVIEW_NAME = { table:"Complete the table", label:"Label the picture", hotspot:"Click the right spot", pick:"Pick one",
                       pixels:"Copy the picture" };
 
 /* Best topic -> strength, worst topic -> target. Sentences live in the
@@ -12150,6 +12168,27 @@ function buildReview(res, marking){
         part.appendChild(opts);
         body.appendChild(part);
       });
+    }
+
+    if (q.type === "pick"){
+      const grid = el("div","rev-pick");
+      (b.options || []).forEach((o, j) => {
+        let c = "rev-pick-card";
+        if (j === v) c += " picked " + (j === b.answer ? "good" : "bad");
+        if (j === b.answer) c += " answer";
+        const card = el("div", c);
+        const src = window.pickOptionSrc(o);
+        if (src){
+          const img = el("img","rev-pick-pic");
+          img.src = src; img.alt = window.pickOptionText(b, j); img.draggable = false;
+          card.appendChild(img);
+        }
+        if (o && String(o.text || "").trim()) card.appendChild(el("span","rev-pick-words", o.text));
+        if (j === b.answer) card.appendChild(el("span","tag","Correct"));
+        else if (j === v) card.appendChild(el("span","tag","Your answer"));
+        grid.appendChild(card);
+      });
+      body.appendChild(grid);
     }
 
     if (q.type === "mc"){
@@ -13397,7 +13436,7 @@ function renderResponses(container, targetTopic, statusEl){
     /* A choice too: the builder lets one into a response list, and without
        it here it was dropped without a word, so the reminders a teacher
        put there never reached anyone. */
-    const R = { question:rQuestion, quiz:rQuiz, python:rPython, blanks:rBlanks, mc:rMC, short:rShort,
+    const R = { question:rQuestion, quiz:rQuiz, python:rPython, blanks:rBlanks, mc:rMC, pick:rPickTask, short:rShort,
                 text:rText, picture:rPicture, video:rVideo, ide:rIDE, web:rWeb, order:rOrder, image:rImage,
                 embed:rEmbed, link:rLink, pastelink:rPasteLink, frame:rFrame, pdfview:rPdfView, page:rPage,
                 choice:rChoice }[b.type];
@@ -13437,7 +13476,7 @@ function renderResponses(container, targetTopic, statusEl){
     wrap.appendChild(el("p","resp-sub","Try these once you have finished the tasks above."));
     extras.forEach((b, i) => {
       if (!b.id) b.id = "ext_" + i;
-      const R = { question:rQuestion, quiz:rQuiz, python:rPython, blanks:rBlanks, mc:rMC, short:rShort,
+      const R = { question:rQuestion, quiz:rQuiz, python:rPython, blanks:rBlanks, mc:rMC, pick:rPickTask, short:rShort,
                   text:rText, picture:rPicture, video:rVideo, ide:rIDE, web:rWeb, order:rOrder, image:rImage,
                   embed:rEmbed, link:rLink, pastelink:rPasteLink, frame:rFrame, pdfview:rPdfView }[b.type];
       if (!R) return;
@@ -13871,7 +13910,7 @@ const ACH_PHRASE = {
    either way rather than guessed at. */
 function lessonTaskAttempted(b, v){
   if (b.type === "quiz") return !!(v && Array.isArray(v.checked) && v.checked.some(Boolean));
-  if (b.type === "mc") return v !== null && v !== undefined;
+  if (b.type === "mc" || b.type === "pick") return v !== null && v !== undefined;
   if (b.type === "blanks") return Array.isArray(v) && v.some(x => x !== null && x !== undefined && x !== "");
   if (b.type === "short") return window.shortAnswer.complete(b, v);
   if (b.type === "ide" || b.type === "web") return !!(v && v.ran);
@@ -13889,7 +13928,7 @@ function lessonTaskScore(b, v){
     const got = (v && Array.isArray(v.solved)) ? v.solved.filter(Boolean).length : 0;
     return { got: got, max: n };
   }
-  if (b.type === "mc") return { got: (v !== null && v !== undefined && v === b.answer) ? 1 : 0, max: 1 };
+  if (b.type === "mc" || b.type === "pick") return { got: (v !== null && v !== undefined && v === b.answer) ? 1 : 0, max: 1 };
   if (b.type === "order"){
     if (!Array.isArray(b.items)) return null;
     const m = window.orderMarks.marks(b, v);
@@ -14659,6 +14698,26 @@ function buildPdf(){
       const list = window.shortAnswer.accepted(b);
       if (list.length) out.push({ t: "text", face: "small",
         text: (list.length === 1 ? "The answer: " : "Accepted answers: ") + list.join(" / ") });
+      return out;
+    }
+    if (b.type === "pick"){
+      /* A card with a letter on it and a picture says both, or "[x] A"
+         means nothing to a teacher reading the hand-in without the cards. */
+      const pickPdfName = (o, i) => {
+        const words = String((o && o.text) || "").trim(), alt = String((o && o.alt) || "").trim();
+        return words && alt && window.pickOptionSrc(o) ? words + ": " + alt : window.pickOptionText(b, i);
+      };
+      /* Named in words, not drawn: the PDF has no room for the cards, and
+         each picture says what it shows in alt for exactly this. */
+      out.push({ t: "ask", text: pdfText(b.prompt) || "Pick one" });
+      (b.options || []).forEach((opt, i) => {
+        const chose = i === v, right = i === b.answer;
+        out.push({ t: "text", face: "p",
+                   text: tick(chose) + pickPdfName(opt, i) + (right ? "   (correct answer)" : ""),
+                   colour: chose ? (right ? PDF.GREEN : PDF.RED) : (right ? PDF.GREEN : PDF.MUTED) });
+      });
+      if (v === null || v === undefined)
+        out.push({ t: "text", face: "small", text: "Not answered", colour: PDF.RED });
       return out;
     }
     if (b.type === "mc"){
