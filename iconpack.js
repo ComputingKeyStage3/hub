@@ -43,10 +43,64 @@
   const has = (name) => /^ip:/.test(name || "") && !!data && Object.prototype.hasOwnProperty.call(data.icons, bare(name));
   /* The pack's lines are a twelfth of the icon wide, which beside the stickers
      looked like a child had gone over them in marker pen. */
-  const BLUE = /#2F88FF/gi, SECOND = /#43CCF8/gi, LINE = /stroke-width="4"/g;
+  const BLUE = /#2F88FF/gi, SECOND = /#43CCF8/gi, LINE = /stroke-width="4"/g, WHITE_LINE = /stroke="#fff"/gi;
+
+  /* A colour of its own for anything that has one in real life. Everything
+     used to come out in the card's colour, which on a blue card made every
+     face, hand, apple and tree blue. A thing with no colour of its own (a
+     laptop, a folder, a padlock) still takes the card's, so a card's picture
+     can still match the card. Matched on whole parts of the icon's name, so
+     "star" is not "start" and "tea" is not "team". */
+  const YELLOW = "#F7C744", GOLD = "#E9A92B", GREEN = "#5DB565", RED = "#E25A4F", ORANGE = "#F08A3C",
+        BROWN = "#B87B48", PINK = "#F29AB8", PURPLE = "#9466C9", WATER = "#4A9BE0", CLOUD = "#C3CEDC", ICE = "#BDE3F4";
+  const NATURAL = [
+    [PINK,   "pig icecream cream candy lollipop flamingo peach"],
+    [ICE,    "snow snowflake snowman ice frost"],
+    [YELLOW, "sun sunny lightning bulb lemon banana cheese egg eggshell chick duck bee honey moon star pineapple popcorn"],
+    [GOLD,   "crown trophy medal coin coins gold"],
+    [GREEN,  "leaf leaves tree sapling seedling plant grass cactus clover bamboo broccoli lettuce cabbage cucumber pear avocado peas scallion vegetables vegetable frog germs bug coronavirus caterpillar recycling recycle green fruiter lotus snake"],
+    [RED,    "heart love fire flame apple cherry strawberry tomato chili radish watermelon crab shrimp lifebuoy fireworks"],
+    [ORANGE, "orange carrot pumpkin pizza basketball fox tiger croissant juice french fries"],
+    [BROWN,  "coffee tea chocolate bread cookie cake doughnut hamburger sandwich dog bear horse monkey owl wood potato nut bone hedgehog squirrel deer koala cattle rabbit turkey drumstick barbecue sheep"],
+    [PURPLE, "grape grapes eggplant aubergine plum butterfly"],
+    [WATER,  "water rain raindrop fish whale dolphin shark ocean sea"]
+  ].map(([hue, words]) => [hue, new Set(words.split(" "))]);
+  /* Names where a part means something else here: a tree diagram is an
+     algorithm, not a plant, and a bug report is not a beetle. */
+  const NOT_NATURAL = /(^|-)(diagram|list|network|structure|mindmap|map|report|storage|computer|data|folder|file|nuclear|power)(-|$)/;
+  const FACES = /^(people|peoples|user|avatar|me|woman|women|baby|boy|girl|family|children|crying|holding|add-user|reduce-user|right-user|wrong-user|every-user)/;
+  const natural = {};
+  function naturalHue(name){
+    if (name in natural) return natural[name];
+    const it = data.icons[name], cat = data.cats[it[0]];
+    let hue = "";
+    /* Faces, hands and heads are emoji yellow, the colour everyone already
+       reads as a face without it being anybody's skin. */
+    if (cat === "Emoji" || cat === "Hands" || ((cat === "Peoples" || cat === "Baby") && FACES.test(name))) hue = YELLOW;
+    else if (cat === "Weather" && /cloud|fog|wind|sandstorm|thunder/.test(name)) hue = CLOUD;
+    else if (!NOT_NATURAL.test(name)){
+      const parts = name.split("-");
+      const hit = NATURAL.find(([, words]) => parts.some(p => words.has(p)));
+      if (hit) hue = hit[0];
+      else if (cat === "Animals") hue = BROWN;
+      else if (cat === "Foods" && !/bottle|bowl|board|chopsticks|cook|cup|dish|fork|glove|kettle|knife|machine|measuring|oven|pot|refrigerator|shovel|spoon|thermos|tray|chef/.test(name)) hue = ORANGE;
+    }
+    return (natural[name] = hue);
+  }
+  /* A light colour under white lines loses them: a yellow face with the white
+     eyes and mouth the pack draws on a blue one has no face at all. */
+  function isLight(hex){
+    const n = parseInt(String(hex).replace("#", ""), 16);
+    if (isNaN(n) || String(hex).length !== 7) return false;
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170;
+  }
   function body(name, hue){
-    const it = data && data.icons[bare(name)];
-    return it ? it[1].replace(BLUE, hue || "#4587D0").replace(SECOND, "#FFD54A").replace(LINE, 'stroke-width="2.7"') : "";
+    const key = bare(name), it = data && data.icons[key];
+    if (!it) return "";
+    const fill = naturalHue(key) || hue || "#4587D0";
+    let out = it[1].replace(BLUE, fill).replace(SECOND, fill === YELLOW || fill === GOLD ? "#FFFFFF" : "#FFD54A").replace(LINE, 'stroke-width="2.7"');
+    if (isLight(fill)) out = out.replace(WHITE_LINE, 'stroke="#1D1D1B"');
+    return out;
   }
   function svg(name, size, hue){
     const b = body(name, hue);
