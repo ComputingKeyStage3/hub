@@ -117,14 +117,22 @@
   /* The picture that goes with some words, or "". Looked for in this order,
      so the particular comes before the general: "public key" is a key before
      anything else in the sentence is a person. */
+  /* Computing first: these cards are written in computing lessons, so a word
+     that means one thing there and another everywhere else (a key, a bus, a
+     cell, a mouse) is read the computing way. A key is a key on a keyboard
+     unless the card is about encryption or passwords. */
   const GUESSES = [
+    [/\bprimary key|\bforeign key/, "database"],
+    [/\bkey ?press|\bpress(es|ed|ing)? (a |the |any |one |two |each )?keys?\b|\b(shift|enter|return|space ?bar|space|ctrl|control|alt|tab|delete|backspace|escape|esc|caps lock|function|arrow|letter|number) keys?\b|\bkeys? (on|of) (a |the )?keyboard|\bhot ?keys?\b|\bshortcut|\bspace ?bar\b|\bkeycap|\bkeyboard keys?\b|\bkeystroke|\bkeylogg/, "keycap"],
+    [/\bencrypt|\bdecrypt|\bcipher|\bcaesar|\b(public|private|secret|encryption|decryption) keys?\b/, "keys"],
     [/\bphish|\bscam|\bsmish|\bblagg/, "hook"],
     [/\bvirus|\bmalware|\bworm|\btrojan|\bransom|\bspyware|\bbugs?\b|\bdebug|\bhack/, "bug"],
     [/\bpassword|\bpadlock|\bauthenti|\bbiometric|\bprivate\b/, "padlock"],
-    [/\bencrypt|\bdecrypt|\bcipher|\bcaesar|\bkeys?\b/, "keys"],
+    [/\bkeys?\b/, "keycap"],
     [/\bfirewall|\bsecur|\bprotect|\bantivirus|\banti-malware|\bsafe/, "shield"],
     [/\blaw|\bact\b|\bcopyright|\blegal|\bethic|\bgdpr|\blicen[cs]e/, "law"],
     [/\bbinary|\bbits?\b|\bbytes?\b|\bnibble|\bbase 2\b|\b[01]{4,8}\b/, "binary"],
+    [/\bmemory stick|\bpen ?drive|\bflash drive|\busb (stick|drive)/, "ip:usb-memory-stick"],
     [/\bkilobyte|\bmegabyte|\bgigabyte|\bterabyte|\bstorage|\bdatabase|\bhard (disk|drive)|\bssd\b|\brom\b|\bsecondary/, "database"],
     [/\bcpu\b|\bprocessor|\bram\b|\bmemory|\bregister|\balu\b|\bcache|\bfetch|\bhardware|\bcore\b|\bclock/, "cpu"],
     [/\bpixel|\bresolution|\bbitmap|\bcolou?r depth|\bsprite/, "pixelart"],
@@ -143,11 +151,11 @@
     [/\be-?mail|\bmessage|\bspam/, "mail"],
     [/\bfolder|\bfiles?\b|\bdirectory/, "folder"],
     [/\bkeyboard|\binput\b|\btyp(e|ing)\b/, "keyboard"],
-    [/\bmouse|\bclick/, "mouse"],
+    [/\bmouse|\bclick|\btrackpad|\btouchpad/, "mouse"],
     [/\blaptop|\bcomputer|\bmonitor|\bdesktop|\boutput\b|\bscreen/, "laptop"],
     [/\bphone|\bmobile|\btablet|\bapps?\b/, "phone"],
     [/\brobot|\bai\b|\bartificial|\bmachine learning/, "robot"],
-    [/\bsetting|\boperating system|\butility|\bsystem/, "gear"],
+    [/\bsetting|\boperating system|\butility|\bsystem|\bwindows\b|\blinux|\bmac ?os\b|\bandroid|\bios\b|\bboot(s|ing|ed)?\b/, "gear"],
     [/\bpeople|\busers?\b|\bsocial|\bfriend|\bcyberbull|\bstranger|\bperson/, "people"],
     [/\bimportant|\bremember|\bfast|\bspeed|\bpower|\belectric/, "spark"],
     [/\bidea\b|\bthink/, "bulb"]
@@ -172,10 +180,96 @@
     if (x.i) return "";
     return guess(x[a]) || guess(x[z]) || "";
   }
+  /* The tabs along the bottom of the picker, like the ones under a phone's
+     emoji keyboard. Each is a drawing from the pack, drawn as a plain
+     outline. "mine" is what goes with the words on the card, and is only
+     there when something does; "other" is always last. */
+  const SHELVES = [
+    ["mine",      "Goes with your card",     "ip:magic-wand"],
+    ["computing", "Computing",               "ip:computer"],
+    ["symbols",   "Buttons and symbols",     "ip:circles-and-triangles"],
+    ["people",    "People and faces",        "ip:smiling-face"],
+    ["nature",    "Animals and nature",      "ip:leaf"],
+    ["food",      "Food and drink",          "ip:apple-one"],
+    ["play",      "Sport, games and music",  "ip:soccer"],
+    ["places",    "Places and travel",       "ip:airplane"],
+    ["things",    "Things",                  "ip:gift"],
+    ["other",     "Other",                   "ip:more-three"]
+  ];
+  /* The pack's own headings, folded into those. Communicate is messages and
+     chat, which in a computing lesson is computing. */
+  const SHELF_OF_CAT = {
+    Hardware: "computing", Connect: "computing", Datas: "computing", Safe: "computing", Charts: "computing", Communicate: "computing",
+    Edit: "symbols", Base: "symbols", Operate: "symbols", Arrows: "symbols", Graphics: "symbols", Character: "symbols", Abstract: "symbols",
+    Emoji: "people", Peoples: "people", Hands: "people", Baby: "people",
+    Animals: "nature", Weather: "nature", Energy: "nature",
+    Foods: "food", Sports: "play", Game: "play", Music: "play",
+    Travel: "places", Build: "places", Industry: "places",
+    Office: "things", Clothes: "things", Life: "things", Health: "things", Money: "things", Time: "things", Measurement: "things"
+  };
+  /* Where the pack's heading is wrong for a classroom: its car is filed under
+     Hardware, and its Others heading is a drawer of everything. What is
+     left in Others after this is what goes in Other. */
+  function shelfOf(name){
+    const st = stampOf(name);
+    if (st){
+      if (st.group === "Computing" || name === "robot") return "computing";
+      if (/^(boy|girl|adult|people|speech)$/.test(name)) return "people";
+      if (/^(cat|dog|tree|sun|cloud)$/.test(name)) return "nature";
+      if (/^(house|car)$/.test(name)) return "places";
+      if (name === "ball") return "play";
+      if (name === "star") return "symbols";
+      return "things";
+    }
+    const bare = name.replace(/^ip:/, ""), cat = pack() ? pack().catOf(name) : "";
+    if (/^(car|bus|train|truck|bike|bicycle|motorcycle|ship|boat|plane|taxi|tractor|scooter)(-|$)/.test(bare)) return "places";
+    if (cat === "Others"){
+      if (/wifi|bluetooth|signal|terminal|browser|code|cast|screen|share|voice|radar|broadcast|socket|dashboard/.test(bare)) return "computing";
+      if (/crown|diamond|medal|vip|certificate|gavel|pencil|glasses|lamp|seat|toolkit|express|folder|card|read-book/.test(bare)) return "things";
+      if (/snowman|sleaves/.test(bare)) return "nature";
+      if (/fireworks/.test(bare)) return "play";
+      return "other";
+    }
+    return SHELF_OF_CAT[cat] || "other";
+  }
+  /* Every picture on its shelf, worked out once the pack is here. Stickers
+     first, then the pack's in the order of its own headings so that things
+     alike sit together; Other is in name order, which puts signal beside
+     signal-one. */
+  let shelved = null;
+  function shelves(){
+    if (shelved && shelved.ready === !!(pack() && pack().ready())) return shelved;
+    const out = { ready: !!(pack() && pack().ready()) };
+    SHELVES.forEach(([id]) => { out[id] = []; });
+    stamps().forEach(st => out[shelfOf(st.name)].push(st.name));
+    if (out.ready){
+      const P = pack(), order = new Map();
+      P.all().forEach(n => { const c = P.catOf(n); if (!order.has(c)) order.set(c, order.size); });
+      const byCat = (m, n) => (order.get(P.catOf(m)) - order.get(P.catOf(n))) || (m < n ? -1 : 1);
+      const fromPack = {};
+      P.all().forEach(n => { const s = shelfOf(n); (fromPack[s] = fromPack[s] || []).push(n); });
+      Object.keys(fromPack).forEach(s => out[s].push(...fromPack[s].sort(s === "other" ? undefined : byCat)));
+    }
+    return (shelved = out);
+  }
+  /* The tab drawings as outlines in the text colour, the way a phone's
+     keyboard draws them, rather than in the pictures' own colours. */
+  const outline = (svg) => svg.replace(/stroke="#(000|1D1D1B|fff|FFFFFF)"/gi, 'stroke="currentColor"')
+    /* white was a detail drawn on the coloured part, so with that part
+       hollow it is drawn in the line colour instead: the dots in "more" */
+    .replace(/fill="#[0-9A-Fa-f]{3,6}"/g, m => /#(000|1D1D1B|fff|FFFFFF)"/i.test(m) ? 'fill="currentColor"' : 'fill="none"');
+  /* A picture with a line through it. */
+  const NO_PICTURE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+    '<path d="M6.5 16l3.5-3.5 2.5 2.5 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<path d="M4 3.5l16 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
   /* All the pictures there are, under whatever was pressed. One at a time.
      `o.words` is what is on the card, for what to offer first; `o.hue` the
-     colour they come in; `o.always` leaves out Choose for me and No picture,
-     for a poster, where nothing chooses and nothing is an option already. */
+     colour they come in; `o.always` leaves out No picture, for a poster,
+     where nothing is an option already.
+     There is no Choose for me: a card with nothing picked chooses for itself,
+     so picking any picture is how a student takes over. No picture, once on,
+     is pressed again to hand the choosing back. */
   let openPicker = null;
   const FIRST = 90;             // as many as are drawn before scrolling asks for more
   function pickIcon(anchor, now, chosen, o){
@@ -188,23 +282,51 @@
     find.type = "search"; find.placeholder = "Search for a picture"; find.autocomplete = "off"; find.spellcheck = false;
     find.setAttribute("aria-label", "Search for a picture");
     find.setAttribute("enterkeyhint", "search");
-    box.appendChild(find);
+    const row = make("div", "rv-picker-row");
     if (!o.always){
-      const top = make("div", "rv-picker-top");
-      [["Choose for me", ""], ["No picture", "none"]].forEach(([said, name]) => {
-        const on = (now || "") === name;
-        const b = button("btn-ghost" + (on ? " on" : ""), said, () => done(name));
-        b.setAttribute("aria-pressed", String(on));
-        top.appendChild(b);
-      });
-      box.appendChild(top);
+      const off = now === "none";
+      const none = button("rv-picker-none" + (off ? " on" : ""), "", () => done(off ? "" : "none"));
+      none.innerHTML = NO_PICTURE;
+      none.title = off ? "Show a picture again" : "No picture";
+      none.setAttribute("aria-label", none.title);
+      none.setAttribute("aria-pressed", String(off));
+      row.appendChild(none);
     }
+    row.appendChild(find);
+    box.appendChild(row);
     const said = make("p", "rv-picker-said");
     said.setAttribute("role", "status");
     box.appendChild(said);
     const grid = make("div", "rv-picker-grid");
     box.appendChild(grid);
+    const bar = make("div", "rv-picker-shelves");
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Kinds of picture");
+    box.appendChild(bar);
     document.body.appendChild(box);
+    /* the suggestions for this card, and which tab is showing */
+    let mine = [], shelf = "";
+    function suggest(){
+      const P = pack();
+      mine = P && o.words ? P.search(o.words, 18) : [];
+      if (!shelf || (shelf === "mine" && !mine.length)) shelf = mine.length ? "mine" : "computing";
+    }
+    function paintBar(){
+      bar.innerHTML = "";
+      const q = find.value.trim();
+      SHELVES.forEach(([id, name, icon]) => {
+        if (id === "mine" && !mine.length) return;
+        const on = !q && id === shelf;
+        const b = button("rv-shelf" + (on ? " on" : ""), "", () => {
+          find.value = ""; shelf = id; fill();
+        });
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-selected", String(on));
+        b.title = name; b.setAttribute("aria-label", name);
+        b.innerHTML = pack() && pack().ready() ? outline(pack().svg(icon, 22)) : "";
+        bar.appendChild(b);
+      });
+    }
     const labelOf = (name) => { const st = stampOf(name); return st ? st.label : pack() ? pack().label(name) : name; };
     let list = [], drawn = 0;
     function more(){
@@ -216,8 +338,8 @@
       });
       drawn = Math.min(list.length, drawn + FIRST);
     }
-    /* Nothing searched for: what goes with the card, then the computing ones,
-       then everything else. */
+    /* Searching looks through everything, whichever tab was open; pressing
+       a tab clears the search. */
     function fill(){
       const q = find.value.trim();
       const P = pack();
@@ -226,13 +348,13 @@
         said.textContent = list.length ? list.length + (list.length === 1 ? " picture" : " pictures") + " for " + q
           : P && !P.ready() ? "Getting the pictures…" : "Nothing found for " + q + ". Try another word.";
       } else {
-        const mine = P && o.words ? P.search(o.words, 12) : [];
-        const own = stamps().slice().sort((m, n) => (n.group === "Computing") - (m.group === "Computing")).map(st => st.name);
-        list = [...new Set(mine.concat(own, P ? P.all() : []))];
-        said.textContent = "";
+        list = shelf === "mine" ? mine : shelves()[shelf] || [];
+        const named = SHELVES.find(s => s[0] === shelf);
+        said.textContent = named ? named[1] : "";
       }
       grid.innerHTML = ""; drawn = 0; grid.scrollTop = 0;
       more();
+      paintBar();
     }
     let findTimer = 0;
     find.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(fill, 140); });
@@ -245,8 +367,9 @@
     /* An iPad's keyboard covers the bottom of the screen, and the list with it. */
     find.addEventListener("focus", () => { if (window.matchMedia("(pointer:coarse)").matches) box.style.top = "8px"; });
     grid.addEventListener("scroll", () => { if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - 120 && drawn < list.length) more(); });
+    suggest();
     fill();
-    if (pack() && !pack().ready()) pack().when(() => { if (box.isConnected) fill(); });
+    if (pack() && !pack().ready()) pack().when(() => { if (box.isConnected){ suggest(); fill(); } });
     /* Again a moment later: opening it takes the keyboard away on an iPad,
        and the page slides back down from where that had pushed it. */
     const opened = Date.now();

@@ -2379,9 +2379,43 @@ EDITORS.hotspot = function(b, k){
 };
 
 EDITORS.label = function(b, k){
-  const { F, add } = k;
+  const { F, add, redraw } = k;
   F("Heading (optional)", "title");
   F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (!Array.isArray(b.spots)) b.spots = [];
+
+  /* Boxes on a picture, or a box beside each line of words. The words to
+     drag are the answers either way, so changing over keeps them; only
+     what each box sits beside has to be filled in. */
+  const how = el("div","bfield");
+  const howHead = el("div","brow");
+  howHead.appendChild(el("label","","Where the boxes go"));
+  howHead.appendChild(helpDot("On a picture: draw the boxes on a picture of your own. Beside words: type a line for each box, such as a job or a definition, and the word that goes with it. No picture is needed."));
+  how.appendChild(howHead);
+  const howRow = el("div","brow");
+  const listed = b.layout === "list";
+  [["", "On a picture"], ["list", "Beside words"]].forEach(pair => {
+    const btn = el("button","btn-ghost bmini2" + ((listed ? "list" : "") === pair[0] ? " right" : ""), pair[1]);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      if ((b.layout === "list" ? "list" : "") === pair[0]) return;
+      b.layout = pair[0];
+      saveDraft(); redraw(); schedulePreview();
+    });
+    howRow.appendChild(btn);
+  });
+  how.appendChild(howRow);
+  add(how);
+
+  if (listed){ labelLines(b, add); if (topicTags()) F("Topic tag", "topic"); return; }
+  /* Lines typed beside words have no place on a picture yet, so each is
+     given one down the right-hand side, ready to be dragged where it goes. */
+  b.spots.forEach((sp, i) => {
+    if (!(Number(sp.w) > 0 && Number(sp.h) > 0)){
+      sp.w = 30; sp.h = 10; sp.x = 66; sp.y = Math.min(88, 4 + i * 13);
+    }
+  });
+
   /* drawn again as the address is typed, the same as Click the right spot */
   let labelWait = 0;
   F("Picture address", "image", { help:"Paste a link to the picture they will label.",
@@ -2556,6 +2590,55 @@ EDITORS.label = function(b, k){
      Strength and Target the same as any other question. */
   if (topicTags()) F("Topic tag", "topic");
 };
+
+/* The lines of a label with no picture: the words a student reads, and the
+   word they drag beside them. Typed into in place, and kept on the spots
+   themselves so the marking, which only ever reads spot.answer, is the same
+   for both kinds. */
+function labelLines(b, add){
+  const w = el("div","bfield");
+  const head = el("div","brow");
+  head.appendChild(el("label","","Lines, and the word that goes beside each"));
+  head.appendChild(helpDot("Each line is one mark. Students see the lines in this order and drag the words, which are shuffled, into the boxes. The same word can go beside more than one line."));
+  w.appendChild(head);
+  const list = el("div","label-lines-ed");
+  w.appendChild(list);
+  function paint(){
+    list.innerHTML = "";
+    b.spots.forEach((sp, i) => {
+      const row = el("div","label-row label-row-words");
+      row.appendChild(el("span","label-num", String(i + 1)));
+      const said = el("input","checkname");
+      said.value = sp.text || "";
+      said.placeholder = "What they read, e.g. Deselect";
+      said.setAttribute("aria-label", "Line " + (i + 1));
+      said.addEventListener("input", () => { sp.text = said.value; saveDraft(); schedulePreview(); });
+      const word = el("input","checkname");
+      word.value = sp.answer || "";
+      word.placeholder = "The word to drag, e.g. Ctrl + D";
+      word.setAttribute("aria-label", "The word for line " + (i + 1));
+      word.addEventListener("input", () => { sp.answer = word.value; saveDraft(); schedulePreview(); });
+      const rm = el("button","btn-ghost bmini","✕");
+      rm.type = "button";
+      rm.title = "Remove this line";
+      rm.addEventListener("click", () => { b.spots.splice(i, 1); saveDraft(); paint(); schedulePreview(); });
+      row.appendChild(said); row.appendChild(word); row.appendChild(rm);
+      list.appendChild(row);
+    });
+    if (!b.spots.length) list.appendChild(el("p","hint","No lines yet."));
+  }
+  const more = el("button","btn-ghost bmini2","+ Add a line");
+  more.type = "button";
+  more.addEventListener("click", () => {
+    b.spots.push({ text:"", answer:"" });
+    saveDraft(); paint(); schedulePreview();
+    const boxes = list.querySelectorAll(".label-row-words input");
+    if (boxes.length >= 2) boxes[boxes.length - 2].focus();
+  });
+  paint();
+  w.appendChild(more);
+  add(w);
+}
 
 EDITORS.binary = EDITORS.binadd = function(b, k){
   const { F, toggleRow, add, redraw, settings } = k;

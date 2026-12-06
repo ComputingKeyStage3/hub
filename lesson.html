@@ -12941,6 +12941,22 @@ function reviewLabels(b, q){
     });
     wrap.appendChild(holder);
   }
+  /* With no picture, each line is shown with its answer beside it, since
+     the chips on their own would not say which line they belonged to. */
+  if (b.layout === "list"){
+    const rows = el("div","rev-label-lines");
+    (b.spots || []).forEach((sp, i) => {
+      const it = bySpot[i];
+      if (!it) return;
+      const row = el("div","rev-label-line");
+      row.appendChild(el("span","rev-label-def", String(sp.text || "")));
+      row.appendChild(answerChip(it));
+      rows.appendChild(row);
+    });
+    wrap.appendChild(rows);
+    wrap.appendChild(el("span","why", q.auto + " of " + q.max + " in the right place, one mark each."));
+    return wrap;
+  }
   const line = el("p","blanks");
   q.review.items.forEach(it => {
     line.appendChild(answerChip(it));
@@ -14925,11 +14941,13 @@ function buildPdf(){
       return out;
     }
     if (b.type === "label"){
-      out.push({ t: "text", face: "task", text: title || "Labelling a picture" });
+      out.push({ t: "text", face: "task", text: title || (b.layout === "list" ? "Matching words" : "Labelling a picture") });
       const placed = (v && v.placed) ? v.placed : {};
       (b.spots || []).forEach((sp, i) => {
         const given = placed[i] || placed[String(i)] || "";
-        out.push({ t: "text", face: "p", text: "Label " + (i + 1) + ":  " + (given || "left empty"),
+        /* with no picture, the line's own words say which box it was */
+        const which = b.layout === "list" && String(sp.text || "").trim() ? pdfText(String(sp.text).trim()) : "Label " + (i + 1);
+        out.push({ t: "text", face: "p", text: which + ":  " + (given || "left empty"),
                    colour: given ? PDF.INK : PDF.RED });
       });
       return out;

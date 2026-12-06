@@ -413,7 +413,12 @@ function taskProblems(b){
       if (!String(b.url || "").trim()) out.push("No address");
       break;
     case "label":
-      if (!String(b.image || "").trim()) out.push("No picture to label");
+      if (b.layout === "list"){
+        if (!(b.spots || []).length) out.push("No lines to drag words beside");
+        else if ((b.spots || []).some(s => !String(s.text || "").trim())) out.push("A line has no words to match");
+        else if ((b.spots || []).some(s => !String(s.answer || "").trim())) out.push("A line has no word to drag");
+      }
+      else if (!String(b.image || "").trim()) out.push("No picture to label");
       else if (!(b.spots || []).length) out.push("No labels drawn on the picture");
       else if ((b.spots || []).some(s => !String(s.answer || "").trim())) out.push("A label box has no word");
       break;

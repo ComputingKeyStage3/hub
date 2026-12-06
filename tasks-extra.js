@@ -442,6 +442,14 @@
       ["#D5D9E0", "M14 32h72a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-72a6 6 0 0 1-6-6v-28a6 6 0 0 1 6-6z"],
       [null, "M18 43h6M32 43h6M46 43h6M60 43h6M74 43h8M18 52h6M32 52h6M46 52h6M60 52h6M74 52h8M30 62h40", 4]
     ] },
+    /* One key off a keyboard, seen from the front, with a letter on it. The
+       Key sticker is a door key, which is right for encryption and wrong
+       for "press a key". */
+    { name:"keycap", label:"Keyboard key", group:"Computing", parts: [
+      ["#AEB6C2", "M24 20h52a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8h-52a8 8 0 0 1-8-8v-48a8 8 0 0 1 8-8z"],
+      ["#F2F4F7", "M29 24h42a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6h-42a6 6 0 0 1-6-6v-34a6 6 0 0 1 6-6z"],
+      [null, "M39 60l11-26l11 26M43.5 50h13", 5]
+    ] },
     { name:"mouse", label:"Mouse", group:"Computing", parts: [
       ["#FFFFFF", "M50 14a24 24 0 0 1 24 24v24a24 24 0 0 1-48 0v-24a24 24 0 0 1 24-24z"],
       ["#7FB2E5", "M50 14a24 24 0 0 1 24 24v8h-24z"],
@@ -2332,16 +2340,27 @@
      { type:"label", image, words:[...], spots:[{x,y,w,h,answer}] }
      Boxes are drawn on the picture in the builder; students drag a word
      into each one. Everything is a percentage, so it works at any size.
+
+     { type:"label", layout:"list", spots:[{text, answer}] } has no picture:
+     each spot is a line of words with its box beside it. Matching keys to
+     jobs or words to definitions used to need a picture drawing for every
+     question, which was a picture of nothing but text, made outside the
+     site and impossible to correct without making it again.
      =================================================================== */
   window.rLabel = function(b, ctx){
-    const s = make("section", "labeltask");
+    const listed = b.layout === "list";
+    const s = make("section", "labeltask" + (listed ? " label-listed" : ""));
     const layout = make("div", "label-layout");
-    const holder = make("div", "label-pic");
-    const img = make("img");
-    img.src = b.image || "";
-    img.alt = b.alt || "";
-    img.draggable = false;
-    holder.appendChild(img);
+    /* holder is where the boxes live, whichever way they are drawn: the
+       dragging below only asks whether a box is inside it */
+    const holder = make("div", listed ? "label-rows" : "label-pic");
+    if (!listed){
+      const img = make("img");
+      img.src = b.image || "";
+      img.alt = b.alt || "";
+      img.draggable = false;
+      holder.appendChild(img);
+    }
     layout.appendChild(holder);
     const side = make("div", "label-side");
     layout.appendChild(side);
@@ -2350,12 +2369,19 @@
     const placed = {};        // spot index -> the word in it
     const spots = (b.spots || []).map((sp, i) => {
       const box = make("div", "label-spot");
-      box.style.left = sp.x + "%";
-      box.style.top = sp.y + "%";
-      box.style.width = sp.w + "%";
-      box.style.height = sp.h + "%";
       box.dataset.index = String(i);
-      holder.appendChild(box);
+      if (listed){
+        const row = make("div", "label-line");
+        row.appendChild(make("span", "label-def", String(sp.text || "")));
+        row.appendChild(box);
+        holder.appendChild(row);
+      } else {
+        box.style.left = sp.x + "%";
+        box.style.top = sp.y + "%";
+        box.style.width = sp.w + "%";
+        box.style.height = sp.h + "%";
+        holder.appendChild(box);
+      }
       return { box, answer: sp.answer };
     });
 

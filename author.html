@@ -231,7 +231,7 @@
           <button class="pal" data-add="blanks"><b>Fill the gaps</b><span>Dropdown answers</span></button>
           <button class="pal" data-add="order"><b>Put in order</b><span>Drag to sort</span></button>
           <button class="pal" data-add="table"><b>Table</b><span>They fill in the blank cells</span></button>
-          <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto an image</span></button>
+          <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
           <button class="pal" data-add="boss"><b>Boss battle</b><span>A quiz where right answers beat a boss</span></button>
         </div>
@@ -324,7 +324,7 @@
           <button class="pal" data-add="order"><b>Put in order</b><span>Drag to sort</span></button>
           <button class="pal" data-add="table"><b>Table</b><span>They fill in the blank cells</span></button>
           <button class="pal" data-add="short"><b>Short answer</b><span>Matched to the answers you set</span></button>
-          <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto an image</span></button>
+          <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
           <button class="pal" data-add="text"><b>Paragraph</b><span>Instructions or context</span></button>
         </div>
@@ -1559,7 +1559,9 @@ function compileOne(b, id, target){
         maxSecs: Number(b.maxSecs) || undefined }));
     else if (b.type === "label")
       push(keepArrays({ type:"label", id, title: b.title || "", task: b.task || "",
-        image: b.image || "",
+        /* a list has no picture, and its words are kept on each spot */
+        layout: b.layout === "list" ? "list" : "",
+        image: b.layout === "list" ? "" : (b.image || ""),
         /* the words to drag are simply the answers, shuffled so their order
            is not a clue */
         words: (b.spots || []).map(sp => sp.answer).filter(Boolean)

@@ -28,6 +28,8 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.5.6", text:"A Label task can now put its boxes beside words instead of on a picture: choose Beside words in the builder, type each line and the word that belongs with it, and no picture is needed. Good for matching keys to jobs or words to definitions." },
+  { v:"19.5.5", text:"The picture picker on revision cards and mind maps has tabs along the bottom, like a phone's emoji keyboard: Goes with your card, Computing, Buttons and symbols, People, Nature, Food, Sport, Places, Things and Other. Choose for me is gone, since a card chooses for itself until a picture is picked, and No picture is now a button beside the search box. Pictures chosen for a card read words the computing way: a key is a keyboard key (a new picture) unless the card is about encryption." },
   { v:"19.5.4", text:"Pictures on revision cards and mind maps no longer take the card's colour at all: anything without a colour of its own is light grey, and padlocks and keys are gold." },
   { v:"19.5.3", text:"Pictures on revision cards and mind maps: anything with a colour of its own keeps it whatever colour the card is, so faces, hands and people are yellow, plants green, food and animals their own colours. Everything else still takes the card's colour. Six body and hand pictures that did not belong in a school are gone." },
   { v:"19.5.2", text:"A unit in Lessons has a download button beside the bin: it saves every lesson file on the open tab as one zip, the unit's lessons, its home learning, or the cover lessons in its topic." },

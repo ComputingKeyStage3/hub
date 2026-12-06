@@ -121,7 +121,7 @@
         if (sc && sc.got >= sc.max && checked) return "";
         if (carriesOn(b) && ctx.tries(b.id) >= 2) return "";
         return b.type === "table" ? "Fill in the table and press Check the table."
-             : b.type === "label" ? "Label the picture and press Check my labels."
+             : b.type === "label" ? (b.layout === "list" ? "Drag each word into its box and press Check my labels." : "Label the picture and press Check my labels.")
              : b.type === "hotspot" ? "Click on the picture and press Check my answer."
              : "Answer the question and press Check answer.";
       }
