@@ -7092,7 +7092,7 @@ function startPwPolling(){
   clearInterval(pwPoll);
   $("pwRefresh").hidden = true;
   pwStop = Date.now() + 60000;
-  loadResetQueue();
+  loadResetQueue(true);
   pwPoll = setInterval(() => {
     if (Date.now() > pwStop){ stopPwPolling(true); return; }
     loadResetQueue();
@@ -7106,7 +7106,15 @@ function stopPwPolling(showRefresh){
     pwLive("off");
   }
 }
-async function loadResetQueue(){
+/* The list is drawn again every five seconds, and nearly always nothing in
+   it has changed. Thrown away and rebuilt each time, the students flashed
+   and whatever was under the pointer lost its hover. So the new list is
+   built off the page and only swapped in when it says something different
+   from the last one drawn. force is for after Approve, Deny or Let them
+   back in, where a button left saying "…" has to be drawn again even if the
+   answer did not change anything. */
+let pwListHtml = null;
+async function loadResetQueue(force){
   try{
     const r = await fetch(API + "/api/teacher/resets", { headers: H(), cache: "no-store" });
     const d = await r.json();
@@ -7120,7 +7128,7 @@ async function loadResetQueue(){
        of someone else's class taught everyone to ignore it. */
     $("pwCount").textContent = list.length + locked.length;
     $("pwCount").hidden = !(list.length + locked.length);
-    const box = $("pwList"); box.innerHTML = "";
+    const box = document.createElement("div");
     const inLessonFirst = (rows) => rows.filter(x => !x.home).concat(rows.filter(x => x.home));
     /* What has been decided for this teacher's students, theirs included.
        Only somebody else's decision is ever news; Admin has no students of
@@ -7159,6 +7167,12 @@ async function loadResetQueue(){
         "Their own teacher sees these too. They are here in case you are covering.",
         otherLocked.map(lockRow).concat(inLessonFirst(otherAsks).map(resetRow)),
         () => pwOthersOpen, (v) => { pwOthersOpen = v; }));
+    }
+    /* compared with what was built last time, not with the page: icons.js
+       swaps characters for pictures once they are on it */
+    if (force || box.innerHTML !== pwListHtml){
+      pwListHtml = box.innerHTML;
+      $("pwList").replaceChildren(...box.childNodes);
     }
     if (pwPopOpen) paintPwPop();
     pwLive(pwPoll ? "on" : "off");
@@ -7228,7 +7242,7 @@ function lockRow(x){
         body: JSON.stringify({ username: x.username }) });
       if (!r2.ok) throw new Error();
     }catch(e){ go.disabled = false; go.textContent = "Try again"; return; }
-    loadResetQueue();
+    loadResetQueue(true);
   });
   acts.appendChild(go);
   row.appendChild(acts);
@@ -7245,8 +7259,8 @@ function resetRow(x){
   const acts = el("div","pwacts");
   const yes = el("button","btn-primary","Approve");
   const no = el("button","btn-ghost","Deny");
-  yes.addEventListener("click", async () => { yes.textContent = "…"; await resetAction("approve-reset", x.username); loadResetQueue(); });
-  no.addEventListener("click", async () => { no.textContent = "…"; await resetAction("deny-reset", x.username); loadResetQueue(); });
+  yes.addEventListener("click", async () => { yes.textContent = "…"; await resetAction("approve-reset", x.username); loadResetQueue(true); });
+  no.addEventListener("click", async () => { no.textContent = "…"; await resetAction("deny-reset", x.username); loadResetQueue(true); });
   acts.appendChild(yes); acts.appendChild(no);
   row.appendChild(acts);
   return row;

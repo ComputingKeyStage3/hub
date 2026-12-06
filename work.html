@@ -225,7 +225,9 @@ function el(tag, cls, text){
    tells them apart. */
 function byUsername(a, b){ return (a.username || "").localeCompare(b.username || ""); }
 
-function openModal(build){
+let modalStays = false;      // the sign-in pop-up: pressing outside leaves it open
+function openModal(build, stays){
+  modalStays = !!stays;
   if (modalLeave){ const leave = modalLeave; modalLeave = null; try{ leave(); }catch(e){} }
   const box = $("mBox");
   box.className = "modal";
@@ -246,6 +248,13 @@ function closeModal(){
   $("mBack").hidden = true;
   if (modalLeave){ const leave = modalLeave; modalLeave = null; try{ leave(); }catch(e){} }
 }
+/* Pressing outside a pop-up closes it, as everywhere else on the site.
+   mousedown on the backdrop itself, so a drag that starts inside a tried-out
+   resource and ends outside it does not count. The sign-in pop-up is left
+   alone: it stays until a key is accepted. */
+document.getElementById("mBack").addEventListener("mousedown", (e) => {
+  if (e.target === e.currentTarget && !modalStays) closeModal();
+});
 
 const API = (window.HUB && window.HUB.API) || "";
 /* The session, or the key where there is no second factor to make one.
@@ -518,7 +527,7 @@ async function loadMarks(){
 function askToSignIn(then){
   openModal(box => window.teacherAuth.form(box, {
     close: closeModal, then: then,
-    why: "Sign in to see this class’s work." }));
+    why: "Sign in to see this class’s work." }), true);
 }
 
 /* Fetch what has been saved since the page was opened. Students carry on

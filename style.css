@@ -1721,6 +1721,12 @@ html.builder .loadscreen{z-index:90}
 .pwlive{display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:var(--rad-pill);
   border:1px solid var(--line); color:var(--muted); font-size:var(--text-sm); font-weight:600}
 .pwlive:empty{display:none}
+/* Refresh sits beside Live / Paused and is the same height as them */
+.pwtop #pwRefresh{font-size:var(--text-sm); font-weight:600; padding:4px 12px; line-height:1.65; min-height:0; position:relative}
+@media (pointer:coarse){
+  .pwtop #pwRefresh{min-height:0}
+  .pwtop #pwRefresh::after{content:""; position:absolute; left:0; right:0; top:50%; height:44px; transform:translateY(-50%)}
+}
 .pwlive::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--dim)}
 .pwlive[data-state=on]{color:var(--mint)}
 .pwlive[data-state=on]::before{background:var(--mint)}
@@ -7194,6 +7200,18 @@ body.entry-open .page{min-height:70vh}
 .dash-panel .live-more:hover, .dash-panel .live-more:focus-visible{color:var(--text); background:var(--panel-2)}
 /* the home learning due on a lesson in Today, beside View class */
 .dash-row .home-chip.hl-due{flex:none; margin:0; border-color:var(--amber); color:var(--amber-dark); font-size:var(--text-2xs)}
+/* it is a button now (it opens the home learning), so it keeps the pill's
+   look rather than taking on a button's */
+.dash-row button.home-chip.hl-due{font-weight:800; line-height:inherit; cursor:pointer; padding:2px 9px;
+  background:var(--panel); position:relative}
+.dash-row button.home-chip.hl-due:hover, .dash-row button.home-chip.hl-due:focus-visible{background:var(--amber); color:#fff}
+/* the blanket 44px touch height would make it a tall lozenge; an invisible
+   tap area gives a finger the room instead */
+@media (pointer:coarse){
+  .dash-row button.home-chip.hl-due{min-height:0; min-width:0}
+  .dash-row button.home-chip.hl-due::after{content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px);
+    height:44px; transform:translate(-50%, -50%)}
+}
 /* the school's holidays, and suggestions from them */
 .tt-school{display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 12px; margin:0 0 10px;
   border-radius:var(--rad-md); background:var(--panel-2); border:1.5px solid var(--line-2)}

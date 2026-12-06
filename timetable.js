@@ -1240,7 +1240,10 @@
         const due = dueShown.has(k) ? [] : homeDueFor(x.slot.cls, new Date(when.getFullYear(), when.getMonth(), when.getDate()));
         dueShown.add(k);
         if (due.length){
-          const pill = el("span","home-chip hl-due","HL due");
+          /* opens the home learning on its unit's shelf, picked out, as View
+             lesson does; with more than one due, the most recent one */
+          const last = due.slice().sort((a, b) => String(b.close_on).localeCompare(String(a.close_on)))[0];
+          const pill = btn("HL due", "home-chip hl-due", () => showLessonInClass(last.group_name, last.lesson_id));
           pill.title = due.map(a => titleOf(a.lesson_id)).join(", ") + " was due for this lesson";
           r.appendChild(pill);
         }
