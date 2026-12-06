@@ -322,6 +322,7 @@ setTimeout(function(){
       <h2 id="hubUnitName"></h2>
       <button class="btn-ghost iconbtn" id="renameHubUnitBtn" title="Rename unit">&#9998;</button>
       <button class="btn-ghost iconbtn" id="deleteHubUnitBtn" title="Delete unit">&#128465;</button>
+      <button class="btn-ghost iconbtn" id="downloadHubUnitBtn" title="Download these as JSON files"><span data-icon="download" data-size="18"></span></button>
     </div>
     <div class="toolrow">
       <button class="btn-ghost iconbtn refresh" id="refUnitPage" title="Refresh">&#8635;</button>
@@ -2808,6 +2809,46 @@ function paintHubUnits(){
   if (!units.length && !(!hubYear && unfiled))
     g.appendChild(el("p","hint","No units here yet, press “+ New unit”."));
 }
+
+/* Every lesson file on the tab that is open, in one zip: the unit's lessons,
+   its home learning, or the cover lessons in its topic (the Cover tab's own
+   list, other topics left out). Originals only, as the shelves show them.
+   Fetched four at a time; one that will not come is left out and said. */
+async function downloadUnitJson(){
+  const unitName = hubUnit, kind = lessonKind;
+  const list = kind === "cover" && coverHubYear(hubYear)
+    ? coverShelves(hubYear, unitName).inTopic
+    : lessonsOfUnit(unitName).filter(l => kindOf(l) === kind);
+  if (!list.length){ say("Nothing to download", "There are no " + kindWords(kind) + " here yet."); return; }
+  const btn = $("downloadHubUnitBtn");
+  btn.disabled = true;
+  const files = [], missed = [], used = new Set();
+  const queue = list.slice();
+  const worker = async () => {
+    while (queue.length){
+      const l = queue.shift();
+      try{
+        const data = await fetchLesson(l.lesson_id);
+        let name = String(l.lesson_id).replace(/[\\/:*?"<>|]/g, "_");
+        while (used.has(name.toLowerCase())) name += "_";
+        used.add(name.toLowerCase());
+        files.push({ name: name + ".json", text: JSON.stringify(data, null, 2) });
+      }catch(e){ missed.push(titleOf(l.lesson_id)); }
+    }
+  };
+  try{ await Promise.all([1, 2, 3, 4].map(worker)); }
+  finally{ btn.disabled = false; }
+  if (!files.length){ say("Could not download them", "None of the " + kindWords(kind) + " could be fetched just now."); return; }
+  const tab = LESSON_KINDS.find(k => k.id === kind).name;
+  const zipName = ((unitName || "Not in a unit") + " - " + tab).replace(/[\\/:*?"<>|]/g, "_") + ".zip";
+  const url = URL.createObjectURL(window.makeZip(files));
+  const a = document.createElement("a");
+  a.href = url; a.download = zipName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  if (missed.length) say("Some were left out", "These could not be fetched, so they are not in the zip: " + missed.join(", ") + ".");
+}
+on("downloadHubUnitBtn", "click", downloadUnitJson);
 
 function openHubUnit(u, kind){
   hubUnit = u;

@@ -82,6 +82,10 @@
   };
 
   /* rows: an array of arrays. Numbers become numbers, everything else text. */
+  /* The same writer for a plain zip of text files: the console's download
+     of a unit's lesson files uses it. Only the type differs. */
+  window.makeZip = (files) => new Blob([zip(files)], { type:"application/zip" });
+
   window.makeXlsx = function(rows, sheetName){
     const body = rows.map((row, r) => {
       const cells = row.map((v, c) => {
