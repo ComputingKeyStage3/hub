@@ -7311,10 +7311,12 @@ function resetRow(x){
      that was not one they had signed in on, while they do have one. Worth a
      word with them before approving, not an alarm. */
   if (x.otherDevice){
-    const away = el("span","pwaway");
-    away.setAttribute("role","img");
+    const away = el("button","pwaway","i");
+    away.type = "button";
     away.setAttribute("aria-label","Asked from a different device");
-    away.title = "This student has signed in on an iPad before, but this request came from somewhere else. Asked from a different device. Check it was them before approving.";
+    away.title = "Asked from a different device";
+    away.addEventListener("click", () => say("Asked from a different device",
+      "This student has signed in on their own iPad before, but asked for this reset from home on a different device. Check it was them before you approve it."));
     row.querySelector(".pwwho small").appendChild(away);
   }
   const acts = el("div","pwacts");
