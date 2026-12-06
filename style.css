@@ -3213,6 +3213,25 @@ html[data-bg=night] #hubTint{mix-blend-mode:screen; opacity:.5}
 .dropfile.over{border-color:var(--amber); background:color-mix(in srgb, var(--amber) 8%, var(--panel-2))}
 .dropfile b{font-size:var(--text-xl)}
 .dropfile span{color:var(--muted); font-size:var(--text-base)}
+/* Update from files, in a unit in Lessons: one row a file */
+.upd-list{display:flex; flex-direction:column; gap:8px; margin:0 0 16px; text-align:left}
+.upd-row{display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; padding:12px 14px;
+  border:1.5px solid var(--line); border-radius:var(--rad-md); background:var(--panel); cursor:pointer}
+.upd-row input{width:20px; height:20px; margin:2px 0 0; accent-color:var(--amber)}
+.upd-row.upd-off{cursor:default; background:var(--panel-2)}
+.upd-body{min-width:0; display:flex; flex-direction:column; gap:4px}
+.upd-what{font-size:var(--text-md); overflow-wrap:anywhere}
+.upd-file{color:var(--muted); font-size:var(--text-sm); font-family:var(--mono); overflow-wrap:anywhere}
+.upd-facts{margin:2px 0 0; font-size:var(--text-base)}
+/* Its own text colour with a gold edge, rather than coloured text: the
+   site's amber is its brand blue, and amber-ink is white for buttons. */
+.upd-warn{margin:4px 0 0; padding-left:10px; border-left:3px solid var(--gold); font-size:var(--text-base); color:var(--text); text-align:left}
+.upd-bad{margin:2px 0 0; font-size:var(--text-base); color:var(--red)}
+.upd-more summary{cursor:pointer; color:var(--muted); font-size:var(--text-sm)}
+.upd-more ul, .upd-done{margin:6px 0 0; padding-left:20px; font-size:var(--text-base)}
+.upd-done{margin-bottom:16px; text-align:left}
+.upd-last{margin-top:8px}
+.upd-backbtn{margin-left:4px}
 .importlist{max-height:260px; overflow-y:auto; margin:10px 0}
 .importrow{display:flex; justify-content:space-between; gap:12px; padding:8px 10px;
   border-bottom:1px solid var(--line)}

@@ -323,6 +323,7 @@ setTimeout(function(){
       <button class="btn-ghost iconbtn" id="renameHubUnitBtn" title="Rename unit">&#9998;</button>
       <button class="btn-ghost iconbtn" id="deleteHubUnitBtn" title="Delete unit">&#128465;</button>
       <button class="btn-ghost iconbtn" id="downloadHubUnitBtn" title="Download these as JSON files"><span data-icon="download" data-size="18"></span></button>
+      <button class="btn-ghost iconbtn" id="updateHubUnitBtn" title="Update from files"><span data-icon="upload" data-size="18"></span></button>
     </div>
     <div class="toolrow">
       <button class="btn-ghost iconbtn refresh" id="refUnitPage" title="Refresh">&#8635;</button>
@@ -2812,13 +2813,16 @@ function paintHubUnits(){
 
 /* Every lesson file on the tab that is open, in one zip: the unit's lessons,
    its home learning, or the cover lessons in its topic (the Cover tab's own
-   list, other topics left out). Originals only, as the shelves show them.
+   list, other topics left out). Each original brings its versions, so the
+   zip is everything Update from files needs to take back in.
    Fetched four at a time; one that will not come is left out and said. */
 async function downloadUnitJson(){
   const unitName = hubUnit, kind = lessonKind;
-  const list = kind === "cover" && coverHubYear(hubYear)
+  const originals = kind === "cover" && coverHubYear(hubYear)
     ? coverShelves(hubYear, unitName).inTopic
     : lessonsOfUnit(unitName).filter(l => kindOf(l) === kind);
+  const list = [];
+  originals.forEach(l => { list.push(l); versionsOf(l.lesson_id).forEach(v => list.push(v)); });
   if (!list.length){ say("Nothing to download", "There are no " + kindWords(kind) + " here yet."); return; }
   const btn = $("downloadHubUnitBtn");
   btn.disabled = true;
@@ -2828,7 +2832,7 @@ async function downloadUnitJson(){
     while (queue.length){
       const l = queue.shift();
       try{
-        const data = await fetchLesson(l.lesson_id);
+        const data = lessonFileWithId(l.lesson_id, await fetchLesson(l.lesson_id));
         let name = String(l.lesson_id).replace(/[\\/:*?"<>|]/g, "_");
         while (used.has(name.toLowerCase())) name += "_";
         used.add(name.toLowerCase());
@@ -2849,6 +2853,8 @@ async function downloadUnitJson(){
   if (missed.length) say("Some were left out", "These could not be fetched, so they are not in the zip: " + missed.join(", ") + ".");
 }
 on("downloadHubUnitBtn", "click", downloadUnitJson);
+/* Offline there is nowhere to save to: lessons are files in GitHub. */
+on("updateHubUnitBtn", "click", () => window.lessonUpdate.open());
 
 function openHubUnit(u, kind){
   hubUnit = u;
@@ -2857,6 +2863,7 @@ function openHubUnit(u, kind){
   $("backUnitYear").textContent = hubYear || "Lessons";
   showIf("renameHubUnitBtn", u);
   showIf("deleteHubUnitBtn", u);
+  showIf("updateHubUnitBtn", !OFFLINE);
   show("hubLessonsView");
   paintHub();
 }
@@ -5776,9 +5783,12 @@ function paintLessonGrid(){
 
 /* The lesson's file, saved straight to the teacher's computer: the same
    JSON the builder's Import a lesson takes back in. */
+/* A downloaded lesson carries its own id first, so Update from files can
+   tell which lesson a file is even after it has been renamed. */
+const lessonFileWithId = (id, data) => Object.assign({ id: id }, data, { id: id });
 async function downloadLessonJson(id){
   try{
-    const data = await fetchLesson(id);
+    const data = lessonFileWithId(id, await fetchLesson(id));
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type:"application/json" }));
     const a = document.createElement("a");
     a.href = url; a.download = id + ".json";
@@ -7548,6 +7558,7 @@ window.consoleReady = true;
 </script>
 <!-- the newer layout, built on top of everything above -->
 <script src="console-ui.js?v=19.2.1"></script>
+<script src="lesson-update.js"></script>
 <script src="arbor-import.js"></script>
 <script src="timetable.js?v=19.2.1"></script>
 <script src="student-profile.js"></script>

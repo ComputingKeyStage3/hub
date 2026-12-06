@@ -7297,6 +7297,12 @@ on("copyBtn", "click", () => {
 });
 
 /* ---------------- getting the file out ---------------- */
+/* The file as the JSON button gives it out. A saved lesson carries its own
+   id, so Update from files in the console knows which lesson a file is
+   whatever it has been renamed to on the way back. */
+function fileJson(){
+  return Object.assign(lesson.savedAs ? { id: lesson.savedAs } : {}, compile());
+}
 function fileName(){
   return (lesson.title || "lesson").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) + ".json";
 }
@@ -7385,10 +7391,10 @@ on("jsonBtn", "click", () => {
     box.appendChild(el("h2","","Lesson file"));
     box.appendChild(el("p","hint","Save this as lessons/" + fileName() +
       ", add it to lessons/index.json, then publish it in the teacher console."));
-    box.appendChild(el("pre","jsonbox", JSON.stringify(compile(), null, 2)));
+    box.appendChild(el("pre","jsonbox", JSON.stringify(fileJson(), null, 2)));
     const save = el("button","btn-ghost modal-cta","Save as a file");
     save.addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(compile(), null, 2)], { type:"application/json" });
+      const blob = new Blob([JSON.stringify(fileJson(), null, 2)], { type:"application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = fileName(); a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -7396,7 +7402,7 @@ on("jsonBtn", "click", () => {
     box.appendChild(save);
     const copy = el("button","btn-primary modal-cta","Copy to clipboard");
     copy.addEventListener("click", async () => {
-      try{ await navigator.clipboard.writeText(JSON.stringify(compile(), null, 2)); copy.textContent = "Copied \u2713"; hubMotion.pop(copy); }
+      try{ await navigator.clipboard.writeText(JSON.stringify(fileJson(), null, 2)); copy.textContent = "Copied \u2713"; hubMotion.pop(copy); }
       catch(e){ copy.textContent = "Select it and press Ctrl+C"; }
     });
     box.appendChild(copy);

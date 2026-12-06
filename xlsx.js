@@ -274,4 +274,19 @@
     });
     return rows;
   };
+
+  /* Every file in a zip as text, { "name.json": "..." }, for Update from
+     files in the console, which takes back the zip a unit's download
+     button makes. The same reader as the spreadsheet, so there is one. */
+  window.readZipText = async function(file){
+    let files;
+    try{ files = readZip(await file.arrayBuffer()); }
+    catch(e){ throw new Error(file.name + " is not a zip file that can be opened."); }
+    const out = {};
+    for (const name of Object.keys(files)){
+      if (/\/$/.test(name)) continue;               // a folder, not a file
+      out[name] = await unpack(files[name]);
+    }
+    return out;
+  };
 })();
