@@ -1508,7 +1508,7 @@ function resultCard(e){
     body.appendChild(kind);
   }
   if (markingLessons.has(id)){
-    const shut = el("span","badge"); shut.textContent = "\u{1F512} Being marked";
+    const shut = el("span","badge"); shut.innerHTML = (window.hubIcons ? window.hubIcons.icon("lock", 13) + " " : "") + "Being marked";
     body.appendChild(shut);
   }
   const st = el("span","st");

@@ -184,6 +184,10 @@
         const n = (b.cards || []).length;
         return v && (Number(v.rounds) > 0 || Number(v.at) >= Math.min(10, n)) ? "" : "Sort the cards.";
       }
+      case "hangman":
+        return v && Array.isArray(v.words) && v.words.some(x => x && (x.s === "won" || x.s === "lost")) ? "" : "Have a go at the word.";
+      case "noughts":
+        return v && (Number(v.games) > 0 || Number(v.asked) >= 5) ? "" : "Play a game.";
       case "notes":
         return String(v == null ? "" : v).replace(/<[^>]*>/g, "").trim() ? "" : "Write your notes.";
       case "choice": {
@@ -198,7 +202,7 @@
   /* Whether a task is something to do rather than something to read. Reading
      has nothing to finish, so only Understood ends it. */
   const WORK = ["quiz","short","table","blanks","order","mc","pick","hotspot","label","question",
-                "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest"];
+                "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest","hangman","noughts"];
   const isWork = (b) => !!b && WORK.indexOf(b.type) >= 0 && !b.demo && !(b.type === "pixels" && b.viewOnly === true);
   /* Everything right, so there is nothing left to decide and Finished can be
      pressed for them. A quiz waits for its score to be up, and a short answer

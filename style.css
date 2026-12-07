@@ -7892,6 +7892,10 @@ body.home-learning #stage{scroll-padding-top:84px}
 .bg-cell.here{box-shadow:0 0 0 3px var(--amber)}
 .bg-no{position:absolute; left:4px; top:2px; font-size:10px; font-weight:700; color:var(--isle-ink)}
 .bg-icon{font-size:clamp(14px, 2.2vw, 26px); line-height:1}
+.g-ico{display:inline-flex; vertical-align:-.12em}
+.g-ico svg{display:block}
+.bg-icon.g-ico{color:var(--text)}
+.bg-token.g-ico{color:var(--amber-dark)}
 .bg-token{position:absolute; right:-4px; bottom:-6px; font-size:clamp(18px, 2.6vw, 30px); line-height:1;
   filter:drop-shadow(0 2px 2px rgba(0,0,0,.35)); z-index:1}
 .bg-side{display:flex; flex-direction:column; gap:10px; min-width:0}
@@ -9901,3 +9905,74 @@ html.mg-full-on, html.mg-full-on body{overflow:hidden}
 .viewbar.vb-quiet .vb-back{padding:7px 12px; display:inline-flex; align-items:center; gap:6px}
 .viewbar.vb-quiet .vb-shrink{width:16px; height:16px; flex:none}
 body.spectating:has(.vb-quiet){padding-top:0}
+
+/* ---------- Hangman ----------
+   The picture beside the word, the letters underneath. On a phone the
+   picture goes above and shrinks, and the keys wrap to fill the width. */
+.hang{margin:6px 0; outline:none}
+.hang-top{display:flex; justify-content:space-between; gap:10px; font-size:var(--text-sm); font-weight:700; color:var(--muted); margin-bottom:8px}
+.hang-stage{display:grid; grid-template-columns:150px minmax(0,1fr); gap:18px; align-items:center}
+.hang-pic{width:100%; height:auto; display:block}
+.hang-frame{stroke:var(--muted); stroke-width:4; stroke-linecap:round}
+.hang-part{stroke:var(--text); stroke-width:4; stroke-linecap:round; fill:none; opacity:0}
+.hang-part.on{opacity:1}
+.hang[data-state="lost"] .hang-part{stroke:var(--red)}
+.hang-clue{margin:0 0 10px; color:var(--text)}
+.hang-word{display:flex; flex-wrap:wrap; gap:6px 18px}
+.hang-group{display:flex; gap:6px}
+.hang-slot{min-width:30px; height:42px; display:inline-flex; align-items:flex-end; justify-content:center; padding-bottom:4px;
+  border-bottom:3px solid var(--text); font-family:var(--mono); font-size:var(--text-xl); font-weight:700; color:var(--text)}
+.hang-slot.hang-fixed{border-bottom-color:transparent; min-width:14px}
+.hang-slot.hang-missed{color:var(--red)}
+.hang[data-state="won"] .hang-slot{color:var(--mint); border-bottom-color:var(--mint)}
+.hang-msg{min-height:1.4em; margin:10px 0 0; font-weight:700}
+.hang[data-state="won"] .hang-msg{color:var(--mint)}
+.hang[data-state="lost"] .hang-msg{color:var(--red)}
+.hang-keys{display:grid; grid-template-columns:repeat(13, minmax(0,1fr)); gap:6px; margin-top:14px}
+.hang-key{min-height:44px; padding:0; border-radius:var(--rad-sm); border:1px solid var(--line); background:var(--panel);
+  color:var(--text); font-family:var(--mono); font-size:var(--text-md); font-weight:700; cursor:pointer}
+.hang-key:hover:not(:disabled){border-color:var(--amber)}
+.hang-key:disabled{cursor:default}
+.hang-key.hit{background:var(--mint-dim); border-color:var(--mint); color:var(--text)}
+.hang-key.miss{background:var(--red-dim); border-color:var(--red); color:var(--muted); text-decoration:line-through}
+.hang-row{margin-top:12px; gap:8px}
+
+/* ---------- Noughts and crosses ---------- */
+.ttt{margin:6px 0}
+.ttt-pick .row{gap:8px; flex-wrap:wrap}
+.ttt-game{display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:20px; align-items:start}
+.ttt-game[hidden],.ttt-pick[hidden]{display:none}
+.ttt-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; aspect-ratio:1}
+.ttt-cell{aspect-ratio:1; min-height:44px; border-radius:var(--rad-md); border:2px solid var(--line); background:var(--panel);
+  cursor:pointer; padding:14%; display:flex; align-items:center; justify-content:center; color:var(--text)}
+.ttt-cell:hover:not(:disabled){border-color:var(--amber)}
+.ttt-cell:disabled{cursor:default}
+.ttt-cell.asking{border-color:var(--amber); box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent)}
+.ttt-cell[data-mark="X"]{color:var(--amber-dark)}
+.ttt-cell[data-mark="O"]{color:var(--mint)}
+.ttt-cell.won{background:var(--mint-dim)}
+.ttt-mark{display:block; width:100%; height:100%}
+.ttt-side{display:flex; flex-direction:column; gap:10px; min-width:0}
+.ttt-status{margin:0; font-weight:700; font-size:var(--text-md)}
+.ttt-ask{margin:0 0 8px; font-weight:700}
+.ttt-opts{display:flex; flex-direction:column; gap:6px}
+.ttt-opt{text-align:left; justify-content:flex-start; min-height:44px}
+.ttt-opt.right{border-color:var(--mint); background:var(--mint-dim)}
+.ttt-opt.wrong{border-color:var(--red); background:var(--red-dim)}
+.ttt-fb{margin:8px 0 0; font-weight:700}
+.ttt-fb.ok{color:var(--mint)}
+.ttt-fb.no{color:var(--red)}
+.ttt-why{font-weight:400; color:var(--text)}
+.ttt-cont{margin-top:8px; align-self:flex-start}
+.ttt-after{gap:8px; flex-wrap:wrap}
+.ttt-after[hidden]{display:none}
+.ttt-score{margin:0; font-size:var(--text-sm); color:var(--muted)}
+
+@media (max-width:640px){
+  .hang-stage{grid-template-columns:1fr; gap:10px}
+  .hang-pic{max-width:110px; margin:0 auto}
+  .hang-keys{grid-template-columns:repeat(7, minmax(0,1fr))}
+  .hang-slot{min-width:22px; height:36px; font-size:var(--text-lg)}
+  .ttt-game{grid-template-columns:1fr}
+  .ttt-grid{max-width:300px; width:100%; margin:0 auto}
+}

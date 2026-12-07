@@ -3222,7 +3222,9 @@ function buildTracker(){
   end.disabled = true;                       // until they have been there
   end.title = "Back to the summary";
   end.setAttribute("aria-label", "Back to the summary");
-  end.appendChild(el("span","seg-flag","\u{1F3C1}"));
+  const flag = el("span","seg-flag");
+  flag.innerHTML = window.hubIcons ? window.hubIcons.icon("flag", 12) : "";
+  end.appendChild(flag);
   end.addEventListener("click", () => {
     if (end.disabled) return;
     hideLockTip();
@@ -3389,7 +3391,7 @@ function showStep(i){
      the moment they press it. */
   const scoredNow = lesson && lesson.assessment && !lesson.practical;
   $("nextBtn").textContent = step === steps.length - 1
-    ? (workFrozen ? "STAR Feedback" : scoredNow ? "Finish & see my score" : "Finish 🏁")
+    ? (workFrozen ? "STAR Feedback" : scoredNow ? "Finish & see my score" : "Finish")
     : "Continue →";
   $("stage").scrollTop = 0;
   /* After the brief above the stage has been written, not before. The bar is
@@ -3931,6 +3933,12 @@ const TASK_ICON = {
   /* a dice */
   boardgame: { name:"Board game",
                d:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>' },
+  /* a word with a gap in it */
+  hangman:   { name:"Hangman",
+               d:'<path d="M4 20h8M7 20V4h8v3"/><circle cx="15" cy="10" r="2.5"/><path d="M15 12.5V17"/>' },
+  /* a three by three grid */
+  noughts:   { name:"Noughts and crosses",
+               d:'<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>' },
   /* a flag on a hill */
   quest:     { name:"Quest",
                d:'<path d="M3 20c4-6 14-6 18 0"/><path d="M12 15V4l6 3-6 3"/>' },
@@ -5446,6 +5454,7 @@ function buildBlock(b, i){
               extension:rExtension, group:rGroup, choice:rChoice,
               poster:rPosterTask, boss:rBossTask, pixels:rPixelsTask,
               boardgame:rBoardGameTask, swipe:rSwipeTask, quest:rQuestTask,
+              hangman:rHangmanTask, noughts:rNoughtsTask,
               revise:rReviseTask }[b.type];
   if (!R){ console.warn("Unknown block type:", b.type); return null; }
   try {
@@ -9300,6 +9309,8 @@ const rPixelsTask  = (b) => wrapExtra(b, window.rPixels,  "Pixel studio");
 const rBoardGameTask = (b) => wrapExtra(b, window.rBoardGame, "Board game");
 const rSwipeTask   = (b) => wrapExtra(b, window.rSwipe,   "Swipe");
 const rQuestTask   = (b) => wrapExtra(b, window.rQuest,   "Quest");
+const rHangmanTask = (b) => wrapExtra(b, window.rHangman, "Hangman");
+const rNoughtsTask = (b) => wrapExtra(b, window.rNoughts, "Noughts and crosses");
 /* An exam question is nearly one of the four above, but it also reports what
    it scored, which wrapExtra has no room for: fields[] would drop result()
    and the coverage screen would have nothing to read. */
@@ -12816,7 +12827,9 @@ function voiceAsk(card, q, trouble){
   card.innerHTML = "";
   card.classList.remove("voice-done");
   const head = el("div","voice-head");
-  head.appendChild(el("span","voice-badge","\u{1F4AC}")).setAttribute("aria-hidden","true");
+  const badge = head.appendChild(el("span","voice-badge"));
+  badge.setAttribute("aria-hidden","true");
+  badge.innerHTML = window.hubIcons ? window.hubIcons.icon("speech", 22) : "";
   const words = el("div","voice-headwords");
   words.appendChild(el("p","voice-eyebrow","Student Voice"));
   words.appendChild(el("p","voice-note","One quick question. There is no right or wrong answer."));
@@ -14969,6 +14982,28 @@ function buildPdf(){
       out.push({ t: "text", face: "p",
                  text: games ? "Reached the boat " + games + (games === 1 ? " time" : " times") + ", best " + ((v && v.best) || 0) + " coins"
                      : asked ? "Started, not finished yet" : "Not started",
+                 colour: games ? PDF.GREEN : asked ? PDF.AMBER : PDF.RED });
+      if (asked) out.push({ t: "text", face: "small", text: v.right + " right out of " + asked + " questions answered" });
+      return out;
+    }
+    if (b.type === "hangman"){
+      out.push({ t: "text", face: "task", text: title || "Hangman" });
+      const list = (v && Array.isArray(v.words)) ? v.words : [];
+      const won = list.filter(x => x && x.s === "won").length, of = (b.words || []).length;
+      const tried = list.some(x => x && x.g);
+      out.push({ t: "text", face: "p",
+                 text: tried ? "Guessed " + won + " of " + of + (of === 1 ? " word" : " words") : "Not started",
+                 colour: won >= of && of ? PDF.GREEN : tried ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "noughts"){
+      out.push({ t: "text", face: "task", text: title || "Noughts and crosses" });
+      const games = (v && Number(v.games)) || 0, asked = (v && Number(v.asked)) || 0;
+      const vsPc = v && v.mode === "computer";
+      out.push({ t: "text", face: "p",
+                 text: games ? (vsPc ? "Against the computer: won " + v.wins + ", drew " + v.draws + ", lost " + v.losses
+                                     : "Against a partner: " + games + (games === 1 ? " game" : " games"))
+                     : asked ? "Started, no game finished yet" : "Not started",
                  colour: games ? PDF.GREEN : asked ? PDF.AMBER : PDF.RED });
       if (asked) out.push({ t: "text", face: "small", text: v.right + " right out of " + asked + " questions answered" });
       return out;

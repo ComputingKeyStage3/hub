@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.7", text:"Two new tasks, Hangman (key words with a clue) and Noughts and crosses (answer a question to take a square, against the computer or a partner, or let them choose). The builder has a Games group for these and the other games, and the games use drawn pictures instead of emoji." },
   { v:"19.6.2", text:"The Task builder has gone from the lesson builder for GCSE and A Level. Lessons are built from the ordinary tasks, the Exam question included, and lessons already made from bank tasks keep all their work." },
   { v:"19.6.1", text:"Password screens no longer mention iPads, the reset form no longer shows the username, and the save prompt hint says to press Update or Save Password." },
   { v:"19.6", text:"New feedback on an assessment or practical now flashes on the student's Assessments tab, and the card asks them to click it rather than showing the Strength and Target, so they read it on the work itself. Once opened, on any device, the card shows the Strength and Target as before. It stops flashing for a student who was away once a newer lesson comes out." },

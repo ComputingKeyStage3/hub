@@ -389,6 +389,8 @@ const TASK_ICONS = {
   label:     '<path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
   hotspot:   '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="14" cy="11" r="3.5"/><path d="M14 11h.01M7 16l2.5-2.5"/>',
   pick:      '<rect x="3" y="4" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="12" rx="1.5"/><circle cx="17" cy="19.5" r="1.5"/><circle cx="7" cy="19.5" r="1.5"/>',
+  hangman:   '<path d="M4 20h8M7 20V4h8v3"/><circle cx="15" cy="10" r="2.5"/><path d="M15 12.5V17"/>',
+  noughts:   '<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
   boardgame: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
   swipe:     '<rect x="6" y="4" width="11" height="15" rx="2" transform="rotate(10 12 12)"/><path d="M3 20h5M16 20h5"/>',
   quest:     '<path d="M3 20c4-6 14-6 18 0"/><path d="M12 15V4l6 3-6 3"/>',
@@ -2081,6 +2083,60 @@ EDITORS.swipe = function(b, k){
   more.addEventListener("click", () => { b.cards.push({ text:"", side:"right", why:"" }); saveDraft(); redraw(); });
   w.appendChild(more);
   add(w);
+};
+
+/* Hangman: key words, each with a clue. Letters only are guessed; a space
+   or a hyphen in a word is shown from the start. */
+EDITORS.hangman = function(b, k){
+  const { F, add, redraw } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (!Array.isArray(b.words)) b.words = [];
+  const w = el("div","bfield");
+  const head = el("div","brow");
+  head.appendChild(el("label","","Key words (" + b.words.length + ")"));
+  head.appendChild(helpDot("One word or short phrase each, played in this order. They have six wrong letters per word, and a lost word can be tried again."));
+  w.appendChild(head);
+  b.words.forEach((x, i) => {
+    const row = el("div","swipe-edit");
+    const word = el("input"); word.type = "text"; word.value = x.word || ""; word.placeholder = "Key word " + (i + 1);
+    word.maxLength = 40;
+    word.addEventListener("input", () => { x.word = word.value; saveDraft(); schedulePreview(); });
+    const clue = el("input"); clue.type = "text"; clue.value = x.clue || ""; clue.placeholder = "Clue, for example: The brain of the computer";
+    clue.addEventListener("input", () => { x.clue = clue.value; saveDraft(); schedulePreview(); });
+    const rm = el("button","btn-ghost bmini2","Remove");
+    rm.type = "button";
+    rm.addEventListener("click", () => { b.words.splice(i, 1); saveDraft(); redraw(); schedulePreview(); });
+    row.appendChild(word); row.appendChild(clue); row.appendChild(rm);
+    w.appendChild(row);
+  });
+  const more = el("button","btn-ghost bmini2","+ Add a word");
+  more.type = "button";
+  more.addEventListener("click", () => { b.words.push({ word:"", clue:"" }); saveDraft(); redraw(); });
+  w.appendChild(more);
+  add(w);
+};
+
+/* Noughts and crosses: who they play, then the questions, which are a
+   quiz's, so the quiz's own editor writes them. */
+EDITORS.noughts = function(b, k){
+  const { F, add, redraw } = k;
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  const mw = el("div","bfield");
+  const mh = el("div","brow");
+  mh.appendChild(el("label","","Who they play"));
+  mh.appendChild(helpDot("Against the computer, they are X and must answer to take a square; the computer just plays. Against a partner, two share a screen and both answer. Their choice lets them pick each time."));
+  mw.appendChild(mh);
+  const mr = el("div","brow");
+  [["choose","Their choice"],["computer","The computer"],["partner","A partner"]].forEach(pair => {
+    const btn = el("button","btn-ghost bmini2" + ((b.mode || "choose") === pair[0] ? " right" : ""), pair[1]);
+    btn.type = "button";
+    btn.addEventListener("click", () => { b.mode = pair[0]; saveDraft(); redraw(); schedulePreview(); });
+    mr.appendChild(btn);
+  });
+  mw.appendChild(mr);
+  add(mw);
+  EDITORS.quiz(b, k);           // its own Heading box comes first in here
 };
 
 EDITORS.storyboard = function(b, k){

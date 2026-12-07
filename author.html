@@ -194,7 +194,19 @@
           <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
           <button class="pal" data-add="pick"><b>Pick one</b><span>They choose a card: a picture, words or both</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
+        </div>
+      </div>
+      <!-- Games: practice that plays. Every one of these is questions or key
+           words the teacher writes, in a shape that is fun to answer. -->
+      <div class="palgroup" data-group="games">
+        <button class="pal-head" type="button">Games</button>
+        <div class="palbody" hidden>
           <button class="pal" data-add="boss"><b>Boss battle</b><span>A quiz where right answers beat a boss</span></button>
+          <button class="pal" data-add="boardgame"><b>Board game</b><span>Roll a dice round an island, answering questions</span></button>
+          <button class="pal" data-add="quest"><b>Quest</b><span>Run and jump through worlds, answering robots</span></button>
+          <button class="pal" data-add="swipe"><b>Swipe</b><span>Sort cards left or right, with a streak</span></button>
+          <button class="pal" data-add="hangman"><b>Hangman</b><span>Guess a key word letter by letter, with a clue</span></button>
+          <button class="pal" data-add="noughts"><b>Noughts and crosses</b><span>Answer a question to take a square</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="media">
@@ -209,7 +221,7 @@
         </div>
       </div>
       <div class="palgroup" data-group="thinking">
-        <button class="pal-head" type="button">Thinking and notes</button>
+        <button class="pal-head" type="button">Notes and making</button>
         <div class="palbody" hidden>
           <button class="pal" data-add="notes"><b>Notes</b><span>Their own notes, with formatting</span></button>
           <button class="pal" data-add="mindmap"><b>Mind map</b><span>A middle idea with branches</span></button>
@@ -218,10 +230,6 @@
           <button class="pal" data-add="storyboard"><b>Storyboard</b><span>Plan an animation, panel by panel</span></button>
           <button class="pal" data-add="poster"><b>Poster</b><span>Make a poster in an easy photo editor</span></button>
           <button class="pal" data-add="pixels"><b>Pixel studio</b><span>Colour a grid square by square, or animate it</span></button>
-          <button class="pal" data-add="boardgame"><b>Board game</b><span>Roll a dice round an island, answering questions</span></button>
-          <button class="pal" data-add="swipe"><b>Swipe</b><span>Sort cards left or right, with a streak</span></button>
-          <button class="pal" data-add="quest"><b>Quest</b><span>Run and jump through worlds, answering robots</span></button>
-          <button class="pal" data-add="helper"><b>Photoshop help</b><span>A help chat they can ask</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="coding">
@@ -248,6 +256,7 @@
         <button class="pal-head" type="button">Extra</button>
         <div class="palbody" hidden>
           <button class="pal" data-add="choice" id="palChoiceBtn"><b>Choice</b><span>They pick, and get the task that follows</span></button>
+          <button class="pal" data-add="helper"><b>Photoshop help</b><span>A help chat they can ask</span></button>
           <button class="pal" data-add="extension" id="palExtensionBtn"><b>Extension tasks</b><span>Only once the page is finished</span></button>
           <!-- GCSE and A Level only. Nothing about a KS3 lesson changes. -->
           <button class="pal" data-add="group" id="palGroupBtn" hidden><b>Group</b><span>Several tasks kept together as one</span></button>
@@ -573,6 +582,10 @@ const BLANK = {
   pixels:   () => ({ type:"pixels", title:"", task:"", w:8, h:8, depth:1 }),
   boardgame:() => ({ type:"boardgame", title:"", task:"", squares:36,
                      questions:[{ q:"", options:["True","False"], answers:[0], hint:"", why:"" }] }),
+  hangman:  () => ({ type:"hangman", title:"", task:"Guess the key word one letter at a time.",
+                     words:[{ word:"", clue:"" }] }),
+  noughts:  () => ({ type:"noughts", title:"", task:"", mode:"choose",
+                     questions:[{ q:"", options:["",""], answers:[0], hint:"", why:"" }] }),
   quest:    () => ({ type:"quest", title:"", task:"", theme:"islands", goal:30,
                      worlds:[{ name:"", questions:[{ q:"", options:["",""], answers:[0], why:"" }] }] }),
   swipe:    () => ({ type:"swipe", title:"", task:"", left:"No", right:"Yes",
@@ -673,7 +686,7 @@ function codeTaskLabel(entry){
 
 const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide:"Python task", question:"Written answer", quiz:"Quiz", image:"Screenshot",
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
-                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Photoshop help", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
+                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Photoshop help", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
                 table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
 
@@ -867,7 +880,7 @@ function fitsQuestions(b){
 /* Drafts written by the older builder had one question per quiz. */
 function migrate(arr){
   (arr || []).forEach(b => {
-      if ((b.type === "quiz" || b.type === "boss" || b.type === "boardgame") && b.questions){
+      if ((b.type === "quiz" || b.type === "boss" || b.type === "boardgame" || b.type === "noughts") && b.questions){
       b.questions.forEach(q => { if (!q.answers) q.answers = [q.answer === undefined ? 0 : q.answer]; });
     }
     if (b.type === "text" && b.body !== undefined && b.html === undefined){
@@ -1407,6 +1420,21 @@ function compileOne(b, id, target){
           return { q: q.q || "", options: opts.filter(x => x !== ""),
                    answers: answers.length ? answers : [0], hint: q.hint || "", why: q.why || "" };
         }).filter(q => q.q && q.options.length > 1) });
+    else if (b.type === "noughts")
+      push({ type:"noughts", id, title: b.title || "", task: b.task || "",
+        mode: b.mode === "computer" || b.mode === "partner" ? b.mode : "choose",
+        /* the same shape as a quiz's questions, because the editor is the quiz's */
+        questions: (b.questions || []).map(q => {
+          const opts = (q.options || []);
+          const answers = (q.answers !== undefined ? q.answers : [q.answer || 0])
+            .map(Number).filter(x => !isNaN(x) && x >= 0 && x < opts.length);
+          return { q: q.q || "", options: opts.filter(x => x !== ""),
+                   answers: answers.length ? answers : [0], hint: q.hint || "", why: q.why || "" };
+        }).filter(q => q.q && q.options.length > 1) });
+    else if (b.type === "hangman")
+      push({ type:"hangman", id, title: b.title || "", task: b.task || "",
+        words: (b.words || []).map(x => ({ word: String(x.word || "").trim().slice(0, 40), clue: String(x.clue || "").trim() }))
+                              .filter(x => /[a-z]/i.test(x.word)) });
     else if (b.type === "quest")
       push({ type:"quest", id, title: b.title || "", task: b.task || "",
         theme: ["islands","space","city","snow"].includes(b.theme) ? b.theme : "islands",
