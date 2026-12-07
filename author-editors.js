@@ -437,36 +437,18 @@ function taskIcon(kind){
   return span;
 }
 
-/* Every way of adding a task, in one pop-up. For a KS4 or KS5 lesson the
-   tasks already written in the task builder come first, those for the
-   lesson's own point at the top, with one button across to the ordinary
-   kinds of task for anything the bank has nothing for. Anywhere else it is
-   the kinds of task straight away. Either way it is a grid of three across
+/* Every way of adding a task, in one pop-up: a grid of three across
    with a search box over it. Picking one puts it at `at` in arr, or at the
    end; with no arr at all (a lesson with no pages yet) it goes where
    addBlock would put it, which makes the first page. */
 function openTaskPicker(arr, inside, at){
   const groups = pickableGroups(inside, arr);
-  const bankOK = !!specLevel() && !OFFLINE && !bankOpen && !respEditing;
-  let mode = bankOK ? "bank" : "types";
-  let everything = false;          // the rest of the bank has been asked for
   const where = at === undefined ? -1 : at;
 
-  const placeBank = (t) => {
-    closeModal();
-    if (!arr){
-      if (t.kind === "group") bankGroupAdd(t, null, -1);
-      else addBlock(bankCopy(t));
-      return;
-    }
-    newBank = t; newTask = null; dragFrom = null;
-    dropInto(arr, where);
-    newBank = null;
-  };
   const placeKind = (kind) => {
     closeModal();
     if (!arr){ addBlock(newBlock(kind)); return; }
-    newTask = kind; newBank = null; dragFrom = null;
+    newTask = kind; dragFrom = null;
     dropInto(arr, where);
     newTask = null;
   };
@@ -476,16 +458,6 @@ function openTaskPicker(arr, inside, at){
     const head = el("div","tp-top");
     const h = el("h2","", "");
     head.appendChild(h);
-    const swap = el("button","btn-ghost bmini2 tp-swap","");
-    swap.type = "button";
-    swap.hidden = !bankOK;
-    swap.addEventListener("click", () => {
-      mode = mode === "bank" ? "types" : "bank";
-      find.value = "";
-      paint();
-      find.focus();
-    });
-    head.appendChild(swap);
     box.appendChild(head);
 
     const find = el("input","tp-find");
@@ -510,56 +482,6 @@ function openTaskPicker(arr, inside, at){
     };
     const grid = () => el("div","tp-grid");
 
-    function bankTile(t){
-      const inside = t.kind === "group" ? bankGroupSize(t, bankKnown()) : 0;
-      const note = [t.kind === "group" ? "Group of " + inside + " task" + (inside === 1 ? "" : "s")
-                                       : (LABEL[t.kind] || t.kind),
-                    specLabel(t.point),
-                    t.marks ? t.marks + (t.marks === 1 ? " mark" : " marks") : ""]
-                   .filter(Boolean).join("  ·  ");
-      return tile(t.kind === "group" ? "group" : t.kind,
-                  t.title || (t.kind === "group" ? "Untitled group" : "Untitled task"),
-                  note, () => placeBank(t));
-    }
-
-    function paintBank(){
-      const point = lesson.point || "";
-      if (point){
-        const pt = specPointOf(point);
-        bodyEl.appendChild(el("h3","tp-head", pt ? "For " + pt.code + " " + pt.title : "For this lesson"));
-        if (pointTasksFor !== point){
-          bodyEl.appendChild(el("p","hint","Loading…"));
-          loadPointTasks(point).then(() => { if (!$("mBack").hidden) paint(); });
-          return;
-        }
-        const mine = bankTopLevel(pointTasks);
-        if (!mine.length) bodyEl.appendChild(el("p","hint","No tasks written for this point yet."));
-        else { const g = grid(); mine.forEach(t => g.appendChild(bankTile(t))); bodyEl.appendChild(g); }
-      }
-      /* Without a point there is nothing to narrow it to, so it is the bank. */
-      if (!everything && point){
-        const more = el("button","btn-ghost bmini2 tp-more","Show every task in the bank");
-        more.type = "button";
-        more.addEventListener("click", () => { everything = true; paint(); });
-        bodyEl.appendChild(more);
-        return;
-      }
-      bodyEl.appendChild(el("h3","tp-head", point ? "Everything else in the bank" : "The task bank"));
-      palFind = { component:0, strand:"", point:"" };
-      const key = "0||";
-      if (palAllFor !== key){
-        bodyEl.appendChild(el("p","hint","Loading…"));
-        loadAllTasks(key).then(() => { if (!$("mBack").hidden) paint(); });
-        return;
-      }
-      const rest = bankTopLevel(palAllTasks).filter(t => !pointTasks.some(p => p.id === t.id));
-      if (!rest.length){ bodyEl.appendChild(el("p","hint","Nothing else in the bank yet.")); return; }
-      const g = grid(); rest.forEach(t => g.appendChild(bankTile(t))); bodyEl.appendChild(g);
-      if (palAllCapped) bodyEl.appendChild(el("p","hint","The first 150 tasks. Search to find others, or use the Task builder."));
-    }
-
-    /* One grid per category, each under its own name, so the kinds of task
-       are still grouped the way the palette grouped them. */
     function paintTypes(){
       groups.forEach(gr => {
         const kinds = gr.kinds.filter(item => item.kind);
@@ -599,11 +521,9 @@ function openTaskPicker(arr, inside, at){
       tiles = [];
       bodyEl.innerHTML = "";
       paintClip();
-      h.textContent = mode === "bank" ? "Add a pre-made task" : "Add a custom task";
-      swap.textContent = mode === "bank" ? "Custom task types →" : "← Pre-made tasks";
-      find.placeholder = mode === "bank" ? "Search the pre-made tasks…"
-                                         : "Search: quiz, Python, picture…";
-      if (mode === "bank") paintBank(); else paintTypes();
+      h.textContent = "Add a task";
+      find.placeholder = "Search: quiz, Python, picture…";
+      paintTypes();
       bodyEl.appendChild(none);
       filter();
     }
@@ -619,7 +539,7 @@ function openTaskPicker(arr, inside, at){
   });
 }
 
-/* The page's two switches, as a toggle row for a page in the task bank. */
+/* The page's two switches, as a toggle row. */
 function pageToggles(toggleRow){
   toggleRow([["taskbar","Task bar", true],
              ["extension","Extension page", false]], "This page", PAGE_SWITCH_HELP);
@@ -1481,7 +1401,8 @@ EDITORS.page = function(b, k){
   /* All pages is for reading the shape of a lesson and shifting things
      about, so it leaves out everything that is writing rather than
      arranging. One page at a time is drawn by pageView() instead of a card,
-     so the boxes below are only ever seen for a page in the task bank. */
+     so the boxes below are only reached by a page card() draws outside
+     the All pages view. */
   if (!viewAll){
     F("Title", "title", { then: paintHead });
     R("Subtitle (optional)", "task", { rows:2 });
