@@ -133,15 +133,17 @@
      second copy of it to fall out of step with. */
   const ON_PAGE = {
     mc: ["prompt", "options"], order: ["prompt", "items"],
-    short: ["prompt"], blanks: ["prompt"], pick: ["prompt"]
+    short: ["prompt"], blanks: ["prompt", "text"], pick: ["prompt"],
+    quiz: ["quizq", "quizopts"]
   };
   const NOTES = {
     text: "Type the heading and the paragraph on the page. Select words there to format them.",
     mc: "Write the question and the options on the page. The tick marks the right answer.",
     order: "Write the instruction and the items on the page, in the right order.",
     short: "Write the question on the page. The answers it accepts are set here.",
-    blanks: "Write the instruction on the page. The sentence with its gaps is set here.",
-    pick: "Write the question on the page. The cards are set here."
+    blanks: "Write the instruction and the sentence on the page. Extra wrong words for the dropdowns are set here.",
+    pick: "Write the question and the words on each card on the page. A card's picture is set here.",
+    quiz: "Write the questions and their options on the page. Hints and the pass mark are set here."
   };
   function apply(edit){
     const b = compiledBlocks.get(edit.id);
@@ -156,10 +158,10 @@
       /* Fields the page edits under their own names. Lists come whole when a
          line is added, removed or moved, and one line at a time as it is
          typed in ("options.2"). */
-      case "prompt": case "answer":
+      case "prompt": case "answer": case "text": case "rich":
         b[edit.field] = v;
         break;
-      case "options": case "items":
+      case "options": case "items": case "questions":
         if (Array.isArray(v)) b[edit.field] = v.slice();
         break;
       case "html":

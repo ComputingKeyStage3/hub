@@ -57,6 +57,14 @@
     .canvasedit .cv-num{color:var(--muted, #888); min-width:1.6em}
     .canvasedit .pg-item:not(.cv-picked) .cv-more{opacity:.0}
     .canvasedit .pg-item:hover .cv-more{opacity:1}
+    .canvasedit .cv-quizq{border:1px solid var(--line, #ddd); border-radius:8px; padding:10px 12px; margin:0 0 10px}
+    .canvasedit .cv-quizhead{display:flex; align-items:center; margin:0 0 4px}
+    .canvasedit .cv-quiz .qtext{font-weight:700; margin:0 0 8px}
+    .canvasedit .cv-quiz .opt{padding:6px 10px}
+    .canvasedit .cv-quiz .opt > .cv-text{flex:1}
+    .canvasedit .pick-card{position:relative}
+    .canvasedit .pick-card .cv-tools{position:absolute; top:6px; right:6px}
+    .canvasedit .pick-card.cv-right{box-shadow:0 0 0 2px var(--mint, #2e9b6a)}
     .canvasedit .cv-pic{position:relative; cursor:grab; touch-action:none}
     .canvasedit .cv-pic:active{cursor:grabbing}
     .canvasedit .cv-resize{position:absolute; right:-6px; bottom:-6px; width:14px; height:14px;
@@ -369,6 +377,187 @@
     }));
   }
 
+  /* Pick one: each card's words are typed on the card; its picture and
+     the words a screen reader says for it stay in the panel, where the
+     picture is uploaded. Cards are added and taken away here. */
+  function decoratePick(item, b){
+    const grid = item.querySelector(".pick-grid");
+    if (!grid || grid.__cv) return;
+    grid.__cv = true;
+    const list = JSON.parse(JSON.stringify(b.options || []));
+    const right = Number(b.answer);
+    Array.from(grid.querySelectorAll(":scope > .pick-card")).forEach((card, k) => {
+      card.classList.toggle("cv-right", k === right);
+      const foot = card.querySelector(".pick-foot");
+      let words = card.querySelector(".pick-words");
+      if (!words && foot){
+        words = document.createElement("span");
+        words.className = "pick-words";
+        foot.appendChild(words);
+      }
+      if (words){
+        words.contentEditable = "true";
+        words.classList.add("cv-text");
+        words.dataset.cvEmpty = "Words on the card";
+        words.addEventListener("click", (e) => e.preventDefault());
+        words.addEventListener("input", () => {
+          list[k] = Object.assign({}, list[k], { text: words.innerText.replace(/\n+$/, "") });
+          remember(b.id, "options", list);
+          up({ hubEdit: { id: b.id, field: "options", value: list } });
+        });
+        words.addEventListener("blur", () => up({ hubEditDone: { id: b.id } }));
+      }
+      const tools = document.createElement("span");
+      tools.className = "cv-tools";
+      tools.appendChild(tool("cv-tick" + (k === right ? " on" : ""), "✓",
+        k === right ? "The right answer" : "Make this the right answer",
+        () => sendList(b.id, "options", list, { answer: k })));
+      tools.appendChild(tool("cv-del", "✕", "Remove this card", () => {
+        list.splice(k, 1);
+        let ans = right;
+        if (k < right) ans = right - 1; else if (k === right) ans = 0;
+        sendList(b.id, "options", list, { answer: Math.max(0, Math.min(ans, list.length - 1)) });
+      }));
+      card.appendChild(tools);
+    });
+    grid.after(tool("cv-more", "+ Add a card", "Add a card", () => {
+      list.push({ text: "Card " + (list.length + 1) });
+      sendList(b.id, "options", list);
+    }));
+  }
+
+  /* Fill the gaps: the sentence is written on the page in the formatting
+     box, answers in double brackets, exactly as the panel had it. What is
+     saved keeps every answer inside [[ ]] as plain words, never HTML: the
+     marking reads them out of the brackets and compares them as typed (the
+     long note on EDITORS.blanks in author-editors.js has why). */
+  function decorateBlanks(item, b){
+    const box = item.querySelector(".blanks");
+    /* Once per task, marked on the task. The editor that replaces the
+       sentence keeps the blanks class for its look, so a mark on the box
+       let every pass find it as a new sentence and wrap it again, without
+       end: it took the tab down. */
+    if (!box || item.__cvBlanks) return;
+    item.__cvBlanks = true;
+    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const raw = String(b.text || "");
+    const shown = b.rich
+      ? raw.replace(/\[\[(.*?)\]\]/g, (_, g) => "[[" + esc(g) + "]]")
+      : esc(raw).replace(/\r?\n/g, "<br>");
+    const ed = makeRichAt(box, b.id, "__blanks", shown, { boxClass: "blanks", placeholder: "The [[cat]] sat on the [[mat]]." });
+    if (!ed) return;
+    /* makeRichAt sends the HTML as it is; a sentence needs its brackets
+       flattened first, so this box sends its own */
+    const area = ed.querySelector(".rt-box");
+    area.addEventListener("input", () => {
+      const holder = document.createElement("div");
+      const text = cleanHtml(area).replace(/\[\[([\s\S]*?)\]\]/g, (_, g) => {
+        holder.innerHTML = g.replace(/<br\s*\/?>/gi, " ");
+        return "[[" + holder.textContent.replace(/\s+/g, " ").trim() + "]]";
+      });
+      remember(b.id, "text", text);
+      up({ hubEdit: { id: b.id, field: "text", value: text } });
+      up({ hubEdit: { id: b.id, field: "rich", value: true } });
+    });
+    const note = document.createElement("p");
+    note.className = "cv-hint";
+    note.textContent = "Put each answer in double brackets: [[like this]]. Students get a dropdown there.";
+    ed.after(note);
+  }
+
+  /* A quiz shows a student one question at a time. To write it, every
+     question is laid out at once: its words in a formatting box, its
+     options with a tick for each right one (a question can have more than
+     one), and questions added and taken away. Hints and the pass mark stay
+     in the panel. */
+  function decorateQuiz(item, b){
+    const section = item.querySelector(":scope > section");
+    if (!section || section.__cv) return;
+    section.__cv = true;
+    const qs = JSON.parse(JSON.stringify(b.questions || []));
+    const send = (reload) => {
+      remember(b.id, "questions", qs);
+      up({ hubEdit: { id: b.id, field: "questions", value: qs } });
+      if (reload) up({ hubEditDone: { id: b.id, reload: true } });
+    };
+    const rights = (q) => Array.isArray(q.answers) ? q.answers.slice()
+      : (q.answer === undefined || q.answer === null ? [] : [Number(q.answer)]);
+    section.innerHTML = "";
+    section.classList.add("cv-quiz");
+    qs.forEach((q, qi) => {
+      const card = document.createElement("div");
+      card.className = "cv-quizq";
+      const top = document.createElement("div");
+      top.className = "cv-quizhead";
+      const num = document.createElement("span");
+      num.className = "cv-num";
+      num.textContent = "Question " + (qi + 1);
+      top.appendChild(num);
+      const qtools = document.createElement("span");
+      qtools.className = "cv-tools";
+      qtools.appendChild(tool("cv-del", "✕", "Remove this question", () => { qs.splice(qi, 1); send(true); }));
+      top.appendChild(qtools);
+      card.appendChild(top);
+
+      const ask = document.createElement("div");
+      card.appendChild(ask);
+      section.appendChild(card);
+      const ed = makeRichAt(ask, b.id, "__quiz", q.q || "", { boxClass: "qtext", lists: false, placeholder: "Type the question" });
+      if (ed){
+        ed.querySelector(".rt-box").addEventListener("input", (e) => {
+          q.q = cleanHtml(e.currentTarget);
+          send(false);
+        });
+      }
+
+      const opts = document.createElement("div");
+      opts.className = "opts";
+      const right = rights(q);
+      (q.options || []).forEach((text, k) => {
+        const row = document.createElement("div");
+        row.className = "opt" + (right.indexOf(k) >= 0 ? " cv-right" : "");
+        const words = document.createElement("span");
+        words.innerHTML = text;
+        words.contentEditable = "true";
+        words.classList.add("cv-text");
+        words.dataset.cvEmpty = "Type an option";
+        words.addEventListener("input", () => { q.options[k] = cleanHtml(words); send(false); });
+        words.addEventListener("blur", () => up({ hubEditDone: { id: b.id } }));
+        row.appendChild(words);
+        const tools = document.createElement("span");
+        tools.className = "cv-tools";
+        const on = right.indexOf(k) >= 0;
+        tools.appendChild(tool("cv-tick" + (on ? " on" : ""), "✓",
+          on ? "A right answer: press to unmark it" : "Mark as a right answer", () => {
+            let now = rights(q);
+            /* never none: like the panel, the last right answer stays */
+            if (on && now.length <= 1) return;
+            now = on ? now.filter(x => x !== k) : now.concat(k).sort((x, y) => x - y);
+            q.answers = now; delete q.answer;
+            send(true);
+          }));
+        tools.appendChild(tool("cv-del", "✕", "Remove this option", () => {
+          q.options.splice(k, 1);
+          q.answers = rights(q).filter(x => x !== k).map(x => x > k ? x - 1 : x);
+          if (!q.answers.length) q.answers = [0];
+          delete q.answer;
+          send(true);
+        }));
+        row.appendChild(tools);
+        opts.appendChild(row);
+      });
+      card.appendChild(opts);
+      card.appendChild(tool("cv-more", "+ Add an option", "Add an option", () => {
+        q.options = (q.options || []).concat("Option " + ((q.options || []).length + 1));
+        send(true);
+      }));
+    });
+    section.appendChild(tool("cv-more", "+ Add a question", "Add a question", () => {
+      qs.push({ q: "", options: ["Option 1", "Option 2"], answers: [0] });
+      send(true);
+    }));
+  }
+
   /* A picture can be dragged to the left, the middle or the right of the
      page, and made bigger or smaller from the handle in its corner. Both
      write the settings the builder already has (align, size and width), so
@@ -486,6 +675,9 @@
       }
       if (b && b.type === "mc") decorateMC(item, b);
       if (b && b.type === "order") decorateOrder(item, b);
+      if (b && b.type === "pick") decoratePick(item, b);
+      if (b && b.type === "blanks") decorateBlanks(item, b);
+      if (b && b.type === "quiz") decorateQuiz(item, b);
       const prose = item.querySelector(":scope > section > .prose:not(.rt-box)");
       if (prose) makeRich(prose);
       makePicture(item);

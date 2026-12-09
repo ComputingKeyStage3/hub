@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.8.3", text:"New builder layout: quizzes are written on the page with every question laid out, ticks for the right answers and buttons to add or remove. Fill the gaps sentences and Pick one card words are typed on the page too." },
   { v:"19.8.2", text:"New builder layout: write questions on the page, and edit multiple choice options and Put in order items there, with a tick for the right answer. The order and gap-fill instructions are now full formatting boxes. A task's instruction keeps the new lines typed into it." },
   { v:"19.8.1", text:"New builder layout: paragraphs are formatted on the page itself. Select words to bring up the formatting bar (bold, colour, size, lists, tables and Remove formatting)." },
   { v:"19.8", text:"Builder: a new layout to try from the ⋯ menu. The lesson fills the screen; click a task to set it up on the right, type headings and paragraphs straight onto the page, drag pictures to move or resize them, and press + between tasks to add one." },

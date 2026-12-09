@@ -1331,7 +1331,7 @@ EDITORS.quiz = function(b, k){
       qh.appendChild(rm);
     }
     box.appendChild(qh);
-    const qw = el("div","bfield");
+    const qw = el("div","bfield"); qw.dataset.key = "quizq";   // the new layout writes these on the page
     qw.appendChild(el("label","","Question"));
     /* A quiz question can want a line of code or a bold word in it, so it
        gets the same formatting bar as everything else a teacher writes. */
@@ -1339,7 +1339,7 @@ EDITORS.quiz = function(b, k){
       (html) => { q.q = html; saveDraft(); schedulePreview(); }, { rows: 2 }));
     box.appendChild(qw);
     if (!q.answers) q.answers = [q.answer === undefined ? 0 : q.answer];
-    const ow = el("div","bfield");
+    const ow = el("div","bfield"); ow.dataset.key = "quizopts";
     const many = q.answers.length > 1;
     ow.appendChild(el("label","", many ? "Options (tick every right answer)" : "Options (tick the right one)"));
     (q.options || []).forEach((val, k) => {
@@ -1591,6 +1591,7 @@ EDITORS.blanks = function(b, k){
      breaks in the box; it is only saved as HTML once it has been edited. */
   {
     const w = el("div","bfield");
+    w.dataset.key = "text";
     w.appendChild(el("label","", "Sentence with gaps"));
     const raw = String(b.text || "");
     const shown = b.rich
