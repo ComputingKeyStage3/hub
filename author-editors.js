@@ -2178,6 +2178,7 @@ EDITORS.hotspot = function(b, k){
   const w = el("div","bfield");
   const head = el("div","brow");
   head.appendChild(el("label","","The right spot"));
+  w.dataset.key = "hotspotpic";   // placed on the page in the new layout
   head.appendChild(helpDot("Drag across the picture to draw the right spot, or click to move it there. Drag the shape to move it. Drag a corner dot to make it bigger or smaller, a side bar to stretch it, and the dot above it to turn it. Anywhere inside counts as right."));
   w.appendChild(head);
 
@@ -2407,6 +2408,7 @@ EDITORS.label = function(b, k){
   const w = el("div","bfield");
   const labHead = el("div","brow");
   labHead.appendChild(el("label","","The picture, and where the labels go"));
+  w.dataset.key = "labelpic";   // placed on the page in the new layout
   labHead.appendChild(helpDot("Drag on the picture to draw a box, then type the word for it below. Click a box to move it, or drag its corner dots and side bars to change its size."));
   w.appendChild(labHead);
 
@@ -2923,6 +2925,7 @@ EDITORS.table = function(b, k){
   };
 
   const w = el("div","bfield tt-ed");
+  w.dataset.key = "grid";   // the new layout edits the table on the page
   w.appendChild(el("label","","The table"));
 
   /* ---- its size, and whether the first column names the rows ---- */

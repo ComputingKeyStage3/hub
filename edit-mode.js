@@ -65,6 +65,45 @@
     .canvasedit .pick-card{position:relative}
     .canvasedit .pick-card .cv-tools{position:absolute; top:6px; right:6px}
     .canvasedit .pick-card.cv-right{box-shadow:0 0 0 2px var(--mint, #2e9b6a)}
+    .canvasedit .cv-table .tt td, .canvasedit .cv-table .tt th{cursor:text; min-width:3.5rem; vertical-align:top}
+    .canvasedit .cv-table .tt .cv-text{display:block; min-height:1.3em}
+    .canvasedit .cv-table .tt td.tt-fill{background:none; padding:5px; vertical-align:middle}
+    /* the scroller measured a fraction shorter than the table and cut its
+       bottom edge off */
+    .canvasedit .cv-table .tt-scroll{padding-bottom:2px}
+    .canvasedit .cv-ttbox{display:block; border:1.5px dashed var(--muted, #999); border-radius:4px; padding:3px 6px}
+    .canvasedit .cv-tt-on{outline:2px solid var(--amber, #DC8A3E); outline-offset:-2px}
+    .canvasedit .cv-ttbar{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 0}
+    .canvasedit .cv-ttbar .cv-more{margin:0}
+    .canvasedit .cv-tool.on{background:var(--text, #222); color:var(--panel, #fff)}
+    .canvasedit .cv-ttpop{position:fixed; z-index:60; width:360px; max-height:calc(100vh - 16px); overflow:auto; max-width:calc(100vw - 16px);
+      background:var(--panel, #fff); color:var(--text, #222); border:1px solid var(--line, #ccc);
+      border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.14); padding:8px 10px; font-size:13px}
+    .canvasedit .cv-ttrow{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:0 0 5px}
+    .canvasedit .cv-ttrow:last-child{margin:0}
+    .canvasedit .cv-ttlab{width:84px; flex:none; font-size:11px; color:var(--muted, #888)}
+    .canvasedit .cv-ttinput{flex:1; min-width:0; font:13px/1.2 var(--body, sans-serif); padding:4px 6px;
+      border:1px solid var(--text, #222); border-radius:4px; background:var(--panel, #fff); color:var(--text, #222)}
+    .canvasedit .cv-seg.on{background:var(--text, #222); color:var(--panel, #fff)}
+    .canvasedit .cv-danger{border-color:var(--red, #c0392b); color:var(--red, #c0392b)}
+    .canvasedit .cv-labelpic, .canvasedit .cv-hotpic{cursor:crosshair; touch-action:none}
+    .canvasedit .cv-lspot{position:absolute; box-sizing:border-box; border:2px solid var(--amber, #DC8A3E);
+      background:rgba(255,255,255,.88); border-radius:4px; cursor:move; display:flex; align-items:center; justify-content:center}
+    .canvasedit .cv-lspot.cv-ghost{border-style:dashed; background:rgba(255,255,255,.4)}
+    .canvasedit .cv-lword{font-size:13px; color:#222; padding:0 4px; cursor:text; outline:none; min-width:2em; text-align:center}
+    .canvasedit .cv-lspot .cv-x{position:absolute; top:-10px; right:-10px; padding:0 5px; font-size:11px; background:#fff; color:#222}
+    .canvasedit .cv-grip.cv-corner{position:absolute; right:-6px; bottom:-6px; width:12px; height:12px; border-radius:2px;
+      background:var(--amber, #DC8A3E); border:2px solid #fff; cursor:nwse-resize}
+    .canvasedit .cv-ring{position:absolute; aspect-ratio:1; border:3px solid var(--amber, #DC8A3E); border-radius:50%;
+      background:rgba(220,138,62,.18); cursor:move; box-sizing:border-box}
+    .canvasedit .cv-ring[data-shape=rect]{border-radius:3px; aspect-ratio:auto}
+    .canvasedit .cv-ring[data-shape=oval]{aspect-ratio:auto}
+    .canvasedit .cv-ring .cv-corner{right:0; bottom:0}
+    .canvasedit .hotspottask .hotspot-pin, .canvasedit .hotspottask .hotspot-check, .canvasedit .labeltask .label-side > .btn-primary{display:none}
+    /* the picture is what is being worked on, so it gets the whole width and
+       the words to drag wait underneath it */
+    .canvasedit .labeltask .label-layout{display:flex; flex-direction:column; align-items:stretch}
+    .canvasedit .labeltask .label-pic{max-width:none; width:100%}
     .canvasedit .cv-pic{position:relative; cursor:grab; touch-action:none}
     .canvasedit .cv-pic:active{cursor:grabbing}
     .canvasedit .cv-resize{position:absolute; right:-6px; bottom:-6px; width:14px; height:14px;
@@ -558,6 +597,514 @@
     }));
   }
 
+  /* ---------- Table ----------
+     Built on the page as the table itself: every cell is typed into where it
+     sits, an answer box is drawn as a dashed box with its answer in it, and
+     everything else about a cell is in a small pop-up that opens beside it
+     when it is clicked. That pop-up holds only what applies to that one cell,
+     where the old editor kept every setting for the table on show at once.
+
+     A change of shape (a row or column added or taken away, a cell turned
+     into a box) redraws the page, so the cell that was open is noted in
+     sessionStorage and opened again on the new copy. */
+  const TT_WIDTH_NAMES = [["", "Auto"], ["narrow", "Narrow"], ["medium", "Medium"], ["wide", "Wide"], ["wider", "Wider"]];
+  let ttPop = null;
+  function closeTtPop(){
+    if (ttPop){ ttPop.remove(); ttPop = null; }
+    document.querySelectorAll(".cv-tt-on").forEach(x => x.classList.remove("cv-tt-on"));
+  }
+  function decorateTable(item, b){
+    const section = item.querySelector(":scope > section.tabletask");
+    if (!section || section.__cv) return;
+    section.__cv = true;
+    const T = {
+      head: Array.isArray(b.head) ? b.head.slice() : [],
+      rows: JSON.parse(JSON.stringify(Array.isArray(b.rows) ? b.rows : [])),
+      widths: Array.isArray(b.widths) ? b.widths.slice() : [],
+      lines: Array.isArray(b.lines) ? b.lines.slice() : [],
+      sideHead: !!b.sideHead
+    };
+    const cols = () => Math.max(T.head.length, ...T.rows.map(r => (r || []).length), 1);
+    /* every row as wide as the widest, so a column added is a column */
+    function square(){
+      const n = cols();
+      while (T.head.length < n) T.head.push("");
+      T.rows = T.rows.map(r => {
+        r = (Array.isArray(r) ? r : []).map(c => (c && typeof c === "object") ? c : { t: String(c == null ? "" : c) });
+        while (r.length < n) r.push({ t: "" });
+        return r;
+      });
+      while (T.widths.length < n) T.widths.push("");
+      while (T.lines.length < T.rows.length) T.lines.push(1);
+    }
+    if (!T.rows.length) T.rows.push([]);
+    square();
+    const send = (reload, keep) => {
+      const value = { head: T.head, rows: T.rows, widths: T.widths, lines: T.lines, sideHead: T.sideHead };
+      remember(b.id, "table", value);
+      up({ hubEdit: { id: b.id, field: "table", value: JSON.parse(JSON.stringify(value)) } });
+      if (reload){
+        try{
+          if (keep) sessionStorage.setItem("cv_tt", JSON.stringify({ id: b.id, r: keep.r, c: keep.c }));
+          else sessionStorage.removeItem("cv_tt");
+        }catch(e){}
+        up({ hubEditDone: { id: b.id, reload: true } });
+      }
+    };
+    const addRow = (at) => { T.rows.splice(at, 0, Array.from({ length: cols() }, () => ({ t: "" }))); T.lines.splice(at, 0, 1); };
+    const dropRow = (r) => { if (T.rows.length > 1){ T.rows.splice(r, 1); T.lines.splice(r, 1); } };
+    const addCol = (at) => { T.head.splice(at, 0, ""); T.widths.splice(at, 0, ""); T.rows.forEach(row => row.splice(at, 0, { t: "" })); };
+    const dropCol = (c) => { if (cols() > 1){ T.head.splice(c, 1); T.widths.splice(c, 1); T.rows.forEach(row => row.splice(c, 1)); } };
+
+    /* A line of words typed into a cell. Plain words, as the table has
+       always kept them: an answer is compared as typed. */
+    function typeInto(node, placeholder, onText){
+      node.contentEditable = "true";
+      node.classList.add("cv-text");
+      node.dataset.cvEmpty = placeholder;
+      node.addEventListener("input", () => { onText(node.innerText.replace(/\n+$/, "")); send(false); });
+      node.addEventListener("blur", () => up({ hubEditDone: { id: b.id } }));
+    }
+
+    section.innerHTML = "";
+    section.classList.add("cv-table");
+    const scroller = document.createElement("div");
+    scroller.className = "tt-scroll";
+    const table = document.createElement("table");
+    table.className = "tt";
+    const thead = document.createElement("thead");
+    const htr = document.createElement("tr");
+    T.head.forEach((h, c) => {
+      const th = document.createElement("th");
+      th.dataset.r = "-1"; th.dataset.c = String(c);
+      const words = document.createElement("span");
+      words.textContent = h || "";
+      typeInto(words, "Heading", (t) => { T.head[c] = t; });
+      th.appendChild(words);
+      htr.appendChild(th);
+    });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    T.rows.forEach((row, r) => {
+      const tr = document.createElement("tr");
+      row.forEach((cell, c) => {
+        const side = T.sideHead && c === 0 && !cell.fill;
+        const td = document.createElement(side ? "th" : "td");
+        td.dataset.r = String(r); td.dataset.c = String(c);
+        if (cell.imgId || cell.url){
+          const img = document.createElement("img");
+          img.className = "tt-pic";
+          img.src = typeof pictureSrc === "function" ? pictureSrc(cell) : (cell.url || "");
+          img.alt = "";
+          td.appendChild(img);
+        }
+        const words = document.createElement("span");
+        words.textContent = cell.t || "";
+        if (cell.fill){
+          td.classList.add("tt-fill");
+          words.className = "cv-ttbox";
+          typeInto(words, "Answer, or leave empty", (t) => { cell.t = t; });
+        } else {
+          typeInto(words, "", (t) => { cell.t = t; });
+        }
+        td.appendChild(words);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    scroller.appendChild(table);
+    section.appendChild(scroller);
+
+    const bar = document.createElement("div");
+    bar.className = "cv-ttbar";
+    bar.appendChild(tool("cv-more", "+ Row", "Add a row at the bottom", () => { addRow(T.rows.length); send(true); }));
+    bar.appendChild(tool("cv-more", "+ Column", "Add a column on the right", () => { addCol(cols()); send(true); }));
+    const sideBtn = tool("cv-more" + (T.sideHead ? " on" : ""), "First column is headings",
+      "The first column names each row", () => { T.sideHead = !T.sideHead; send(true); });
+    sideBtn.setAttribute("aria-pressed", T.sideHead ? "true" : "false");
+    bar.appendChild(sideBtn);
+    const note = document.createElement("span");
+    note.className = "cv-hint";
+    note.textContent = "Click a cell to make it an answer box, add a picture or change its row or column.";
+    bar.appendChild(note);
+    section.appendChild(bar);
+
+    /* ---- the pop-up for one cell ---- */
+    function openPop(cellEl){
+      closeTtPop();
+      const r = Number(cellEl.dataset.r), c = Number(cellEl.dataset.c);
+      cellEl.classList.add("cv-tt-on");
+      const pop = document.createElement("div");
+      pop.className = "cv-ttpop";
+      pop.addEventListener("mousedown", (e) => e.stopPropagation());
+      const line = (label) => {
+        const row = document.createElement("div");
+        row.className = "cv-ttrow";
+        if (label){ const l = document.createElement("span"); l.className = "cv-ttlab"; l.textContent = label; row.appendChild(l); }
+        pop.appendChild(row);
+        return row;
+      };
+      const keep = { r, c };
+      if (r < 0){
+        const h = document.createElement("p");
+        h.className = "cv-hint";
+        h.textContent = "Leave every heading empty for a table with no heading row.";
+        pop.appendChild(h);
+      } else {
+        const cell = T.rows[r][c];
+        const kind = line("This cell");
+        const wordsBtn = tool("cv-seg" + (!cell.fill ? " on" : ""), "Words", "Words they read", () => {
+          if (!cell.fill) return; cell.fill = false; delete cell.also; send(true, keep);
+        });
+        const boxBtn = tool("cv-seg" + (cell.fill ? " on" : ""), "Answer box", "A box they type into", () => {
+          if (cell.fill) return; cell.fill = true; send(true, keep);
+        });
+        kind.appendChild(wordsBtn); kind.appendChild(boxBtn);
+        if (cell.fill){
+          const also = line("Also accept");
+          const input = document.createElement("input");
+          input.className = "cv-ttinput";
+          input.placeholder = "Other right answers, with commas between";
+          input.value = (cell.also || []).join(", ");
+          input.addEventListener("input", () => {
+            const list = input.value.split(",").map(x => x.trim()).filter(Boolean);
+            if (list.length) cell.also = list; else delete cell.also;
+            send(false);
+          });
+          also.appendChild(input);
+        }
+        const pic = line("Picture");
+        if (cell.imgId || cell.url){
+          pic.appendChild(tool("", "Remove picture", "Take the picture out of this cell", () => {
+            delete cell.imgId; delete cell.url; send(true, keep);
+          }));
+        } else {
+          const file = document.createElement("input");
+          file.type = "file"; file.accept = "image/*"; file.hidden = true;
+          const said = document.createElement("span");
+          said.className = "cv-hint";
+          file.addEventListener("change", () => {
+            const f = file.files && file.files[0];
+            const top = window.top;
+            if (!f || !top || typeof top.uploadPicture !== "function") return;
+            said.textContent = "Uploading…";
+            /* the builder's own upload, which shrinks it and holds the sign-in */
+            top.uploadPicture(f, "", (made, why) => {
+              if (!made){ said.textContent = why || "That picture could not be saved."; return; }
+              cell.imgId = made.id; delete cell.url;
+              send(true, keep);
+            });
+          });
+          pic.appendChild(file);
+          pic.appendChild(tool("", "Add a picture", "Put a picture above this cell's words", () => file.click()));
+          pic.appendChild(said);
+        }
+        const tall = line("Row height");
+        const hs = document.createElement("select");
+        hs.className = "cv-ttinput";
+        [1, 2, 3, 4, 5, 6].forEach(n => {
+          const o = document.createElement("option");
+          o.value = String(n); o.textContent = n === 1 ? "One line" : n + " lines";
+          hs.appendChild(o);
+        });
+        hs.value = String(Math.min(Math.max(parseInt(T.lines[r], 10) || 1, 1), 6));
+        hs.addEventListener("change", () => { T.lines[r] = Number(hs.value); send(true, keep); });
+        tall.appendChild(hs);
+      }
+      const wide = line("Column width");
+      const ws = document.createElement("select");
+      ws.className = "cv-ttinput";
+      TT_WIDTH_NAMES.forEach(([v, name]) => {
+        const o = document.createElement("option");
+        o.value = v; o.textContent = name;
+        ws.appendChild(o);
+      });
+      ws.value = T.widths[c] || "";
+      ws.addEventListener("change", () => { T.widths[c] = ws.value; send(true, keep); });
+      wide.appendChild(ws);
+
+      const rowsLine = line("Rows");
+      if (r >= 0) rowsLine.appendChild(tool("", "Add above", "Add a row above", () => { addRow(r); send(true, { r: r + 1, c }); }));
+      rowsLine.appendChild(tool("", "Add below", "Add a row below", () => { addRow(r + 1); send(true, keep); }));
+      if (r >= 0 && T.rows.length > 1) rowsLine.appendChild(tool("cv-danger", "Delete", "Delete this row", () => { dropRow(r); send(true); }));
+      const colsLine = line("Columns");
+      colsLine.appendChild(tool("", "Add left", "Add a column to the left", () => { addCol(c); send(true, { r, c: c + 1 }); }));
+      colsLine.appendChild(tool("", "Add right", "Add a column to the right", () => { addCol(c + 1); send(true, keep); }));
+      if (cols() > 1) colsLine.appendChild(tool("cv-danger", "Delete", "Delete this column", () => { dropCol(c); send(true); }));
+
+      document.body.appendChild(pop);
+      /* under the cell, or above it if the page has no room below; again on
+         every scroll, so it stays with its cell rather than shutting when
+         typing moves the page */
+      pop.__place = () => {
+        const at = cellEl.getBoundingClientRect();
+        const ph = pop.offsetHeight, pw = pop.offsetWidth;
+        const W = window.innerWidth, H = window.innerHeight - 70;   // above the bottom bar
+        let top, left;
+        if (at.bottom + 6 + ph <= H){ top = at.bottom + 6; left = at.left; }
+        else if (at.top - 6 - ph >= 8){ top = at.top - 6 - ph; left = at.left; }
+        /* A short preview has room neither above nor below, and clamped
+           into the window it sat on top of the very cell it was for. Beside
+           the cell instead, on whichever side has the room. */
+        else {
+          top = Math.max(8, Math.min(at.top, H - ph));
+          left = (W - at.right - 8 >= pw) ? at.right + 8 : Math.max(8, at.left - 8 - pw);
+        }
+        pop.style.top = top + "px";
+        pop.style.left = Math.max(8, Math.min(left, W - pw - 8)) + "px";
+      };
+      pop.__place();
+      ttPop = pop;
+    }
+    table.addEventListener("focusin", (e) => {
+      const cellEl = e.target.closest && e.target.closest("td, th");
+      if (cellEl && (!ttPop || !cellEl.classList.contains("cv-tt-on"))) openPop(cellEl);
+    });
+    table.addEventListener("click", (e) => {
+      const cellEl = e.target.closest && e.target.closest("td, th");
+      if (!cellEl) return;
+      if (!cellEl.classList.contains("cv-tt-on")) openPop(cellEl);
+      /* a click on the cell but not its words still puts the caret in them */
+      const words = cellEl.querySelector(".cv-text");
+      if (words && e.target !== words && !words.contains(e.target)) words.focus();
+    });
+    /* the cell that was open before a redraw opens again on the new copy */
+    try{
+      const was = JSON.parse(sessionStorage.getItem("cv_tt") || "null");
+      if (was && was.id === b.id){
+        sessionStorage.removeItem("cv_tt");
+        const again = table.querySelector('[data-r="' + was.r + '"][data-c="' + was.c + '"]');
+        if (again) setTimeout(() => { again.scrollIntoView({ block: "center" }); openPop(again); }, 60);
+      }
+    }catch(e){}
+  }
+  document.addEventListener("mousedown", (e) => {
+    if (ttPop && !(e.target.closest && e.target.closest(".cv-ttpop, .cv-table"))) closeTtPop();
+  }, true);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTtPop(); }, true);
+  document.addEventListener("scroll", () => { if (ttPop && ttPop.__place) ttPop.__place(); }, true);
+  /* and when the page narrows: clicking a cell opens the builder's panel,
+     which shrinks the preview, and the cell moves out from under it */
+  window.addEventListener("resize", () => { if (ttPop && ttPop.__place) ttPop.__place(); });
+
+  /* ---------- Shapes on a picture ----------
+     Label a picture and Click the right spot are both set by placing things
+     on the picture, so they are placed on the picture here, where it is the
+     size the class sees. Everything is kept in per cent of the picture, as
+     the task always has, so nothing depends on how wide the preview is.
+
+     drag(el, onMove, onDone) runs a pointer drag and hands back how far it
+     has gone, as a share of the picture. */
+  const clampPct = (n) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+  function dragOn(holder, handle, onMove, onDone){
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      handle.setPointerCapture(e.pointerId);
+      const r = holder.getBoundingClientRect();
+      const x0 = e.clientX, y0 = e.clientY;
+      let moved = false;
+      const move = (ev) => {
+        moved = true;
+        onMove((ev.clientX - x0) / r.width * 100, (ev.clientY - y0) / r.height * 100);
+      };
+      const done = () => {
+        handle.removeEventListener("pointermove", move);
+        onDone(moved);
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", done, { once: true });
+      handle.addEventListener("pointercancel", done, { once: true });
+    });
+  }
+  function grip(cls, title){
+    const g = document.createElement("span");
+    g.className = "cv-grip " + cls;
+    g.title = title;
+    return g;
+  }
+
+  /* ---------- Label a picture ----------
+     Each box is drawn where it sits, with its word typed inside it. Drag a
+     box to move it, its corner to size it, ✕ to take it away, and drag
+     across an empty part of the picture to draw a new one. */
+  function decorateLabel(item, b){
+    if (b.layout === "list") return;
+    const holder = item.querySelector(".labeltask .label-pic");
+    if (!holder || holder.__cv) return;
+    holder.__cv = true;
+    holder.classList.add("cv-labelpic");
+    const spots = JSON.parse(JSON.stringify(Array.isArray(b.spots) ? b.spots : []));
+    const send = (reload) => {
+      remember(b.id, "spots", spots);
+      up({ hubEdit: { id: b.id, field: "spots", value: JSON.parse(JSON.stringify(spots)) } });
+      up({ hubEditDone: { id: b.id, reload: !!reload } });
+    };
+    holder.querySelectorAll(".label-spot").forEach(x => x.remove());
+    const place = (box, sp) => {
+      box.style.left = sp.x + "%"; box.style.top = sp.y + "%";
+      box.style.width = sp.w + "%"; box.style.height = sp.h + "%";
+    };
+    function draw(sp, i){
+      const box = document.createElement("div");
+      box.className = "cv-lspot";
+      place(box, sp);
+      const words = document.createElement("span");
+      words.className = "cv-lword";
+      words.textContent = sp.answer || "";
+      words.contentEditable = "true";
+      words.dataset.cvEmpty = "Word";
+      words.addEventListener("pointerdown", (e) => e.stopPropagation());
+      words.addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); words.blur(); } });
+      words.addEventListener("input", () => {
+        sp.answer = words.textContent.trim();
+        remember(b.id, "spots", spots);
+        up({ hubEdit: { id: b.id, field: "spots", value: JSON.parse(JSON.stringify(spots)) } });
+      });
+      words.addEventListener("blur", () => up({ hubEditDone: { id: b.id } }));
+      box.appendChild(words);
+      const x = tool("cv-x", "✕", "Take this box away", () => { spots.splice(i, 1); send(true); });
+      x.addEventListener("pointerdown", (e) => e.stopPropagation());
+      box.appendChild(x);
+      const corner = grip("cv-corner", "Drag to change its size");
+      box.appendChild(corner);
+      let start = null;
+      dragOn(holder, box, (dx, dy) => {
+        if (!start) start = { x: sp.x, y: sp.y };
+        sp.x = clampPct(Math.min(start.x + dx, 100 - sp.w));
+        sp.y = clampPct(Math.min(start.y + dy, 100 - sp.h));
+        place(box, sp);
+      }, (moved) => { start = null; if (moved) send(false); else words.focus(); });
+      let size = null;
+      dragOn(holder, corner, (dx, dy) => {
+        if (!size) size = { w: sp.w, h: sp.h };
+        sp.w = clampPct(Math.max(4, Math.min(size.w + dx, 100 - sp.x)));
+        sp.h = clampPct(Math.max(3, Math.min(size.h + dy, 100 - sp.y)));
+        place(box, sp);
+      }, (moved) => { size = null; if (moved) send(false); });
+      holder.appendChild(box);
+    }
+    spots.forEach(draw);
+
+    /* drawing a new box across the empty picture */
+    holder.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".cv-lspot")) return;
+      e.preventDefault();
+      pick(b.id);
+      const r = holder.getBoundingClientRect();
+      const ax = (e.clientX - r.left) / r.width * 100, ay = (e.clientY - r.top) / r.height * 100;
+      const ghost = document.createElement("div");
+      ghost.className = "cv-lspot cv-ghost";
+      holder.appendChild(ghost);
+      let sp = null;
+      holder.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const bx = (ev.clientX - r.left) / r.width * 100, by = (ev.clientY - r.top) / r.height * 100;
+        sp = { x: clampPct(Math.min(ax, bx)), y: clampPct(Math.min(ay, by)),
+               w: clampPct(Math.abs(bx - ax)), h: clampPct(Math.abs(by - ay)) };
+        place(ghost, sp);
+      };
+      const done = () => {
+        holder.removeEventListener("pointermove", move);
+        ghost.remove();
+        /* a click, or a scrap too small to drop a word in, makes a box of a
+           useful size where it was pressed */
+        if (!sp || sp.w < 3 || sp.h < 2)
+          sp = { x: clampPct(Math.min(ax, 82)), y: clampPct(Math.min(ay, 92)), w: 18, h: 8 };
+        sp.answer = "Label " + (spots.length + 1);
+        spots.push(sp);
+        send(true);
+      };
+      holder.addEventListener("pointermove", move);
+      holder.addEventListener("pointerup", done, { once: true });
+      holder.addEventListener("pointercancel", done, { once: true });
+    });
+    const hint = document.createElement("p");
+    hint.className = "cv-hint";
+    hint.textContent = spots.length
+      ? "Drag across the picture for another box. Type each box's word in it; the words to drag are made from them."
+      : "Drag across the picture to draw a box, then type the word that goes in it.";
+    holder.closest(".label-layout").after(hint);
+  }
+
+  /* ---------- Click the right spot ----------
+     The right spot is drawn on the picture: drag it to move it, its corner
+     to size it, or click anywhere on the picture to move it there. Circle or
+     rectangle is a switch beneath. A turn or an oval set in the old editor
+     is kept, and a circle sized here keeps its shape. */
+  function decorateHotspot(item, b){
+    const holder = item.querySelector(".hotspottask .hotspot-pic");
+    if (!holder || holder.__cv) return;
+    holder.__cv = true;
+    holder.classList.add("cv-hotpic");
+    const img = holder.querySelector("img");
+    const H = { x: Number(b.x) || 50, y: Number(b.y) || 50, r: Number(b.r) || 8, ry: Number(b.ry) || 0,
+                w: Number(b.w) || 16, h: Number(b.h) || 12, shape: b.shape === "rect" ? "rect" : "circle",
+                rot: Number(b.rot) || 0, ratio: Number(b.ratio) || 0 };
+    const ratio = () => H.ratio || (img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1);
+    const send = (reload) => {
+      if (!H.ratio && img && img.naturalWidth) H.ratio = img.naturalHeight / img.naturalWidth;
+      remember(b.id, "hotspot", H);
+      up({ hubEdit: { id: b.id, field: "hotspot", value: Object.assign({}, H) } });
+      up({ hubEditDone: { id: b.id, reload: !!reload } });
+    };
+    const ring = document.createElement("div");
+    ring.className = "cv-ring";
+    const corner = grip("cv-corner", "Drag to change its size");
+    ring.appendChild(corner);
+    holder.appendChild(ring);
+    const paint = () => window.hotspotRing(ring, Object.assign({}, H, { ratio: ratio() }));
+    if (img && !img.complete) img.addEventListener("load", paint);
+    paint();
+    let start = null;
+    dragOn(holder, ring, (dx, dy) => {
+      if (!start) start = { x: H.x, y: H.y };
+      H.x = clampPct(start.x + dx); H.y = clampPct(start.y + dy);
+      paint();
+    }, (moved) => { start = null; if (moved) send(false); });
+    let size = null;
+    dragOn(holder, corner, (dx, dy) => {
+      if (!size) size = { r: H.r, ry: H.ry, w: H.w, h: H.h };
+      if (H.shape === "rect"){
+        H.w = clampPct(Math.max(2, size.w + 2 * dx));
+        H.h = clampPct(Math.max(2, size.h + 2 * dy));
+      } else {
+        const grow = Math.max(1, size.r + dx) / size.r;
+        H.r = clampPct(size.r * grow);
+        if (size.ry) H.ry = clampPct(size.ry * grow);
+      }
+      paint();
+    }, (moved) => { size = null; if (moved) send(false); });
+    holder.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".cv-ring")) return;
+      e.preventDefault();
+      pick(b.id);
+      const r = holder.getBoundingClientRect();
+      H.x = clampPct((e.clientX - r.left) / r.width * 100);
+      H.y = clampPct((e.clientY - r.top) / r.height * 100);
+      paint();
+      send(false);
+    });
+    const bar = document.createElement("div");
+    bar.className = "cv-ttbar";
+    [["circle", "Circle"], ["rect", "Rectangle"]].forEach(([shape, name]) => {
+      const btn = tool("cv-seg" + (H.shape === shape ? " on" : ""), name, "Make the right spot a " + name.toLowerCase(), () => {
+        if (H.shape === shape) return;
+        H.shape = shape;
+        bar.querySelectorAll(".cv-seg").forEach(x => x.classList.toggle("on", x === btn));
+        paint(); send(false);
+      });
+      bar.appendChild(btn);
+    });
+    const hint = document.createElement("span");
+    hint.className = "cv-hint";
+    hint.textContent = "Drag the shape, or click the picture to move it there. Its corner changes the size. Anywhere inside counts as right.";
+    bar.appendChild(hint);
+    holder.after(bar);
+  }
+
   /* A picture can be dragged to the left, the middle or the right of the
      page, and made bigger or smaller from the handle in its corner. Both
      write the settings the builder already has (align, size and width), so
@@ -678,6 +1225,9 @@
       if (b && b.type === "pick") decoratePick(item, b);
       if (b && b.type === "blanks") decorateBlanks(item, b);
       if (b && b.type === "quiz") decorateQuiz(item, b);
+      if (b && b.type === "table") decorateTable(item, b);
+      if (b && b.type === "label") decorateLabel(item, b);
+      if (b && b.type === "hotspot") decorateHotspot(item, b);
       const prose = item.querySelector(":scope > section > .prose:not(.rt-box)");
       if (prose) makeRich(prose);
       makePicture(item);
@@ -703,7 +1253,8 @@
   document.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
     const t = e.target;
-    if (t.closest && t.closest(".cv-add")) return;
+    /* the + buttons, and a table cell's pop-up, which sits outside its task */
+    if (t.closest && t.closest(".cv-add, .cv-ttpop")) return;
     /* anything outside a task, other than the lesson's own controls, puts
        the panel away */
     const item = t.closest && t.closest(".pg-item");

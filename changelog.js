@@ -28,6 +28,8 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.8.5", text:"New builder layout: Label a picture boxes are drawn, moved, sized and named on the picture itself, and the right spot in Click the right spot is dragged into place on the page." },
+  { v:"19.8.4", text:"New builder layout: tables are typed into on the page. Click a cell for a small pop-up to make it an answer box, accept other answers, add a picture, or add and delete rows and columns." },
   { v:"19.8.3", text:"New builder layout: quizzes are written on the page with every question laid out, ticks for the right answers and buttons to add or remove. Fill the gaps sentences and Pick one card words are typed on the page too." },
   { v:"19.8.2", text:"New builder layout: write questions on the page, and edit multiple choice options and Put in order items there, with a tick for the right answer. The order and gap-fill instructions are now full formatting boxes. A task's instruction keeps the new lines typed into it." },
   { v:"19.8.1", text:"New builder layout: paragraphs are formatted on the page itself. Select words to bring up the formatting bar (bold, colour, size, lists, tables and Remove formatting)." },

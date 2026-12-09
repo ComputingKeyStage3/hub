@@ -134,7 +134,7 @@
   const ON_PAGE = {
     mc: ["prompt", "options"], order: ["prompt", "items"],
     short: ["prompt"], blanks: ["prompt", "text"], pick: ["prompt"],
-    quiz: ["quizq", "quizopts"]
+    quiz: ["quizq", "quizopts"], table: ["grid"], label: ["labelpic"], hotspot: ["hotspotpic"]
   };
   const NOTES = {
     text: "Type the heading and the paragraph on the page. Select words there to format them.",
@@ -143,6 +143,9 @@
     short: "Write the question on the page. The answers it accepts are set here.",
     blanks: "Write the instruction and the sentence on the page. Extra wrong words for the dropdowns are set here.",
     pick: "Write the question and the words on each card on the page. A card's picture is set here.",
+    label: "Draw the boxes and type their words on the picture on the page. The picture itself is chosen here.",
+    hotspot: "Place the right spot on the picture on the page. The picture itself is chosen here.",
+    table: "Type into the table on the page. Click a cell there to make it an answer box, add a picture or change its row or column.",
     quiz: "Write the questions and their options on the page. Hints and the pass mark are set here."
   };
   function apply(edit){
@@ -160,6 +163,22 @@
          typed in ("options.2"). */
       case "prompt": case "answer": case "text": case "rich":
         b[edit.field] = v;
+        break;
+      case "spots":
+        if (Array.isArray(v)) b.spots = JSON.parse(JSON.stringify(v));
+        break;
+      case "hotspot":
+        if (v && typeof v === "object"){
+          ["x", "y", "r", "w", "h", "rot", "ratio"].forEach(k => { if (typeof v[k] === "number") b[k] = v[k]; });
+          if (v.ry) b.ry = v.ry; else delete b.ry;
+          b.shape = v.shape === "rect" ? "rect" : "circle";
+        }
+        break;
+      case "table":
+        if (v && typeof v === "object"){
+          ["head", "rows", "widths", "lines"].forEach(k => { if (Array.isArray(v[k])) b[k] = JSON.parse(JSON.stringify(v[k])); });
+          b.sideHead = !!v.sideHead;
+        }
         break;
       case "options": case "items": case "questions":
         if (Array.isArray(v)) b[edit.field] = v.slice();
