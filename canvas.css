@@ -30,6 +30,28 @@ html[data-ui=canvas] .build-list{order:2; flex:0 0 0; width:0; min-width:0; padd
   transition:flex-basis .2s ease, padding .2s ease}
 html[data-ui=canvas].cv-open .build-list{flex-basis:40%; border-left:1px solid var(--line); padding:44px 20px 24px; overflow-y:auto}
 html[data-ui=canvas].cv-open .build-preview{flex-basis:60%}
+/* A narrower window gives the panel a little more of itself, or the
+   settings are squeezed into a strip too thin to type in. */
+@media (max-width:1100px){
+  html[data-ui=canvas].cv-open .build-list{flex-basis:46%}
+  html[data-ui=canvas].cv-open .build-preview{flex-basis:54%}
+}
+/* The compact builder pins its preview along the bottom as a scaled strip,
+   and hides it on a short screen. Here the preview is the page being built,
+   so it stays where the wide layout has it. Three attributes, to beat the
+   compact rules' two whatever order the files load in. */
+html[data-ui=canvas][data-build=compact] .build-preview{position:static; display:flex; height:auto;
+  border-top:none; box-shadow:none; z-index:auto}
+html[data-ui=canvas][data-build=compact] .prev-hold{flex:1 1 auto}
+html[data-ui=canvas][data-build=compact] .build-list{padding-bottom:24px}
+/* On a phone there is no room for two halves, so the panel comes over the
+   preview, the whole width, and ✕ or Esc goes back to the page. */
+@media (max-width:760px){
+  html[data-ui=canvas] .build{position:relative}
+  html[data-ui=canvas].cv-open .build-list{position:absolute; inset:0; z-index:20; width:auto;
+    flex-basis:auto; border-left:none; background:var(--bg, var(--panel)); padding:48px 14px 24px}
+  html[data-ui=canvas].cv-open .build-preview{flex-basis:100%}
+}
 /* Motion that carries meaning has to survive reduced motion, which is on
    across the school's machines; this one only eases a width, so it may go. */
 @media (prefers-reduced-motion: reduce){

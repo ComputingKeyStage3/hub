@@ -557,7 +557,8 @@ function openTaskPicker(arr, inside, at){
         const top = bodyEl.scrollTop + 8;
         on = parts.filter(p => p.offsetTop <= top).pop() || parts[0];
         /* at the very bottom, the last ones can never reach the top */
-        if (bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 2) on = parts[parts.length - 1];
+        if (bodyEl.scrollHeight > bodyEl.clientHeight + 2 &&
+            bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 2) on = parts[parts.length - 1];
       }
       rail.querySelectorAll(".tp-jump").forEach(j => j.classList.toggle("on", !!on && j === on.__jump));
     }

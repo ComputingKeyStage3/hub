@@ -10,14 +10,16 @@
    The preview side is edit-mode.js, inside the lesson page. It reaches here
    through preview.html as hubPick, hubUnpick, hubEdit, hubEditDone and hubAdd.
 
-   Only on a wide screen for now. The compact builder (below 1100px) keeps
-   its own layout until the panel has a narrow form of its own. */
+   It works at every width; canvas.css has the narrow forms of the panel. */
 (function(){
   const KEY = "hub_builder_ui";
   let want = false;
   try{ want = localStorage.getItem(KEY) === "canvas"; }catch(e){}
   const root = document.documentElement;
-  const active = () => want && root.dataset.build !== "compact";
+  /* At every width: below 1100px the compact builder's own bar (Options,
+     Slides and Documents in the ⋯ menu) is kept, and canvas.css narrows the
+     panel, or on a phone lays it over the preview. */
+  const active = () => want;
 
   /* The lesson page in the preview reads this as it starts. sessionStorage
      is shared by the frames of this tab and by nothing else, so the old

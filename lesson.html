@@ -1780,6 +1780,9 @@ function startDocs(l){
   watchBars();
   docViewer = window.hubDocs.viewer({
     docs: l.docs, lessonId, before: $("setBtn"),
+    /* Being built in the new builder layout, the page is what is being worked
+       on, so a document waits for its button rather than taking half of it. */
+    quiet: document.documentElement.classList.contains("canvasedit"),
     docForPage: (i) => { const b = l.blocks && l.blocks[i]; return b && b.doc ? b.doc : null; }
   });
 }

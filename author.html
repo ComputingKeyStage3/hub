@@ -6885,7 +6885,8 @@ function fitPreview(){
   const frame = $("prev");
   const box = document.querySelector(".build-preview");
   if (!frame || !box) return;
-  const roomy = isCompact() && isRoomy() && !previewFull;
+  /* the new layout keeps the preview as the page itself at every width */
+  const roomy = isCompact() && isRoomy() && !previewFull && document.documentElement.dataset.ui !== "canvas";
   if (!roomy){
     frame.style.removeProperty("width");
     frame.style.removeProperty("height");
