@@ -216,6 +216,7 @@ function editorKit(b, body, ctx){
   function listField(label, key, help, onChange, rich){
     const changed = () => { if (onChange) onChange(); };
     const w = el("div","bfield");
+    w.dataset.key = key;
     w.appendChild(el("label","", label));
     b[key].forEach((val, k) => {
       const row = el("div","brow");
@@ -1575,8 +1576,10 @@ EDITORS.mc = function(b, k){
 };
 
 EDITORS.blanks = function(b, k){
-  const { F, add, settings } = k;
-  F("Instruction (optional)", "prompt");
+  const { F, R, add, settings } = k;
+  /* A rich box, not a line: an instruction is often a sentence or two, and
+     a one-line input hid most of what was being typed. */
+  R("Instruction (optional)", "prompt", { rows:2 });
   /* The sentence of a fill in the gaps, in a formatting box so it can have
      new lines, bold and code in it. What is saved keeps every answer inside
      [[ ]] as plain words, never as HTML: the marking on the lesson page, in
@@ -1612,8 +1615,8 @@ EDITORS.blanks = function(b, k){
 };
 
 EDITORS.order = function(b, k){
-  const { F, listField, settings } = k;
-  F("Instruction (optional)", "prompt");
+  const { F, R, listField, settings } = k;
+  R("Instruction (optional)", "prompt", { rows:2 });
   listField("Items in the CORRECT order", "items",
     "Students see them shuffled. Each item can hold a picture as well as words: paste one in.", null, true);
   settings(() => {

@@ -2151,7 +2151,9 @@ html.builder .loadscreen{z-index:90}
 .pg-item{padding:0 0 14px; margin:0 0 14px; border-bottom:1px solid var(--line)}
 .pg-item:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0}
 .pg-h{font-family:var(--display); font-size:var(--text-xl); font-weight:800;}
-.pg-t{color:var(--muted); font-size:var(--text-md); margin:0 0 8px}
+/* pre-line: an instruction is typed into a box with Enter in it, and its new
+   lines were being folded into one line on the page */
+.pg-t{color:var(--muted); font-size:var(--text-md); margin:0 0 8px; white-space:pre-line}
 .pg-item section{margin:0}
 /* A quiz can be set to keep the rest of its page shut until the pass mark is
    reached. This line stands where that work will appear. */
