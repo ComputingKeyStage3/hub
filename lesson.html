@@ -3449,7 +3449,10 @@ async function tryContinue(){
     if (workFrozen){ backToFeedback(); return; }
     /* a teacher reading the work goes on to the marked summary */
     if (viewParam !== null){ finishLesson(); return; }
-    if (finished && !spectate) return;             // on its way already
+    /* On its way already. Except home learning with a Revision task, which
+       can be gone back into from the summary to add more and handed in
+       again; a second press while it is sending waits at rocketUp. */
+    if (finished && !spectate && !homeRevisionBack()) return;
     askToHandInHome();
     return;
   }
@@ -9406,7 +9409,9 @@ const rMindmapTask = (b) => wrapExtra(b, window.rMindmap, "Mind map");
 function rReviseTask(b){
   const made = window.rRevise(b, { changed: markDirty, assessment: marksAtEnd(),
                                    kind: (k) => { if (reviseKinds[b.id]) reviseKinds[b.id](k); } });
-  fields[b.id] = { get: made.get, set: made.set };
+  /* onlyKeyWords and nudgeWords are for Hand in on home learning
+     (askToHandInHome in homelearning.js). */
+  fields[b.id] = { get: made.get, set: made.set, onlyKeyWords: made.onlyKeyWords, nudgeWords: made.nudgeWords };
   return {
     section: made.section,
     check: () => (b.required === false || made.done())
@@ -11988,6 +11993,14 @@ function renderPracticalComplete(){
      one under the work was the button pressed instead of Back to my work. */
 }
 
+/* Home learning with a Revision task in it can be gone back into from the
+   summary to add more: a revision resource is never finished, and the more
+   on it the more there is to test themselves with. Other home learning is
+   marked like a test and stays shut once handed in. */
+function homeRevisionBack(){
+  return !!(homePage && !spectate && !workFrozen && homePage.items.some(it => it.block.type === "revise"));
+}
+
 /* The screenshots handed in, small, under the tick. A teacher going down a
    class in View Work can see at a glance whether each one actually shows the
    work, without opening every page to find it. Read from the live task where
@@ -12610,7 +12623,7 @@ function openAskedRevision(){
             homeworkTasks().find(t => t.type === "revise");
   const v = b && fields[b.id] ? fields[b.id].get() : null;
   if (!b || !window.reviseKit.canRevise(v)) return;
-  openRevisePage(b, v, "Back to Practice", () => { location.href = "index.html?tab=practice"; });
+  openRevisePage(b, v, "Back to Revision", () => { location.href = "index.html?tab=practice"; });
 }
 /* Retake: home learning with a mark can be done again from blank, to get
    every question right. Each go before this one is kept as its score only,
@@ -13672,7 +13685,7 @@ function doneShell(title){
     note.innerHTML = lockIcon(17);
     note.appendChild(document.createTextNode(" Your teacher has locked this while they mark it, so it cannot be changed just now."));
     box.appendChild(note);
-  } else if (steps.length && !((assessPages || homePage) && !spectate) && !(practicalMarked() && !spectate)){
+  } else if (steps.length && (!((assessPages || homePage) && !spectate) || homeRevisionBack()) && !(practicalMarked() && !spectate)){
     /* Not for a marked assessment a student has handed in. They were told
        twice that there was no going back; their answers are under View my
        assessment, and a teacher's code is the way back in. Nor for a
@@ -13682,6 +13695,9 @@ function doneShell(title){
     /* Only a teacher, for home learning. Back to the top of its one page, not
        the last of its pages. */
     back.addEventListener("click", () => leaveSummary(homePage ? 0 : Math.max(0, steps.length - 1)));
+    /* On home learning it is laid over the corner rather than put above the
+       summary, so the summary sits exactly where it always has. */
+    if (homePage) back.classList.add("done-back-over");
     box.appendChild(back);
   }
   /* No title in the bar at the top: the summary says what it is in the big

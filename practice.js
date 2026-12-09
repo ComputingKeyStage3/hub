@@ -385,7 +385,21 @@
     }catch(e){ return null; }
   }
 
+  /* One finished lesson's saved work, for drawing what they made with its
+     Revision task. Null when it could not be had. */
+  async function workFor(lessonId){
+    if (OFFLINE || !token()) return null;
+    try{
+      const r = await fetch(API + "/api/work?lesson=" + encodeURIComponent(lessonId),
+                            { headers: { Authorization: "Bearer " + token() }, cache: "no-store" });
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d && d.data && typeof d.data === "object" ? d.data : null;
+    }catch(e){ return null; }
+  }
+
   window.practice = {
+    workFor,
     ACTIVITIES, revision,
     /* The ones with a page behind them. Everything else waits here until
        it is written. */

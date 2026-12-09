@@ -4571,6 +4571,10 @@
          left in it to read, which is what fresh() says. */
       addWords: (words) => addWords(String(words || "")),
       texts: () => items.filter(it => it.kind === "text").map(it => it.text),
+      /* everything on it now, kind and words, for telling a poster that is
+         only the key words from one with something of their own on it */
+      parts: () => items.map(it => ({ kind: it.kind, text: it.kind === "text" ? String(it.text || "") : "" })),
+      heading: () => b.heading || "Your title here",
       fresh: () => !base
     };
   };
