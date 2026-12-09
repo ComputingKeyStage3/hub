@@ -32,6 +32,31 @@
     .canvasedit .cv-text:focus{outline:1px dashed var(--muted, #888); outline-offset:3px}
     .canvasedit .cv-text:empty::before{content:attr(data-cv-empty); color:var(--muted, #888); font-weight:400}
     .canvasedit .pg-item:not(:has(> .pg-h)) > section > .prose:empty::before{content:"Type here"; color:var(--muted, #888)}
+    .canvasedit .rt.cv-rt{position:relative; border:none; background:none; box-shadow:none; border-radius:0; overflow:visible}
+    .canvasedit .cv-rt .rt-box{min-height:1.6em; padding:0; background:none; cursor:text}
+    .canvasedit .cv-rt .rt-box:focus{outline:1px dashed var(--muted, #888); outline-offset:3px; background:none}
+    .canvasedit .cv-rt .rt-bar{position:absolute; bottom:100%; left:-8px; top:auto; z-index:30; margin-bottom:8px;
+      width:max-content; max-width:calc(100vw - 24px); background:var(--panel, #fff); border:1px solid var(--line, #ccc);
+      border-radius:6px; box-shadow:0 4px 14px rgba(0,0,0,.12)}
+    .canvasedit .cv-rt.cv-below .rt-bar{bottom:auto; top:100%; margin:8px 0 0}
+    .canvasedit .cv-head .rt-box{font:inherit; font-weight:800; margin:0 0 8px}
+    .canvasedit .cv-head .rt-box p{margin:0}
+    .canvasedit .cv-tool{font:500 12px/1.2 var(--body, sans-serif); padding:3px 7px; min-height:0; min-width:0;
+      border:1px solid var(--text, #222); border-radius:4px; background:var(--panel, #fff); color:var(--text, #222);
+      cursor:pointer; box-shadow:none}
+    .canvasedit .cv-tool:hover{background:var(--panel-2, #f3f3f3)}
+    .canvasedit .cv-tools{display:inline-flex; gap:4px; margin-left:auto; padding-left:8px; opacity:0; transition:opacity .12s}
+    .canvasedit .pg-item:hover .cv-tools, .canvasedit .pg-item.cv-picked .cv-tools{opacity:1}
+    .canvasedit .cv-tick.on{background:var(--text, #222); color:var(--panel, #fff)}
+    .canvasedit .opt{display:flex; align-items:center}
+    .canvasedit .opt.cv-right{box-shadow:inset 3px 0 0 var(--mint, #2e9b6a)}
+    .canvasedit .cv-more{display:inline-block; margin:8px 0 0}
+    .canvasedit .cv-hint{font-size:12px; color:var(--muted, #888); margin:6px 0 0}
+    .canvasedit .cv-order .order-item{display:flex; align-items:center; gap:8px; cursor:default}
+    .canvasedit .cv-order .txt{flex:1}
+    .canvasedit .cv-num{color:var(--muted, #888); min-width:1.6em}
+    .canvasedit .pg-item:not(.cv-picked) .cv-more{opacity:.0}
+    .canvasedit .pg-item:hover .cv-more{opacity:1}
     .canvasedit .cv-pic{position:relative; cursor:grab; touch-action:none}
     .canvasedit .cv-pic:active{cursor:grabbing}
     .canvasedit .cv-resize{position:absolute; right:-6px; bottom:-6px; width:14px; height:14px;
@@ -56,6 +81,14 @@
   function cleanHtml(holder){
     const copy = holder.cloneNode(true);
     copy.querySelectorAll("img[data-img]").forEach(img => img.removeAttribute("src"));
+    /* tuneColours() mirrors a teacher's colours for dark mode as the page is
+       drawn, keeping the colour they chose in data-colour-was. Taken as it
+       stands, dark red would come back as the pale red shown on a dark page
+       and be saved over the real one. */
+    copy.querySelectorAll("[data-colour-was]").forEach(n => {
+      n.style.color = n.dataset.colourWas;
+      n.removeAttribute("data-colour-was");
+    });
     copy.querySelectorAll(".rt-tscroll").forEach(box => {
       while (box.firstChild) box.parentNode.insertBefore(box.firstChild, box);
       box.remove();
@@ -108,6 +141,232 @@
         if (e.key === "Enter"){ e.preventDefault(); node.blur(); }
       });
     }
+  }
+
+  /* A paragraph becomes the builder's own formatting box, put where the
+     paragraph was and dressed as it: the same editor the panel used, so the
+     bar has the same buttons and writes the same HTML, and there are not two
+     editors to keep in step. Its bar shows only while the paragraph is being
+     written in, floating above it rather than pushing the page down.
+
+     A picture pasted in is uploaded by the builder, which is this frame's
+     top window and holds the sign-in; it is the same function the panel's
+     box calls. */
+  function makeRich(prose){
+    if (prose.__cv) return;
+    makeRichAt(prose, idOf(prose), "html", cleanHtml(prose), { boxClass: "prose", placeholder: "Type here" });
+  }
+  /* Any rich field drawn on the page: `node` is replaced by the editor,
+     which starts from `html` (the lesson's own, never what the page drew
+     from it) and sends `field` up as it changes. */
+  function makeRichAt(node, id, field, html, o){
+    if (node.__cv || typeof window.richText !== "function") return null;
+    node.__cv = true;
+    const top = window.top;
+    const ed = window.richText(html || "", (out) => {
+      remember(id, field, out);
+      up({ hubEdit: { id, field, value: out } });
+    }, {
+      barOnFocus: true,
+      rows: 1,
+      lists: o.lists,
+      upload: (top && typeof top.pasteUpload === "function") ? (f, cb) => top.pasteUpload(f, cb) : undefined,
+      imageSrc: (imgId) => (typeof pictureSrc === "function") ? pictureSrc({ imgId }) : ""
+    });
+    ed.classList.add("cv-rt");
+    if (o.wrapClass) ed.classList.add(o.wrapClass);
+    const box = ed.querySelector(".rt-box");
+    if (box){
+      if (o.boxClass) box.classList.add(o.boxClass);
+      box.dataset.placeholder = o.placeholder || "Type here";
+    }
+    node.replaceWith(ed);
+    /* Above the paragraph unless that would put the bar behind the page's
+       own top edge (the progress strip, or the top of the scrolling stage),
+       in which case it hangs below instead. Measured each time it opens,
+       since the paragraph moves as the page scrolls. */
+    const place = () => {
+      const bar = ed.querySelector(".rt-bar");
+      if (!bar) return;
+      let edge = 0;
+      for (let n = ed.parentElement; n && n !== document.body; n = n.parentElement){
+        const o = getComputedStyle(n).overflowY;
+        if (o === "auto" || o === "scroll"){ edge = n.getBoundingClientRect().top; break; }
+      }
+      /* the lesson's title bar and its progress strip (#tracker) both sit
+         over the top of the page */
+      document.querySelectorAll("#tracker, header, .topbar").forEach(x => {
+        const r = x.getBoundingClientRect();
+        if (r.height && r.top < 200) edge = Math.max(edge, r.bottom);
+      });
+      ed.classList.toggle("cv-below", ed.getBoundingClientRect().top - bar.offsetHeight - 12 < edge);
+    };
+    ed.addEventListener("focusin", () => requestAnimationFrame(place));
+    /* the panel catches up once the paragraph is left, not on every key */
+    ed.addEventListener("focusout", (e) => {
+      const to = e.relatedTarget;
+      if (to && (ed.contains(to) || (to.closest && to.closest(".rt-palette, .rt-menu")))) return;
+      up({ hubEditDone: { id } });
+    });
+    return ed;
+  }
+
+  /* ---------- what the lesson really says ----------
+     The page shows a task the way a student sees it, which is not always
+     what was written: a question is folded onto one line for its heading,
+     a list is shuffled. So an editor starts from the lesson itself, the
+     copy the preview was drawn from (hub_preview), with anything typed
+     here since laid over it, because typing on the page does not reload
+     the preview and that copy is not written again until it does. */
+  const typed = {};
+  function remember(id, field, value){ (typed[id] = typed[id] || {})[field] = value; }
+  let cache = null;
+  function lessonBlocks(){
+    if (cache) return cache;
+    cache = new Map();
+    let data = null;
+    try{ data = JSON.parse(localStorage.getItem("hub_preview") || "null"); }catch(e){}
+    (function walk(arr){
+      (arr || []).forEach(b => {
+        if (!b) return;
+        if (b.id) cache.set(b.id, b);
+        if (b.blocks) walk(b.blocks);
+        if (b.options && b.type === "choice") b.options.forEach(o => walk(o.blocks));
+      });
+    })(data && data.blocks);
+    return cache;
+  }
+  function blockOf(id){
+    const b = lessonBlocks().get(id);
+    if (!b) return null;
+    return Object.assign(JSON.parse(JSON.stringify(b)), typed[id] || {});
+  }
+
+  /* Which field a task's heading on the page is. A question-like task puts
+     its question there; most others their own title. A prompt holding a code
+     box is left to the panel: the page draws the code apart from the words,
+     and writing back only the words would lose it. */
+  const PROMPT_HEAD = ["mc", "short", "order", "blanks", "pick"];
+  function headField(b){
+    if (!b) return "";
+    if (PROMPT_HEAD.indexOf(b.type) >= 0) return /<pre[\s>]/i.test(b.prompt || "") ? "" : "prompt";
+    return "title";
+  }
+
+  /* A small control drawn on the page for the teacher, never for a class. */
+  function tool(cls, text, title, run){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "cv-tool " + cls;
+    b.textContent = text;
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.addEventListener("mousedown", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); run(); });
+    return b;
+  }
+  /* A change to a list redraws the page, as a new option or a removed one
+     changes what is on it; typing in a line does not. */
+  function sendList(id, field, list, extra){
+    remember(id, field, list);
+    up({ hubEdit: { id, field, value: list } });
+    if (extra) Object.keys(extra).forEach(k => { remember(id, k, extra[k]); up({ hubEdit: { id, field: k, value: extra[k] } }); });
+    up({ hubEditDone: { id, reload: true } });
+  }
+
+  /* One line of a list typed into where it sits. Enter is a new line inside
+     it, as everywhere else on the page; the words are kept as HTML because
+     an option can hold a picture as well. */
+  function lineEditable(node, id, field, list, k){
+    node.contentEditable = "true";
+    node.classList.add("cv-text");
+    node.dataset.cvEmpty = "Type here";
+    node.addEventListener("click", (e) => e.preventDefault());   // not the radio behind it
+    node.addEventListener("input", () => {
+      list[k] = cleanHtml(node);
+      remember(id, field, list);
+      up({ hubEdit: { id, field: field + "." + k, value: list[k] } });
+    });
+    node.addEventListener("blur", () => up({ hubEditDone: { id } }));
+  }
+
+  /* Multiple choice: the options are typed into, the tick marks the right
+     one, and options are added and taken away here. */
+  function decorateMC(item, b){
+    const opts = item.querySelector(".opts");
+    if (!opts || opts.__cv) return;
+    opts.__cv = true;
+    const list = (b.options || []).slice();
+    const right = Number(b.answer);
+    Array.from(opts.querySelectorAll(":scope > .opt")).forEach((lab, k) => {
+      lab.classList.toggle("cv-right", k === right);
+      const words = lab.querySelector(":scope > span");
+      if (words) lineEditable(words, b.id, "options", list, k);
+      const tools = document.createElement("span");
+      tools.className = "cv-tools";
+      tools.appendChild(tool("cv-tick" + (k === right ? " on" : ""), "✓",
+        k === right ? "The right answer" : "Make this the right answer",
+        () => sendList(b.id, "options", list, { answer: k })));
+      tools.appendChild(tool("cv-del", "✕", "Remove this option", () => {
+        list.splice(k, 1);
+        /* the right answer keeps pointing at the same option */
+        let ans = right;
+        if (k < right) ans = right - 1;
+        else if (k === right) ans = 0;
+        sendList(b.id, "options", list, { answer: Math.max(0, Math.min(ans, list.length - 1)) });
+      }));
+      lab.appendChild(tools);
+    });
+    opts.after(tool("cv-more", "+ Add an option", "Add an option", () => {
+      /* with words in it: an empty option is left out of the compiled
+         lesson, so it would never reach the page to be typed into */
+      list.push("Option " + (list.length + 1));
+      sendList(b.id, "options", list);
+    }));
+  }
+
+  /* Put in order: a student gets the list shuffled, but it is written in
+     the right order, so that is how it is shown to edit. */
+  function decorateOrder(item, b){
+    const holder = item.querySelector(".order-list");
+    if (!holder || holder.__cv) return;
+    holder.__cv = true;
+    const list = (b.items || []).slice();
+    holder.innerHTML = "";
+    holder.classList.add("cv-order");
+    list.forEach((text, k) => {
+      const row = document.createElement("div");
+      row.className = "order-item";
+      const num = document.createElement("span");
+      num.className = "cv-num";
+      num.textContent = (k + 1) + ".";
+      row.appendChild(num);
+      const words = document.createElement("span");
+      words.className = "txt";
+      words.innerHTML = text;
+      lineEditable(words, b.id, "items", list, k);
+      row.appendChild(words);
+      const tools = document.createElement("span");
+      tools.className = "cv-tools";
+      if (k > 0) tools.appendChild(tool("cv-up", "↑", "Move up", () => {
+        [list[k - 1], list[k]] = [list[k], list[k - 1]]; sendList(b.id, "items", list);
+      }));
+      if (k < list.length - 1) tools.appendChild(tool("cv-down", "↓", "Move down", () => {
+        [list[k + 1], list[k]] = [list[k], list[k + 1]]; sendList(b.id, "items", list);
+      }));
+      tools.appendChild(tool("cv-del", "✕", "Remove this item", () => {
+        list.splice(k, 1); sendList(b.id, "items", list);
+      }));
+      row.appendChild(tools);
+      holder.appendChild(row);
+    });
+    const note = document.createElement("p");
+    note.className = "cv-hint";
+    note.textContent = "Written in the right order. Students see it shuffled.";
+    holder.after(note);
+    note.after(tool("cv-more", "+ Add an item", "Add an item", () => {
+      list.push("Item " + (list.length + 1)); sendList(b.id, "items", list);
+    }));
   }
 
   /* A picture can be dragged to the left, the middle or the right of the
@@ -203,10 +462,32 @@
   function decorate(){
     document.querySelectorAll(".pg-item").forEach(item => {
       if (!item.dataset.blockId) return;
-      const h = item.querySelector(":scope > .pg-h");
-      if (h) makeEditable(h, "title");
-      const prose = item.querySelector(":scope > section > .prose");
-      if (prose) makeEditable(prose, "html");
+      const b = blockOf(item.dataset.blockId);
+      let h = item.querySelector(":scope > .pg-h");
+      const head = headField(b);
+      /* No question written yet draws no heading, and then there would be
+         nowhere on the page to write one. */
+      /* once per task: after the first pass the heading is an editor and
+         no longer a .pg-h, and asking again made a second one */
+      const firstPass = !item.__cvHead;
+      item.__cvHead = true;
+      if (!h && head === "prompt" && firstPass){
+        h = document.createElement("h3");
+        h.className = "pg-h";
+        item.prepend(h);
+      }
+      if (h && !h.__cv && firstPass){
+        if (b && b.type === "text") makeEditable(h, "title");
+        else if (head === "prompt"){
+          makeRichAt(h, b.id, "prompt", b.prompt || "",
+            { wrapClass: "cv-head", boxClass: "pg-h", lists: false, placeholder: "Type the question" });
+        }
+        else if (head === "title" && b) makeEditable(h, "title");
+      }
+      if (b && b.type === "mc") decorateMC(item, b);
+      if (b && b.type === "order") decorateOrder(item, b);
+      const prose = item.querySelector(":scope > section > .prose:not(.rt-box)");
+      if (prose) makeRich(prose);
       makePicture(item);
       /* a + under every task on the page; the first one also gets one above */
       if (!item.__cvAdd){

@@ -28,6 +28,8 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.8.2", text:"New builder layout: write questions on the page, and edit multiple choice options and Put in order items there, with a tick for the right answer. The order and gap-fill instructions are now full formatting boxes. A task's instruction keeps the new lines typed into it." },
+  { v:"19.8.1", text:"New builder layout: paragraphs are formatted on the page itself. Select words to bring up the formatting bar (bold, colour, size, lists, tables and Remove formatting)." },
   { v:"19.8", text:"Builder: a new layout to try from the ⋯ menu. The lesson fills the screen; click a task to set it up on the right, type headings and paragraphs straight onto the page, drag pictures to move or resize them, and press + between tasks to add one." },
   { v:"19.7.6", text:"Revision resources on the student Revision tab are bigger: two across on a laptop, one on a phone or tablet." },
   { v:"19.7.5", text:"The Knowledge Organiser now shows on the student Revision tab for home learning that keeps its organiser inside the lesson, and opens full size in a pop-up." },

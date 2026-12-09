@@ -39,6 +39,8 @@ html[data-ui=canvas].cv-open .build-preview{flex-basis:60%}
 html[data-ui=canvas] .build-list .cv-hide{display:none !important}
 html[data-ui=canvas] .build-list .pageview,
 html[data-ui=canvas] .build-list .bcard:has(.bcard){border:none; box-shadow:none; background:none; padding:0; margin:0}
+html[data-ui=canvas] .bcard.cv-onpage > .bbody > .bfield{display:none}
+.cv-note{margin:0; font-size:13px}
 .cv-close{position:absolute; top:8px; right:10px; width:30px; height:30px; padding:0;
   border:1px solid var(--line); border-radius:4px; background:var(--panel); color:var(--text);
   font-size:14px; line-height:1; cursor:pointer}

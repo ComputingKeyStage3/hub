@@ -57,6 +57,30 @@
     const c = openCard(list);
     root.classList.toggle("cv-open", !!c);
     if (!c) return;
+    /* What a task has on the page is not offered again here, where a second
+       copy could fall out of step with it. A line in its place says where it
+       went, so a panel with little else left in it does not look broken. */
+    const keys = ON_PAGE[c.__block.type];
+    if (keys){
+      /* a question with a code box in it is still written in the panel (see
+         headField in edit-mode.js) */
+      const codeInPrompt = /<pre[\s>]/i.test(c.__block.prompt || "");
+      c.querySelectorAll(".bfield[data-key]").forEach(f => {
+        const k = f.dataset.key;
+        if (keys.indexOf(k) >= 0 && !(k === "prompt" && codeInPrompt)) f.classList.add("cv-hide");
+      });
+    }
+    const said = NOTES[c.__block.type];
+    if (said && !c.querySelector(".cv-note")){
+      const body = c.querySelector(":scope > .bbody");
+      if (body){
+        const note = document.createElement("p");
+        note.className = "hint cv-note";
+        note.textContent = said;
+        body.prepend(note);
+      }
+    }
+    if (c.__block.type === "text") c.classList.add("cv-onpage");
     for (let at = c; at && at !== list; at = at.parentElement){
       Array.from(at.parentElement.children).forEach(sib => {
         if (sib !== at && !sib.classList.contains("cv-close")) sib.classList.add("cv-hide");
@@ -104,13 +128,39 @@
   }
 
   /* ---------- edits made on the page itself ---------- */
+  const HEADING_IN_HEADING = ["text", "question", "frame", "link", "pastelink", "pdfview"];
+  /* What each kind has on the page now, so the panel does not offer a
+     second copy of it to fall out of step with. */
+  const ON_PAGE = {
+    mc: ["prompt", "options"], order: ["prompt", "items"],
+    short: ["prompt"], blanks: ["prompt"], pick: ["prompt"]
+  };
+  const NOTES = {
+    text: "Type the heading and the paragraph on the page. Select words there to format them.",
+    mc: "Write the question and the options on the page. The tick marks the right answer.",
+    order: "Write the instruction and the items on the page, in the right order.",
+    short: "Write the question on the page. The answers it accepts are set here.",
+    blanks: "Write the instruction on the page. The sentence with its gaps is set here.",
+    pick: "Write the question on the page. The cards are set here."
+  };
   function apply(edit){
     const b = compiledBlocks.get(edit.id);
     if (!b) return false;
     const v = edit.value;
     switch (edit.field){
       case "title":
-        if (b.type === "text") b.heading = v; else b.title = v;
+        /* the field a task's heading is drawn from (the lesson page's
+           brief.title for each kind) */
+        if (HEADING_IN_HEADING.indexOf(b.type) >= 0) b.heading = v; else b.title = v;
+        break;
+      /* Fields the page edits under their own names. Lists come whole when a
+         line is added, removed or moved, and one line at a time as it is
+         typed in ("options.2"). */
+      case "prompt": case "answer":
+        b[edit.field] = v;
+        break;
+      case "options": case "items":
+        if (Array.isArray(v)) b[edit.field] = v.slice();
         break;
       case "html":
         /* An older paragraph kept its heading inside its HTML, and the page
@@ -130,7 +180,11 @@
       case "align":
         b.align = v === "left" ? "" : v;
         break;
-      default: return false;
+      default: {
+        const m = /^(options|items)\.(\d+)$/.exec(edit.field);
+        if (!m || !Array.isArray(b[m[1]])) return false;
+        b[m[1]][Number(m[2])] = v;
+      }
     }
     /* Not schedulePreview: the page already shows this, and reloading it
        under the teacher's caret is the one thing typing on it cannot have.
@@ -166,7 +220,12 @@
     if (d.hubUnpick) closePanel();
     else if (d.hubEdit) apply(d.hubEdit);
     /* the panel catches up once the teacher is done with that text */
-    else if (d.hubEditDone){ if (root.classList.contains("cv-open")) render(); }
+    else if (d.hubEditDone){
+      if (root.classList.contains("cv-open")) render();
+      /* a line added, taken away or moved changes the page, so it is drawn
+         again; typing in a line never asks for this */
+      if (d.hubEditDone.reload) schedulePreview();
+    }
     else if (d.hubAdd) addAt(d.hubAdd);
     /* hubPick is author-extras.js's, which opens the task; trimPanel follows */
   });
