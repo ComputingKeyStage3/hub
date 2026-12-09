@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.8.6", text:"New builder layout: Python and web page starter code is typed into the code editor on the page, the same one the class uses, and can be run there." },
   { v:"19.8.5", text:"New builder layout: Label a picture boxes are drawn, moved, sized and named on the picture itself, and the right spot in Click the right spot is dragged into place on the page." },
   { v:"19.8.4", text:"New builder layout: tables are typed into on the page. Click a cell for a small pop-up to make it an answer box, accept other answers, add a picture, or add and delete rows and columns." },
   { v:"19.8.3", text:"New builder layout: quizzes are written on the page with every question laid out, ticks for the right answers and buttons to add or remove. Fill the gaps sentences and Pick one card words are typed on the page too." },

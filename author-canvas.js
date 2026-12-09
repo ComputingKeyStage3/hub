@@ -134,7 +134,8 @@
   const ON_PAGE = {
     mc: ["prompt", "options"], order: ["prompt", "items"],
     short: ["prompt"], blanks: ["prompt", "text"], pick: ["prompt"],
-    quiz: ["quizq", "quizopts"], table: ["grid"], label: ["labelpic"], hotspot: ["hotspotpic"]
+    quiz: ["quizq", "quizopts"], table: ["grid"], label: ["labelpic"], hotspot: ["hotspotpic"],
+    ide: ["starter"], web: ["html", "css", "js"]
   };
   const NOTES = {
     text: "Type the heading and the paragraph on the page. Select words there to format them.",
@@ -143,6 +144,8 @@
     short: "Write the question on the page. The answers it accepts are set here.",
     blanks: "Write the instruction and the sentence on the page. Extra wrong words for the dropdowns are set here.",
     pick: "Write the question and the words on each card on the page. A card's picture is set here.",
+    ide: "Type the starter code into the editor on the page. What they can do with it, the checklist and the hints are set here.",
+    web: "Type each file's starting code into the editor on the page. Which files they have, and what they can do, are set here.",
     label: "Draw the boxes and type their words on the picture on the page. The picture itself is chosen here.",
     hotspot: "Place the right spot on the picture on the page. The picture itself is chosen here.",
     table: "Type into the table on the page. Click a cell there to make it an answer box, add a picture or change its row or column.",
@@ -162,6 +165,7 @@
          line is added, removed or moved, and one line at a time as it is
          typed in ("options.2"). */
       case "prompt": case "answer": case "text": case "rich":
+      case "starter": case "html": case "css": case "js":
         b[edit.field] = v;
         break;
       case "spots":

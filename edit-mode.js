@@ -889,6 +889,43 @@
      which shrinks the preview, and the cell moves out from under it */
   window.addEventListener("resize", () => { if (ttPop && ttPop.__place) ttPop.__place(); });
 
+  /* ---------- Code ----------
+     The starter program is typed into the editor the class will see, with
+     its colours, indents and line numbers, rather than into a plain box in
+     the panel. What is typed is the starter, so it is sent as the starter;
+     a web task sends whichever file's tab is open. Code carried in from an
+     earlier task (startFrom) is not the teacher's to type, so that is left
+     alone, and a read-only example is made writable here only. */
+  const WEB_FIELD = { "index.html": "html", "style.css": "css", "script.js": "js" };
+  function decorateCode(item, b){
+    const sec = item.querySelector("section.ide");
+    if (!sec || sec.__cv) return;
+    const ta = sec.querySelector("textarea");
+    if (!ta) return;
+    sec.__cv = true;
+    if (b.type === "ide" && b.startFrom) return;
+    ta.readOnly = false;
+    sec.classList.add("cv-code");
+    ta.addEventListener("input", () => {
+      let field = "starter";
+      if (b.type === "web"){
+        const tab = sec.querySelector(".web-file.on");
+        field = tab && WEB_FIELD[tab.dataset.file];
+        if (!field) return;   // a file a student added is not a starter
+      }
+      remember(b.id, field, ta.value);
+      up({ hubEdit: { id: b.id, field: field, value: ta.value } });
+    });
+    ta.addEventListener("focus", () => pick(b.id));
+    ta.addEventListener("blur", () => up({ hubEditDone: { id: b.id } }));
+    const hint = document.createElement("p");
+    hint.className = "cv-hint";
+    hint.textContent = b.type === "web"
+      ? "Type the starting code for each file here. Running it works as it will for the class."
+      : "Type the starter code here. Running it works as it will for the class.";
+    sec.after(hint);
+  }
+
   /* ---------- Shapes on a picture ----------
      Label a picture and Click the right spot are both set by placing things
      on the picture, so they are placed on the picture here, where it is the
@@ -1228,6 +1265,7 @@
       if (b && b.type === "table") decorateTable(item, b);
       if (b && b.type === "label") decorateLabel(item, b);
       if (b && b.type === "hotspot") decorateHotspot(item, b);
+      if (b && (b.type === "ide" || b.type === "web")) decorateCode(item, b);
       const prose = item.querySelector(":scope > section > .prose:not(.rt-box)");
       if (prose) makeRich(prose);
       makePicture(item);
