@@ -30,6 +30,15 @@
     .canvasedit .pg-item.cv-picked{outline:2px solid var(--amber, #DC8A3E)}
     .canvasedit .cv-text{cursor:text; border-radius:3px}
     .canvasedit .cv-text:focus{outline:1px dashed var(--muted, #888); outline-offset:3px}
+    .canvasedit .pg-item:not(.cv-picked) > .cv-blank:empty:not(:focus){display:none}
+    .canvasedit .ide-tag{display:none}
+    .canvasedit #briefTitle, .canvasedit #briefText{min-width:6em; cursor:text}
+    .canvasedit .cv-addpage{flex:none; width:24px; height:24px; margin-left:6px; border-radius:50%; border:1px dashed var(--muted, #888);
+      background:var(--panel, #fff); color:var(--text, #222); font:600 14px/1 var(--body, sans-serif); cursor:pointer; padding:0}
+    .canvasedit .cv-emptyadd{display:block; margin:48px auto; padding:14px 22px; border:1.5px dashed var(--line-2, #ccc);
+      border-radius:var(--rad-md, 12px); background:var(--panel, #fff); color:var(--text, #222); font:600 15px/1.2 var(--body, sans-serif); cursor:pointer}
+    .canvasedit .cv-emptyadd:hover{border-style:solid; border-color:var(--amber, #DC8A3E); color:var(--amber-dark, #a85f1c)}
+    .canvasedit .cv-addpage:hover{border-style:solid; border-color:var(--amber, #DC8A3E)}
     .canvasedit .cv-text:empty::before{content:attr(data-cv-empty); color:var(--muted, #888); font-weight:400}
     .canvasedit .pg-item:not(:has(> .pg-h)) > section > .prose:empty::before{content:"Type here"; color:var(--muted, #888)}
     .canvasedit .rt.cv-rt{position:relative; border:none; background:none; box-shadow:none; border-radius:0; overflow:visible}
@@ -41,13 +50,15 @@
     .canvasedit .cv-rt.cv-below .rt-bar{bottom:auto; top:100%; margin:8px 0 0}
     .canvasedit .cv-head .rt-box{font:inherit; font-weight:800; margin:0 0 8px}
     .canvasedit .cv-head .rt-box p{margin:0}
-    .canvasedit .cv-tool{font:500 12px/1.2 var(--body, sans-serif); padding:3px 7px; min-height:0; min-width:0;
-      border:1px solid var(--text, #222); border-radius:4px; background:var(--panel, #fff); color:var(--text, #222);
+    /* small, but drawn as the site draws its buttons: the soft line, the
+       body font and amber on hover */
+    .canvasedit .cv-tool{font:600 12px/1.2 var(--body, sans-serif); padding:4px 9px; min-height:0; min-width:0;
+      border:1.5px solid var(--line-2, #ccc); border-radius:var(--rad-sm, 8px); background:var(--panel, #fff); color:var(--text, #222);
       cursor:pointer; box-shadow:none}
-    .canvasedit .cv-tool:hover{background:var(--panel-2, #f3f3f3)}
+    .canvasedit .cv-tool:hover{border-color:var(--amber, #DC8A3E); color:var(--amber-dark, #a85f1c)}
     .canvasedit .cv-tools{display:inline-flex; gap:4px; margin-left:auto; padding-left:8px; opacity:0; transition:opacity .12s}
     .canvasedit .pg-item:hover .cv-tools, .canvasedit .pg-item.cv-picked .cv-tools{opacity:1}
-    .canvasedit .cv-tick.on{background:var(--text, #222); color:var(--panel, #fff)}
+    .canvasedit .cv-tick.on{background:var(--mint, #2e9b6a); border-color:var(--mint, #2e9b6a); color:#fff}
     .canvasedit .opt{display:flex; align-items:center}
     .canvasedit .opt.cv-right{box-shadow:inset 3px 0 0 var(--mint, #2e9b6a)}
     .canvasedit .cv-more{display:inline-block; margin:8px 0 0}
@@ -75,7 +86,7 @@
     .canvasedit .cv-tt-on{outline:2px solid var(--amber, #DC8A3E); outline-offset:-2px}
     .canvasedit .cv-ttbar{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 0}
     .canvasedit .cv-ttbar .cv-more{margin:0}
-    .canvasedit .cv-tool.on{background:var(--text, #222); color:var(--panel, #fff)}
+    .canvasedit .cv-tool.on{background:color-mix(in srgb, var(--amber, #DC8A3E) 14%, var(--panel, #fff)); border-color:var(--amber, #DC8A3E); color:var(--amber-dark, #a85f1c)}
     .canvasedit .cv-ttpop{position:fixed; z-index:60; width:360px; max-height:calc(100vh - 16px); overflow:auto; max-width:calc(100vw - 16px);
       background:var(--panel, #fff); color:var(--text, #222); border:1px solid var(--line, #ccc);
       border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.14); padding:8px 10px; font-size:13px}
@@ -83,8 +94,8 @@
     .canvasedit .cv-ttrow:last-child{margin:0}
     .canvasedit .cv-ttlab{width:84px; flex:none; font-size:11px; color:var(--muted, #888)}
     .canvasedit .cv-ttinput{flex:1; min-width:0; font:13px/1.2 var(--body, sans-serif); padding:4px 6px;
-      border:1px solid var(--text, #222); border-radius:4px; background:var(--panel, #fff); color:var(--text, #222)}
-    .canvasedit .cv-seg.on{background:var(--text, #222); color:var(--panel, #fff)}
+      border:1.5px solid var(--line-2, #ccc); border-radius:var(--rad-sm, 8px); background:var(--panel, #fff); color:var(--text, #222)}
+    .canvasedit .cv-seg.on{background:color-mix(in srgb, var(--amber, #DC8A3E) 14%, var(--panel, #fff)); border-color:var(--amber, #DC8A3E); color:var(--amber-dark, #a85f1c)}
     .canvasedit .cv-danger{border-color:var(--red, #c0392b); color:var(--red, #c0392b)}
     .canvasedit .cv-labelpic, .canvasedit .cv-hotpic{cursor:crosshair; touch-action:none}
     .canvasedit .cv-lspot{position:absolute; box-sizing:border-box; border:2px solid var(--amber, #DC8A3E);
@@ -172,6 +183,7 @@
     node.classList.add("cv-text");
     node.dataset.cvField = field;
     if (field === "title") node.dataset.cvEmpty = "Add a heading";
+    if (field === "brieftext") node.dataset.cvEmpty = "Add an instruction";
     let sent = false;
     node.addEventListener("input", () => {
       sent = true;
@@ -1232,7 +1244,89 @@
     return b;
   }
 
+  /* Which kinds draw a heading and an instruction line above themselves,
+     from the builder's BLANK templates. The ones written as a question
+     (headField) are not here: their question is their heading. */
+  const BRIEF = {};
+  ["picture","pastelink","ide","web","scratch","question","quiz","extension","group","choice",
+   "image","photoshop","blender","embed","video","pdfview","frame","link","notes","helper",
+   "mindmap","revise","board","poster","pixels","boardgame","hangman","noughts","quest",
+   "swipe","boss","storyboard","keywords","label","hotspot","binary","binadd","table",
+   "password","caesar"].forEach(t => { BRIEF[t] = [true, true]; });
+  BRIEF.text = [true, false];
+  ["question", "boss"].forEach(t => { BRIEF[t] = [true, false]; });
+  delete BRIEF.picture;       // a picture's words are its caption, under it
+
+  /* ---------- the page itself ----------
+     The page's title and subtitle are the ones at the top of the lesson,
+     typed where they are; the progress bar is how pages are gone between,
+     with a + at its end for a new one. The builder follows whichever page
+     is on show, so the panel and the page never disagree about it. */
+  function pageBits(){
+    const title = document.getElementById("briefTitle");
+    const text = document.getElementById("briefText");
+    if (title && !title.__cv){
+      title.__cv = true;
+      title.contentEditable = "true";
+      title.classList.add("cv-text");
+      title.dataset.cvEmpty = "Untitled page";
+      title.addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); title.blur(); } });
+      title.addEventListener("input", () => up({ hubPageEdit: { field: "title", value: title.innerText.trim() } }));
+      title.addEventListener("focus", () => up({ hubPagePick: true }));
+    }
+    if (text && !text.__cv){
+      text.__cv = true;
+      text.contentEditable = "true";
+      text.classList.add("cv-text");
+      text.dataset.cvEmpty = "Add a subtitle";
+      text.addEventListener("input", () => up({ hubPageEdit: { field: "task", value: text.innerText.replace(/\n+$/, "") } }));
+      text.addEventListener("focus", () => up({ hubPagePick: true }));
+    }
+    /* an empty subtitle is still somewhere to type one */
+    if (text) text.hidden = false;
+    const brief = document.getElementById("brief");
+    if (brief) brief.hidden = false;
+    const tracker = document.getElementById("tracker");
+    if (tracker && !tracker.querySelector(".cv-addpage")){
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "cv-addpage";
+      plus.textContent = "+";
+      plus.title = "Add a page at the end";
+      plus.setAttribute("aria-label", "Add a page at the end");
+      plus.addEventListener("click", (e) => { e.stopPropagation(); up({ hubPageAdd: true }); });
+      tracker.appendChild(plus);
+    }
+  }
+  /* A page with nothing on it yet has one button, to put the first task on it:
+  the + between tasks needs a task to sit beside. */
+  function emptyPages(){
+    document.querySelectorAll("section.pagegroup").forEach(group => {
+      const empty = !group.querySelector(".pg-item");
+      let btn = group.querySelector(":scope > .cv-emptyadd");
+      if (empty && !btn){
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cv-emptyadd";
+        btn.textContent = "+ Add a task";
+        btn.addEventListener("click", (e) => { e.stopPropagation(); up({ hubAdd: { page: true } }); });
+        group.appendChild(btn);
+      } else if (!empty && btn) btn.remove();
+    });
+  }
+  /* which page is on show, told to the builder each time it changes */
+  let shownStep = -1;
+  function followSteps(){
+    try{
+      const at = Number(sessionStorage.getItem("hub_preview_step") || 0);
+      if (at !== shownStep){ shownStep = at; up({ hubPageShown: at }); }
+    }catch(e){}
+  }
+
   function decorate(){
+    pageBits();
+    emptyPages();
+    followSteps();
     document.querySelectorAll(".pg-item").forEach(item => {
       if (!item.dataset.blockId) return;
       const b = blockOf(item.dataset.blockId);
@@ -1256,6 +1350,26 @@
             { wrapClass: "cv-head", boxClass: "pg-h", lists: false, placeholder: "Type the question" });
         }
         else if (head === "title" && b) makeEditable(h, "title");
+      }
+      /* Every kind with a heading or an instruction line has both on the
+         page, empty ones included: an empty line shows only while its task
+         is picked, so the page reads as the class will see it otherwise. */
+      if (b && firstPass && BRIEF[b.type] && head !== "prompt"){
+        if (!h && BRIEF[b.type][0]){
+          h = document.createElement("h3");
+          h.className = "pg-h cv-blank";
+          item.prepend(h);
+          makeEditable(h, "title");
+        }
+        if (BRIEF[b.type][1]){
+          let line = item.querySelector(":scope > .pg-t");
+          if (!line){
+            line = document.createElement("p");
+            line.className = "pg-t cv-blank";
+            if (h) h.after(line); else item.prepend(line);
+          }
+          makeEditable(line, "brieftext");
+        }
       }
       if (b && b.type === "mc") decorateMC(item, b);
       if (b && b.type === "order") decorateOrder(item, b);

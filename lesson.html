@@ -5897,12 +5897,16 @@ function rPage(b){
        it, because that level is the thing being marked. Every level is
        still one press away on the bar above it. */
     if (markingView && seatsOfLevels().length) fallback = "student";
+    /* Being built in the new builder layout, every task is there to be
+       written, so nothing waits behind a quiz and there is no choice to make. */
+    if (document.documentElement.classList.contains("canvasedit")) return "all";
     return (teacherLooking() && teacherPick !== null) ? teacherPick : fallback;
   }
   function paintTeacherBar(){
     const seats = seatsOfLevels();
     const anyHold = items.some(e => e.built.hold && e.built.hold.on());
-    teacherBar.hidden = !teacherLooking() || (!seats.length && !anyHold);
+    teacherBar.hidden = !teacherLooking() || (!seats.length && !anyHold) ||
+      document.documentElement.classList.contains("canvasedit");
     if (teacherBar.hidden) return;
     const now = viewMode();
     teacherBar.innerHTML = "";

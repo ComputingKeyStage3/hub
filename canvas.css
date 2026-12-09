@@ -8,13 +8,34 @@ html[data-ui=canvas] .build-palette,
 html[data-ui=canvas] .build-split,
 html[data-ui=canvas] .prevfloat{display:none}
 
-/* The pages and the open page's title, above the preview. */
-.cv-bar{display:none}
-html[data-ui=canvas] .cv-bar{display:flex; align-items:center; gap:14px; flex-wrap:wrap;
-  padding:6px 16px; border-bottom:1px solid var(--line); background:var(--panel)}
-html[data-ui=canvas] .cv-bar .pagestrip{margin:0; padding:0; border:none; background:none; flex:0 1 auto; min-width:0}
-html[data-ui=canvas] .cv-bar .pv-top{margin:0; padding:0; border:none; flex:1 1 320px; min-width:0}
-html[data-ui=canvas] .cv-bar .pv-eyebrow{display:none}
+/* Pages are gone between on the preview's progress bar and the page's title
+   and subtitle are typed at the top of it, so the strip of pages and the
+   page's title box are not drawn here. The page's other settings (its lock,
+   its ⋯ menu, its switches) show in the panel when the page title is picked. */
+html[data-ui=canvas] #pageStrip{display:none}
+html[data-ui=canvas]:not(.cv-pagemode) .build-list .pv-top{display:none}
+html[data-ui=canvas].cv-pagemode .build-list .pageview > :not(.pv-top){display:none}
+html[data-ui=canvas] .build-list .pv-top .pv-title,
+html[data-ui=canvas] .build-list .pv-top .pv-sub,
+html[data-ui=canvas] .build-list .pv-top .pv-sublabel,
+html[data-ui=canvas] .build-list .pv-top > .optrow{display:none}
+/* The page's panel lays its ⋯ menu out as a column of the panel's own
+   buttons, under a heading, rather than two bare icons with a menu behind one. */
+html[data-ui=canvas].cv-pagemode .build-list .pv-eyebrow{font:700 var(--text-lg)/1.2 var(--body); color:var(--text);
+  letter-spacing:0; text-transform:none; margin:0 0 12px}
+html[data-ui=canvas].cv-pagemode .build-list .pv-row{display:block}
+html[data-ui=canvas].cv-pagemode .build-list .pv-tools{display:flex; flex-direction:column; align-items:stretch; gap:6px}
+html[data-ui=canvas].cv-pagemode .build-list .pv-tools button.pv-morebtn{display:none}
+html[data-ui=canvas].cv-pagemode .build-list .menuwrap{display:block; width:100%}
+html[data-ui=canvas].cv-pagemode .build-list .pv-menu{display:flex !important; flex-direction:column; gap:6px;
+  position:static; box-shadow:none; border:none; padding:0; background:none; min-width:0; width:100%}
+html[data-ui=canvas].cv-pagemode .build-list .pv-tools button{display:flex; align-items:center; gap:8px; width:100%;
+  justify-content:flex-start; text-align:left; font:600 13px/1.2 var(--body); padding:7px 10px; min-height:0;
+  border:1.5px solid var(--line-2); border-radius:var(--rad-sm); background:var(--panel); color:var(--text)}
+html[data-ui=canvas].cv-pagemode .build-list .pv-tools button:hover{border-color:var(--amber); color:var(--amber-dark)}
+html[data-ui=canvas].cv-pagemode .build-list .pv-tools button.danger{color:var(--red, #c0392b)}
+html[data-ui=canvas].cv-pagemode .build-list .lockbtn::after{content:attr(title)}
+html[data-ui=canvas].cv-pagemode .build-list .pv-menu-note{margin:4px 0 0; font-size:13px; color:var(--muted)}
 
 /* The preview fills the room and the panel waits at zero width. Opening it
    is a change of two widths, which is the quick shrink: 200ms, so it reads
@@ -64,18 +85,22 @@ html[data-ui=canvas] .build-list .bcard:has(.bcard){border:none; box-shadow:none
 html[data-ui=canvas] .bcard.cv-onpage > .bbody > .bfield{display:none}
 .cv-note{margin:0; font-size:13px}
 .cv-close{position:absolute; top:8px; right:10px; width:30px; height:30px; padding:0;
-  border:1px solid var(--line); border-radius:4px; background:var(--panel); color:var(--text);
+  border:1.5px solid var(--line-2); border-radius:var(--rad-sm); background:var(--panel); color:var(--text);
   font-size:14px; line-height:1; cursor:pointer}
-.cv-close:hover{border-color:var(--text)}
+.cv-close:hover{border-color:var(--amber); color:var(--amber-dark)}
 
-/* Settings controls are quiet: a thin dark outline, small type, a small box
-   and only a little rounding. The panel is full of them, and drawn the way
-   the lesson's own buttons are they shouted over the task being set up. */
+/* Settings controls are quiet: small type, a small box and a little
+   rounding, so the panel full of them does not shout over the task being set
+   up. They are still the site's own buttons, only smaller: the soft line
+   round them, the body font, amber when pointed at and when switched on. */
 html[data-ui=canvas] .build-list .bcard .bbody button:not(.btn-primary):not(.cv-close),
 html[data-ui=canvas] .build-list .bcard .bbody select{
-  font-size:13px; line-height:1.2; padding:4px 9px; min-height:0;
-  border:1px solid var(--text); border-radius:4px; background:var(--panel);
-  color:var(--text); box-shadow:none; font-weight:500}
-html[data-ui=canvas] .build-list .bcard .bbody button:not(.btn-primary):not(.cv-close):hover{background:var(--panel-2)}
+  font:600 13px/1.2 var(--body); padding:5px 10px; min-height:0;
+  border:1.5px solid var(--line-2); border-radius:var(--rad-sm); background:var(--panel);
+  color:var(--text); box-shadow:none}
+html[data-ui=canvas] .build-list .bcard .bbody button:not(.btn-primary):not(.cv-close):hover{
+  border-color:var(--amber); color:var(--amber-dark); background:var(--panel)}
 html[data-ui=canvas] .build-list .bcard .bbody button.on,
-html[data-ui=canvas] .build-list .bcard .bbody button[aria-pressed=true]{background:var(--text); color:var(--panel)}
+html[data-ui=canvas] .build-list .bcard .bbody button.right,
+html[data-ui=canvas] .build-list .bcard .bbody button[aria-pressed=true]{
+  background:color-mix(in srgb, var(--amber) 14%, var(--panel)); border-color:var(--amber); color:var(--amber-dark)}

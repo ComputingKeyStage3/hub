@@ -97,6 +97,7 @@ function editorKit(b, body, ctx){
     if (!row || !row.classList.contains("optrow")) row = add(el("div","optrow"));
     const btn = el("button","optlink","+ " + name);
     btn.type = "button";
+    btn.dataset.key = key;   // the new layout hides it with its field
     btn.addEventListener("click", () => {
       reveal(b, key);
       focusField(redraw(), key);

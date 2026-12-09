@@ -54,11 +54,27 @@
     if (!active()) return;
     const list = document.getElementById("list");
     if (!list) return;
-    moveBars(list);
     list.querySelectorAll(".cv-hide").forEach(x => x.classList.remove("cv-hide"));
-    const c = openCard(list);
-    root.classList.toggle("cv-open", !!c);
+    const c = pageMode ? null : openCard(list);
+    root.classList.toggle("cv-open", !!c || pageMode);
+    root.classList.toggle("cv-pagemode", pageMode);
+    closeButton(list);
+    if (pageMode){
+      /* the page's own settings: everything that is not one of its tasks,
+         less its title and subtitle, which are typed on the page */
+      list.querySelectorAll(".bcard").forEach(x => x.classList.add("cv-hide"));
+      return;
+    }
     if (!c) return;
+    /* A task's heading and instruction line are typed on the page above it. */
+    if (BRIEF_KEYS[c.__block.type]){
+      BRIEF_KEYS[c.__block.type].forEach(k => c.querySelectorAll(
+        ':scope > .bbody > .bfield[data-key="' + k + '"], :scope > .bbody > .optrow > .optlink[data-key="' + k + '"]')
+        .forEach(f => f.classList.add("cv-hide")));
+      c.querySelectorAll(":scope > .bbody > .optrow").forEach(r => {
+        if (!r.querySelector(".optlink:not(.cv-hide)")) r.classList.add("cv-hide");
+      });
+    }
     /* What a task has on the page is not offered again here, where a second
        copy could fall out of step with it. A line in its place says where it
        went, so a panel with little else left in it does not look broken. */
@@ -71,6 +87,11 @@
         const k = f.dataset.key;
         if (keys.indexOf(k) >= 0 && !(k === "prompt" && codeInPrompt)) f.classList.add("cv-hide");
       });
+    }
+    /* controls the page has as well: adding and taking away a question */
+    if (c.__block.type === "quiz"){
+      c.querySelectorAll(".qsub-head button").forEach(x => x.classList.add("cv-hide"));
+      c.querySelectorAll(":scope > .bbody > button").forEach(x => { if (/question/i.test(x.textContent)) x.classList.add("cv-hide"); });
     }
     const said = NOTES[c.__block.type];
     if (said && !c.querySelector(".cv-note")){
@@ -88,34 +109,59 @@
         if (sib !== at && !sib.classList.contains("cv-close")) sib.classList.add("cv-hide");
       });
     }
-    if (!list.querySelector(":scope > .cv-close")){
-      const x = document.createElement("button");
-      x.type = "button";
-      x.className = "cv-close";
-      x.title = "Close (Esc)";
-      x.setAttribute("aria-label", "Close the settings");
-      x.textContent = "✕";
-      x.addEventListener("click", closePanel);
-      list.prepend(x);
-    }
+  }
+  function closeButton(list){
+    if (list.querySelector(":scope > .cv-close")) return;
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "cv-close";
+    x.title = "Close (Esc)";
+    x.setAttribute("aria-label", "Close the settings");
+    x.textContent = "✕";
+    x.addEventListener("click", closePanel);
+    list.prepend(x);
   }
 
-  /* The pages, and the open page's own title and buttons, live in a bar
-     above everything rather than in the panel, which is shut most of the
-     time. They are drawn fresh by every render(), so they are moved across
-     every time, and whatever was there from last time goes. */
-  function moveBars(list){
-    const bar = document.getElementById("cvBar");
-    if (!bar) return;
-    const strip = list.querySelector("#pageStrip");
-    const top = list.querySelector(".pv-top");
-    if (!strip && !top) return;
-    bar.innerHTML = "";
-    if (strip) bar.appendChild(strip);
-    if (top) bar.appendChild(top);
+  /* Pages are gone between on the preview's progress bar, and the open
+     page's title and subtitle are typed at the top of it. What else a page
+     has (its lock, its switches, moving, copying and deleting it) is in the
+     panel, which opens on the page when its title is clicked. */
+  let pageMode = false;
+  /* the heading and instruction fields each kind has on the page (see
+     BRIEF in edit-mode.js) */
+  const BRIEF_KEYS = {};
+  ["pastelink","ide","web","scratch","extension","group","choice","image","photoshop","blender",
+   "embed","video","pdfview","frame","link","notes","helper","mindmap","revise","board","poster",
+   "pixels","boardgame","hangman","noughts","quest","swipe","storyboard","keywords","label",
+   "hotspot","binary","binadd","table","password","caesar","quiz"]
+    .forEach(t => { BRIEF_KEYS[t] = ["title", "heading", "task", "note"]; });
+  BRIEF_KEYS.question = ["heading"];
+  BRIEF_KEYS.boss = ["title"];
+  /* which builder page a preview step is: previewStepOf, run backwards */
+  function pageAtStep(step){
+    for (let i = 0; i < lesson.blocks.length; i++){
+      if (previewStepOf(i) <= step && step < previewStepOf(i + 1)) return lesson.blocks[i];
+    }
+    return null;
+  }
+  function followPage(step){
+    const p = pageAtStep(step);
+    if (!p || p.type !== "page" || p === openPageRef) return;
+    /* not tellPreview: the preview is already on it */
+    openPageRef = p;
+    render();
+  }
+  function pagePanel(){
+    if (!openPageRef) return;
+    pageMode = true;
+    render();
+  }
+  function addPageAtEnd(){
+    if (typeof addPage === "function") addPage();
   }
 
   function closePanel(){
+    pageMode = false;
     const page = typeof openPageRef !== "undefined" ? openPageRef : null;
     const fold = (arr) => (arr || []).forEach(b => {
       if (!b || b.type === "page") return;
@@ -170,6 +216,11 @@
       case "starter": case "html": case "css": case "js":
         b[edit.field] = v;
         break;
+      case "brieftext":
+        /* the line under a heading: a video, an embedded page or a quiz
+           keeps it as its note, everything else as its task */
+        b[["embed", "video", "quiz"].indexOf(b.type) >= 0 ? "note" : "task"] = v;
+        break;
       case "spots":
         if (Array.isArray(v)) b.spots = JSON.parse(JSON.stringify(v));
         break;
@@ -222,6 +273,8 @@
 
   /* Where in the lesson a new task goes when a + on the page is pressed. */
   function addAt(spot){
+    /* an empty page: its first task */
+    if (spot.page){ if (openPageRef) openTaskPicker(openPageRef.blocks || (openPageRef.blocks = [])); return; }
     const ref = compiledBlocks.get(spot.after || spot.before);
     if (!ref) return;
     let hit = null;
@@ -244,6 +297,9 @@
     const frame = document.getElementById("prev");
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     const d = e.data;
+    /* a task picked on the page leaves the page's own settings; the task's
+       panel is opened by author-extras.js, which may already have drawn it */
+    if (d.hubPick && pageMode){ pageMode = false; trimPanel(); }
     if (d.hubUnpick) closePanel();
     else if (d.hubEdit) apply(d.hubEdit);
     /* the panel catches up once the teacher is done with that text */
@@ -254,6 +310,13 @@
       if (d.hubEditDone.reload) schedulePreview();
     }
     else if (d.hubAdd) addAt(d.hubAdd);
+    else if (d.hubPageShown !== undefined) followPage(Number(d.hubPageShown) || 0);
+    else if (d.hubPagePick) pagePanel();
+    else if (d.hubPageAdd) addPageAtEnd();
+    else if (d.hubPageEdit && openPageRef){
+      openPageRef[d.hubPageEdit.field === "task" ? "task" : "title"] = d.hubPageEdit.value;
+      saveDraft();
+    }
     /* hubPick is author-extras.js's, which opens the task; trimPanel follows */
   });
 
@@ -269,13 +332,6 @@
       menu.appendChild(b);
     }
     if (!active()) return;
-    const build = document.querySelector(".build");
-    if (build && !document.getElementById("cvBar")){
-      const bar = document.createElement("div");
-      bar.id = "cvBar";
-      bar.className = "cv-bar";
-      build.before(bar);
-    }
     const list = document.getElementById("list");
     if (list) new MutationObserver(trimPanel).observe(list, { childList: true });
     trimPanel();
