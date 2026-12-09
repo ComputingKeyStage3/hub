@@ -5978,10 +5978,14 @@ html[data-arrive=off] body > *:not(script):not(.modal-back):not(#hubTint):not(.c
 #view-practice .rev-section + .rev-section{margin-top:36px}
 #view-practice .rev-section > .unit-head{margin:0 0 12px}
 #view-practice .rev-section > .hint{margin:0 0 16px}
-.rev-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr))}
+.rev-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr))}
 .rev-card a.glance-look{cursor:pointer; text-decoration:none}
 .rev-card a.glance-look:hover, .rev-card a.glance-look:focus-visible{border-color:var(--amber)}
 .rev-unit{font-weight:700; overflow-wrap:anywhere}
+/* My resource / Knowledge Organiser: the Active / Past switch, smaller,
+   across the card. A card with only one still shows it, as a label. */
+.rev-card .rev-switch{margin:0; padding:3px; gap:3px}
+.rev-card .rev-switch button{flex:1 1 auto; min-width:0; padding:0 10px; line-height:2; font-size:var(--text-sm); white-space:nowrap}
 .lessonCard .num.pracIcon{font-family:var(--body); font-size:var(--text-xl); letter-spacing:0}
 
 /* The sandbox page scrolls normally: it is a list, or one editor, rather than

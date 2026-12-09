@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.7.2", text:"Revision resources on the student Revision tab show the unit at the top, with a switch between My resource and the Knowledge Organiser. Revision home learning with nothing made yet still shows its Knowledge Organiser." },
   { v:"19.7.1", text:"Revision home learning: Back to my work on the summary to add more. Key words on a mind map or poster are no longer put on when pressed, and handing in one that is only key words first asks for them to be explained. Students' Practice tab is now Revision, showing everything they have made for revision home learning above Practice." },
   { v:"19.7", text:"Two new tasks, Hangman (key words with a clue) and Noughts and crosses (answer a question to take a square, against the computer or a partner, or let them choose). The builder has a Games group for these and the other games, and the games use drawn pictures instead of emoji." },
   { v:"19.6.2", text:"The Task builder has gone from the lesson builder for GCSE and A Level. Lessons are built from the ordinary tasks, the Exam question included, and lessons already made from bank tasks keep all their work." },

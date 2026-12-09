@@ -1013,8 +1013,8 @@ function paintPractice(){
 }
 /* Revision resources: everything they have made with a Revision task in
    home learning and handed in, a photo of paper work included, each drawn
-   small the way a teacher sees it in View work, with its unit underneath.
-   Pressing one that can be revised from on screen opens Test me. The only
+   small the way a teacher sees it in View work, under its unit, beside the
+   knowledge organiser it came with (revisionCard). Pressing one that can be revised from on screen opens Test me. The only
    part of this tab that asks the server anything, and it asks when the tab
    is opened. Nothing to show, or no answer, shows nothing: the rest of the
    tab needs neither. */
@@ -1043,41 +1043,102 @@ async function paintMyRevision(){
   if (!found){ revisionAsked = false; return; }      // not reached: asked again next time
   const cat = ((catalogue && catalogue.lessons) || []);
   if (!cat.length){ revisionAsked = false; return; }
-  const mine = found.map(r => ({ r, c: cat.find(c => c.lesson_id === r.lesson_id) })).filter(x => x.c && x.c.homework);
+  /* One card per thing they made, and one per revision home learning they
+     have made nothing for yet but which has a knowledge organiser to read.
+     In the order the catalogue has them, so a unit's cards sit together. */
+  const cards = [];
+  cat.forEach(c => {
+    if (!c.homework) return;
+    const made = found.filter(r => r.lesson_id === c.lesson_id);
+    made.forEach(r => cards.push({ c, r }));
+    if (!made.length && c.has_revise && c.organiser && c.organiser.pages && c.organiser.pages.length) cards.push({ c, r: null });
+  });
   box.innerHTML = "";
-  box.hidden = !mine.length;
-  if (!mine.length) return;
+  box.hidden = !cards.length;
+  if (!cards.length) return;
   box.appendChild(el("h3","unit-head", "Revision resources"));
   const grid = el("div","rev-grid");
   box.appendChild(grid);
-  const kit = window.reviseKit;
   /* one lesson's work fetched once, however many revision tasks it holds */
   const works = {};
   const workOf = (id) => works[id] || (works[id] = window.practice.workFor(id));
-  for (const { r, c } of mine){
-    const card = el("div","glance-card rev-card");
-    const look = el("div","glance-look is-empty");
-    look.appendChild(el("p","glance-words", "Loading"));
-    card.appendChild(look);
-    card.appendChild(el("b","rev-unit", c.unit || c.title || lessonTitles[c.lesson_id] || "Home learning"));
-    grid.appendChild(card);
+  cards.forEach(({ c, r }) => grid.appendChild(revisionCard(c, r, workOf, asked)));
+}
+/* A card on the Revision tab: the unit at the top, then My resource and
+   Knowledge Organiser to switch between, either of which may be missing.
+   With only one of them there is nothing to switch, but the switch is still
+   drawn with the one it has, so every card reads the same way. */
+function revisionCard(c, r, workOf, asked){
+  const kit = window.reviseKit;
+  const sheet = c.organiser && Array.isArray(c.organiser.pages) && c.organiser.pages.length ? c.organiser : null;
+  const card = el("div","glance-card rev-card");
+  card.appendChild(el("b","rev-unit", c.unit || c.title || lessonTitles[c.lesson_id] || "Home learning"));
+  const views = [];
+  if (r) views.push({ key: "mine", label: "My resource" });
+  if (sheet) views.push({ key: "sheet", label: "Knowledge Organiser" });
+  const bar = el("div","subtabs rev-switch");
+  bar.setAttribute("role", "tablist");
+  card.appendChild(bar);
+  let look = el("div","glance-look is-empty");
+  card.appendChild(look);
+  const put = (next) => { card.replaceChild(next, look); look = next; };
+
+  /* what they made, fetched once and kept for switching back to */
+  let mine = null;
+  const showMine = () => {
+    if (mine){ put(mine); kit.fitPreviews(card); return; }
+    const wait = el("div","glance-look is-empty");
+    wait.appendChild(el("p","glance-words", "Loading"));
+    put(wait);
     workOf(r.lesson_id).then(data => {
       if (localStorage.getItem("hub_token") !== asked) return;
       const v = data && data[r.task];
-      if (!kit || !v){ look.firstChild.textContent = "Could not load this one"; return; }
+      if (!kit || !v){ wait.firstChild.textContent = "Could not load this one"; mine = null; return; }
       const canTest = kit.canRevise(v);
-      const shown = el(canTest ? "a" : "div","glance-look" + (canTest ? "" : " is-empty"));
+      mine = el(canTest ? "a" : "div","glance-look" + (canTest ? "" : " is-empty"));
       if (canTest){
-        shown.href = "lesson.html?id=" + encodeURIComponent(r.lesson_id) + "&revise=" + encodeURIComponent(r.task);
-        shown.title = "Test yourself with it";
-        shown.setAttribute("aria-label", "Test yourself with it: " + (c.unit || c.title || ""));
+        mine.href = "lesson.html?id=" + encodeURIComponent(r.lesson_id) + "&revise=" + encodeURIComponent(r.task);
+        mine.title = "Test yourself with it";
+        mine.setAttribute("aria-label", "Test yourself with it: " + (c.unit || c.title || ""));
       }
-      shown.appendChild(kit.preview(v));
-      card.replaceChild(shown, look);
-      kit.fitPreviews(card);
-      setTimeout(() => kit.fitPreviews(card), 0);
+      mine.appendChild(kit.preview(v));
+      if (look === wait){ put(mine); kit.fitPreviews(card); setTimeout(() => kit.fitPreviews(card), 0); }
     });
-  }
+  };
+  /* The organiser's first page, opened whole in a new tab: the PDF itself
+     where the teacher gave one, the page picture where not. */
+  let shown = null;
+  const showSheet = () => {
+    if (!shown){
+      const first = sheet.pages[0];
+      const src = first.imgId ? API + "/api/catalog?image=" + encodeURIComponent(first.imgId) : first.src;
+      shown = el("a","glance-look");
+      shown.href = sheet.url || src;
+      shown.target = "_blank";
+      shown.rel = "noopener";
+      shown.title = "Open the knowledge organiser";
+      shown.setAttribute("aria-label", "Open the knowledge organiser: " + (c.unit || c.title || ""));
+      const pics = el("div","glance-pics");
+      const im = el("img"); im.src = src; im.alt = "Knowledge organiser"; im.loading = "lazy";
+      pics.appendChild(im);
+      shown.appendChild(pics);
+    }
+    put(shown);
+  };
+  const pick = (key) => {
+    [...bar.children].forEach(b => { const on = b.dataset.key === key; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+    if (key === "mine") showMine(); else showSheet();
+  };
+  views.forEach(vw => {
+    const b = el("button","", vw.label);
+    b.type = "button";
+    b.dataset.key = vw.key;
+    b.setAttribute("role", "tab");
+    b.addEventListener("click", () => pick(vw.key));
+    bar.appendChild(b);
+  });
+  pick(views[0].key);
+  return card;
 }
 window.addEventListener("resize", () => { if (window.reviseKit && !$("view-practice").hidden) window.reviseKit.fitPreviews($("myRevision")); });
 function clearStudentCache(){
