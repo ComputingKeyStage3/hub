@@ -5978,7 +5978,11 @@ html[data-arrive=off] body > *:not(script):not(.modal-back):not(#hubTint):not(.c
 #view-practice .rev-section + .rev-section{margin-top:36px}
 #view-practice .rev-section > .unit-head{margin:0 0 12px}
 #view-practice .rev-section > .hint{margin:0 0 16px}
-.rev-grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr))}
+/* Two across on a laptop or bigger, one on anything smaller, and taller
+   previews to go with the width. */
+.rev-grid{display:grid; gap:16px; grid-template-columns:repeat(2, minmax(0, 1fr))}
+.rev-card .glance-look{height:230px}
+@media (max-width:900px){ .rev-grid{grid-template-columns:minmax(0, 1fr)} }
 .rev-card a.glance-look{cursor:pointer; text-decoration:none}
 .rev-card a.glance-look:hover, .rev-card a.glance-look:focus-visible{border-color:var(--amber)}
 .rev-unit{font-weight:700; overflow-wrap:anywhere}
