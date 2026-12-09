@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.8", text:"Builder: a new layout to try from the ⋯ menu. The lesson fills the screen; click a task to set it up on the right, type headings and paragraphs straight onto the page, drag pictures to move or resize them, and press + between tasks to add one." },
   { v:"19.7.6", text:"Revision resources on the student Revision tab are bigger: two across on a laptop, one on a phone or tablet." },
   { v:"19.7.5", text:"The Knowledge Organiser now shows on the student Revision tab for home learning that keeps its organiser inside the lesson, and opens full size in a pop-up." },
   { v:"19.7.4", text:"Revision tab: the Knowledge Organiser now shows for students, taken from the home learning's Revision task page. Resources open in a pop-up on the home page, and always load when the tab is opened from a link. A student whose password was changed elsewhere is signed out on the home page and asked to sign in again, rather than told to on the Assessments tab." },

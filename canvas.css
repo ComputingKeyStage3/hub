@@ -1,0 +1,57 @@
+/* The new builder layout (author-canvas.js). Everything is under
+   html[data-ui=canvas], so the old layout is untouched while both exist.
+   Loaded after style.css and look.css: the grid it replaces is set late in
+   style.css (.build at the split), so it is beaten here by being later and
+   at least as specific, not by !important. */
+
+html[data-ui=canvas] .build-palette,
+html[data-ui=canvas] .build-split,
+html[data-ui=canvas] .prevfloat{display:none}
+
+/* The pages and the open page's title, above the preview. */
+.cv-bar{display:none}
+html[data-ui=canvas] .cv-bar{display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:6px 16px; border-bottom:1px solid var(--line); background:var(--panel)}
+html[data-ui=canvas] .cv-bar .pagestrip{margin:0; padding:0; border:none; background:none; flex:0 1 auto; min-width:0}
+html[data-ui=canvas] .cv-bar .pv-top{margin:0; padding:0; border:none; flex:1 1 320px; min-width:0}
+html[data-ui=canvas] .cv-bar .pv-eyebrow{display:none}
+
+/* The preview fills the room and the panel waits at zero width. Opening it
+   is a change of two widths, which is the quick shrink: 200ms, so it reads
+   as the page making room rather than as an animation to sit through. */
+html[data-ui=canvas] .build{display:flex; grid-template-columns:none; overflow:hidden}
+html[data-ui=canvas] .build-preview{order:1; flex:1 1 auto; min-width:0; border-left:none;
+  background:var(--panel-2); transition:flex-basis .2s ease}
+html[data-ui=canvas] .prev-head{justify-content:center}
+/* min-width as well as width: a flex item's least width is otherwise its
+   content's, and the shut panel still holds every folded card. */
+html[data-ui=canvas] .build-list{order:2; flex:0 0 0; width:0; min-width:0; padding:0; overflow:hidden;
+  background:var(--panel); position:relative;
+  transition:flex-basis .2s ease, padding .2s ease}
+html[data-ui=canvas].cv-open .build-list{flex-basis:40%; border-left:1px solid var(--line); padding:44px 20px 24px; overflow-y:auto}
+html[data-ui=canvas].cv-open .build-preview{flex-basis:60%}
+/* Motion that carries meaning has to survive reduced motion, which is on
+   across the school's machines; this one only eases a width, so it may go. */
+@media (prefers-reduced-motion: reduce){
+  html[data-ui=canvas] .build-list, html[data-ui=canvas] .build-preview{transition:none}
+}
+
+html[data-ui=canvas] .build-list .cv-hide{display:none !important}
+html[data-ui=canvas] .build-list .pageview,
+html[data-ui=canvas] .build-list .bcard:has(.bcard){border:none; box-shadow:none; background:none; padding:0; margin:0}
+.cv-close{position:absolute; top:8px; right:10px; width:30px; height:30px; padding:0;
+  border:1px solid var(--line); border-radius:4px; background:var(--panel); color:var(--text);
+  font-size:14px; line-height:1; cursor:pointer}
+.cv-close:hover{border-color:var(--text)}
+
+/* Settings controls are quiet: a thin dark outline, small type, a small box
+   and only a little rounding. The panel is full of them, and drawn the way
+   the lesson's own buttons are they shouted over the task being set up. */
+html[data-ui=canvas] .build-list .bcard .bbody button:not(.btn-primary):not(.cv-close),
+html[data-ui=canvas] .build-list .bcard .bbody select{
+  font-size:13px; line-height:1.2; padding:4px 9px; min-height:0;
+  border:1px solid var(--text); border-radius:4px; background:var(--panel);
+  color:var(--text); box-shadow:none; font-weight:500}
+html[data-ui=canvas] .build-list .bcard .bbody button:not(.btn-primary):not(.cv-close):hover{background:var(--panel-2)}
+html[data-ui=canvas] .build-list .bcard .bbody button.on,
+html[data-ui=canvas] .build-list .bcard .bbody button[aria-pressed=true]{background:var(--text); color:var(--panel)}
