@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.8.7", text:"Add a task is easier to find your way around: the kinds of task are listed down the side to jump to, each kind has its own colour and a line saying what it is for, and a task's description appears when you point at it." },
   { v:"19.8.6", text:"New builder layout: Python and web page starter code is typed into the code editor on the page, the same one the class uses, and can be run there." },
   { v:"19.8.5", text:"New builder layout: Label a picture boxes are drawn, moved, sized and named on the picture itself, and the right spot in Click the right spot is dragged into place on the page." },
   { v:"19.8.4", text:"New builder layout: tables are typed into on the page. Click a cell for a small pop-up to make it an answer box, accept other answers, add a picture, or add and delete rows and columns." },

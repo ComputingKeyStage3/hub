@@ -440,6 +440,26 @@ function taskIcon(kind){
   return span;
 }
 
+/* How each kind of task is told apart in the Add a task pop-up: a hue for
+   its icons and dot, and a line on what the kinds in it are for. Looked up
+   by the palette's own heading, so a group added later still shows, in
+   the plain grey every group had before. */
+const TP_GROUP_LOOK = {
+  "Copied":                 { hue: 28,  say: "A task copied from another lesson." },
+  "Reading and writing":    { hue: 215, say: "Something to read, or something for them to write." },
+  "Checking understanding": { hue: 152, say: "Marked for them on the page as they go." },
+  "Questions":              { hue: 152, say: "The kinds of question an assessment can ask." },
+  "Exam":                   { hue: 235, say: "Exam questions marked against a scheme, and groups of them." },
+  "Games":                  { hue: 330, say: "Questions played as a game." },
+  "Media":                  { hue: 265, say: "Pictures, video and other pages shown in the lesson." },
+  "Notes and making":       { hue: 40,  say: "Drawing, notes, mind maps and posters." },
+  "Coding":                 { hue: 190, say: "Python, web pages and Scratch." },
+  "Cybersecurity":          { hue: 0,   say: "Passwords and ciphers." },
+  "Binary":                 { hue: 95,  say: "Converting and adding in binary." },
+  "Extra":                  { hue: 300, say: "Choices, extension tasks and groups of tasks." },
+  "Handing work in":        { hue: 20,  say: "Files, links and documents they hand in." }
+};
+
 /* Every way of adding a task, in one pop-up: a grid of three across
    with a search box over it. Picking one puts it at `at` in arr, or at the
    end; with no arr at all (a lesson with no pages yet) it goes where
@@ -467,8 +487,15 @@ function openTaskPicker(arr, inside, at){
     find.type = "search";
     find.setAttribute("aria-label", "Search");
     box.appendChild(find);
+    /* The categories down the side, each a jump to its own part of the list,
+       so ten of them read as ten rather than as one long scroll of boxes
+       that all look alike. */
+    const main = el("div","tp-main");
+    const rail = el("nav","tp-rail");
+    rail.setAttribute("aria-label", "Kinds of task");
     const bodyEl = el("div","tp-body");
-    box.appendChild(bodyEl);
+    main.appendChild(rail); main.appendChild(bodyEl);
+    box.appendChild(main);
 
     let tiles = [];                 // [{ btn, words, pick }]
     const tile = (kind, title, note, pick) => {
@@ -485,44 +512,85 @@ function openTaskPicker(arr, inside, at){
     };
     const grid = () => el("div","tp-grid");
 
+    /* A section: its heading, a line on what it is for, its tiles, and its
+       place in the rail. The colour is carried by the icons, so the kind of
+       task can be told from across the list before its name is read. */
+    function section(name, fill){
+      const look = TP_GROUP_LOOK[name] || {};
+      const part = el("section","tp-part");
+      if (look.hue != null) part.style.setProperty("--tp-hue", look.hue);
+      part.appendChild(el("h3","tp-head", name));
+      if (look.say) part.appendChild(el("p","tp-say", look.say));
+      const g = grid();
+      fill(g);
+      part.appendChild(g);
+      bodyEl.appendChild(part);
+      const jump = el("button","tp-jump");
+      jump.type = "button";
+      if (look.hue != null) jump.style.setProperty("--tp-hue", look.hue);
+      jump.appendChild(el("span","tp-dot"));
+      jump.appendChild(el("span","tp-jname", name));
+      jump.appendChild(el("span","tp-count", String(g.children.length)));
+      jump.addEventListener("click", () => {
+        /* instant: every school machine asks for reduced motion */
+        if (bodyEl.scrollHeight > bodyEl.clientHeight) bodyEl.scrollTop = part.offsetTop;   // .tp-body is the offset parent
+        /* on a phone the list does not scroll by itself; the pop-up does */
+        else part.scrollIntoView({ block: "start" });
+        lightRail(part);
+      });
+      part.__jump = jump;
+      rail.appendChild(jump);
+    }
     function paintTypes(){
       groups.forEach(gr => {
         const kinds = gr.kinds.filter(item => item.kind);
         if (!kinds.length) return;
-        bodyEl.appendChild(el("h3","tp-head", gr.name));
-        const g = grid();
-        kinds.forEach(item => g.appendChild(tile(item.kind, item.label, item.note, () => placeKind(item.kind))));
-        bodyEl.appendChild(g);
+        section(gr.name, g => kinds.forEach(item =>
+          g.appendChild(tile(item.kind, item.label, item.note, () => placeKind(item.kind)))));
       });
     }
+    /* the category being looked at, lit in the rail */
+    function lightRail(only){
+      const parts = Array.from(bodyEl.querySelectorAll(".tp-part:not([hidden])"));
+      let on = only;
+      if (!on){
+        const top = bodyEl.scrollTop + 8;
+        on = parts.filter(p => p.offsetTop <= top).pop() || parts[0];
+        /* at the very bottom, the last ones can never reach the top */
+        if (bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 2) on = parts[parts.length - 1];
+      }
+      rail.querySelectorAll(".tp-jump").forEach(j => j.classList.toggle("on", !!on && j === on.__jump));
+    }
+    bodyEl.addEventListener("scroll", () => lightRail());
 
     const none = el("p","hint tp-none","Nothing matches that.");
     function filter(){
       const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
       tiles.forEach(x => { x.btn.hidden = !words.every(w => x.words.includes(w)); });
-      bodyEl.querySelectorAll(".tp-grid").forEach(g => {
-        const any = Array.from(g.children).some(c => !c.hidden);
-        g.hidden = !any;
-        const title = g.previousElementSibling;
-        if (title && title.classList.contains("tp-head")) title.hidden = !any && words.length > 0;
+      bodyEl.querySelectorAll(".tp-part").forEach(part => {
+        const shown = Array.from(part.querySelectorAll(".tp-item")).filter(t => !t.hidden).length;
+        part.hidden = !shown;
+        if (part.__jump){
+          part.__jump.hidden = !shown;
+          part.__jump.querySelector(".tp-count").textContent = String(shown);
+        }
       });
+      lightRail();
       none.hidden = !words.length || tiles.some(x => !x.btn.hidden);
     }
     /* Something copied from another lesson goes first, whichever list is up. */
     function paintClip(){
       const c = clipGet();
       if (!c || c.what !== "task" || !c.block) return;
-      bodyEl.appendChild(el("h3","tp-head","Copied"));
-      const g = grid();
       const name = (LABEL[c.block.type] || c.block.type);
       const said = taskSummary(c.block);
-      g.appendChild(tile("paste", "Paste: " + name, (said ? said + "  \u00B7  " : "") + (c.from ? "from " + c.from : ""),
-        () => { closeModal(); clipPasteTask(arr, at === undefined ? -1 : at); }));
-      bodyEl.appendChild(g);
+      section("Copied", g => g.appendChild(tile("paste", "Paste: " + name, (said ? said + "  \u00B7  " : "") + (c.from ? "from " + c.from : ""),
+        () => { closeModal(); clipPasteTask(arr, at === undefined ? -1 : at); })));
     }
     function paint(){
       tiles = [];
       bodyEl.innerHTML = "";
+      rail.innerHTML = "";
       paintClip();
       h.textContent = "Add a task";
       find.placeholder = "Search: quiz, Python, picture…";

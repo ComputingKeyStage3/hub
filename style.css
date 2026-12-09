@@ -6384,6 +6384,9 @@ html[data-build=compact] .homebar .title{flex:1 1 0; min-width:0}
    timetable on the console took the same class name later in this file for
    its own bordered, rounded, 13px boxes, and as a lone class it won, which
    drew a rounded box inside every square cell of a student's table. */
+/* A table task's words are plain text and may hold the line breaks typed
+   into a cell in the builder; HTML would fold them into one line. */
+.tt th, .tt td{white-space:pre-line}
 .tt td.tt-fill{padding:0}
 .tt .tt-in{width:100%; min-width:120px; border:none; border-radius:0; background:transparent; color:var(--text);
   font-family:var(--body); font-size:var(--text-lg); padding:10px 12px; min-height:44px; box-sizing:border-box}
@@ -6617,24 +6620,73 @@ html[data-build=compact] .homebar .title{flex:1 1 0; min-width:0}
 .tp-swap[hidden]{display:none}
 .tp-find{display:block; width:100%; box-sizing:border-box; margin:14px 0 16px; padding:12px 14px;
   font-size:var(--text-lg); border-radius:var(--rad-md)}
-.tp-head{font-family:var(--mono); font-size:var(--text-2xs); font-weight:500; letter-spacing:.08em;
-  text-transform:uppercase; color:var(--dim); margin:4px 0 8px}
-.tp-head[hidden]{display:none}
-.tp-grid{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:0 0 18px}
+/* The list of kinds and the categories beside it scroll on their own, so
+   the search box and the rail stay put while the tiles move. */
+.tp-main{display:flex; gap:18px; align-items:stretch; min-height:0;
+  height:calc(100vh - 270px); height:calc(100dvh - 270px); max-height:640px}
+/* the pop-up's own scrolling middle gives way to the list's, which shrinks to
+   fit whatever room the pop-up has rather than a height worked out by hand */
+.taskpicker .modal-scroll{display:flex; flex-direction:column; overflow:hidden}
+.taskpicker .tp-main{flex:0 1 auto}
+@media (max-width:760px){ .taskpicker .modal-scroll{display:block; overflow:auto} }
+.tp-rail{flex:0 0 190px; display:flex; flex-direction:column; gap:2px; overflow-y:auto; padding:2px 0}
+.tp-jump{display:flex; align-items:center; gap:9px; width:100%; text-align:left; padding:7px 10px;
+  border:none; border-radius:var(--rad-sm, 6px); background:none; color:var(--text); cursor:pointer;
+  font:500 var(--text-sm)/1.25 var(--body)}
+.tp-jump[hidden]{display:none}
+.tp-jump:hover{background:var(--panel-2)}
+.tp-jump.on{background:hsl(var(--tp-hue, 30) 70% 50% / .13); font-weight:700}
+.tp-dot{flex:none; width:10px; height:10px; border-radius:50%; background:hsl(var(--tp-hue, 0) 55% 50%)}
+.tp-jump:not([style]) .tp-dot{background:var(--muted)}
+.tp-jname{flex:1; min-width:0}
+.tp-count{flex:none; font-size:var(--text-2xs); color:var(--muted)}
+.tp-body{flex:1; min-width:0; overflow-y:auto; padding:0 4px 8px 0; position:relative}
+.tp-part{margin:0 0 20px}
+.tp-part[hidden]{display:none}
+.tp-head{font:700 var(--text-lg)/1.2 var(--body); color:var(--text); margin:2px 0 2px;
+  display:flex; align-items:center; gap:9px}
+.tp-head::before{content:""; flex:none; width:4px; height:1.1em; border-radius:2px; background:hsl(var(--tp-hue, 0) 55% 50%)}
+.tp-part:not([style]) .tp-head::before{background:var(--muted)}
+.tp-say{text-align:left; margin:0 0 10px 13px; font-size:var(--text-sm); color:var(--muted)}
+.tp-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin:0}
 .tp-grid[hidden]{display:none}
-@media (max-width:1000px){ .tp-grid{grid-template-columns:repeat(3, minmax(0,1fr))} }
-@media (max-width:760px){ .tp-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
+@media (max-width:900px){ .tp-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
 @media (max-width:480px){ .tp-grid{grid-template-columns:minmax(0,1fr)} }
-.tp-item{display:flex; align-items:center; gap:10px; text-align:left; padding:11px 12px; min-width:0;
+/* On a narrow screen the categories become a row of chips above the list. */
+@media (max-width:760px){
+  .tp-main{flex-direction:column; gap:10px; height:auto; max-height:none}
+  .tp-rail{flex:none; flex-direction:row; overflow-x:auto; overflow-y:hidden; gap:6px; padding-bottom:4px}
+  .tp-jump{width:auto; flex:none; white-space:nowrap; border:1px solid var(--line)}
+  .tp-count{display:none}
+  .tp-body{overflow:visible}
+}
+.tp-item{display:flex; align-items:center; gap:10px; text-align:left; padding:10px 12px; min-width:0;
   border:1.5px solid var(--line); border-radius:var(--rad-md); background:var(--panel); cursor:pointer;
   font-family:var(--body); color:var(--text)}
 .tp-item[hidden]{display:none}
-.tp-item:hover, .tp-item:focus-visible{border-color:var(--amber); background:rgba(220,138,62,.05); outline:none}
-.tp-icon{flex:none; display:inline-flex; color:var(--muted)}
-.tp-item:hover .tp-icon, .tp-item:focus-visible .tp-icon{color:var(--amber-dark)}
+.tp-item:hover, .tp-item:focus-visible{border-color:hsl(var(--tp-hue, 30) 55% 50%); background:hsl(var(--tp-hue, 30) 70% 50% / .06); outline:none}
+.tp-icon{flex:none; display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px;
+  border-radius:var(--rad-md); color:hsl(var(--tp-hue, 0) 50% 38%); background:hsl(var(--tp-hue, 0) 60% 50% / .12)}
+.tp-part:not([style]) .tp-icon{color:var(--muted); background:var(--panel-2)}
+html[data-bg=dark] .tp-icon, html[data-bg=night] .tp-icon{color:hsl(var(--tp-hue, 0) 60% 72%); background:hsl(var(--tp-hue, 0) 50% 60% / .16)}
+html[data-bg=dark] .tp-dot, html[data-bg=night] .tp-dot,
+html[data-bg=dark] .tp-head::before, html[data-bg=night] .tp-head::before{background:hsl(var(--tp-hue, 0) 60% 65%)}
 .tp-words{min-width:0}
 .tp-words b{display:block; font-size:var(--text-md); overflow-wrap:anywhere}
-.tp-words span{display:block; font-size:var(--text-sm); color:var(--muted); margin-top:1px; overflow-wrap:anywhere}
+/* A tile shows its name, and what it is only when pointed at or tabbed to:
+   ten groups of tiles each carrying a line of grey was a wall of words. The
+   tile keeps one height throughout, so the grid never moves as the line
+   arrives; the name rises to make room for it. */
+.tp-item{min-height:66px}
+.tp-words{display:flex; flex-direction:column; justify-content:center; align-self:stretch}
+.tp-words span{display:block; font-size:var(--text-sm); color:var(--muted); overflow-wrap:anywhere;
+  max-height:0; opacity:0; margin-top:0; transform:translateY(4px); overflow:hidden;
+  transition:max-height .18s ease, opacity .18s ease, transform .18s ease, margin-top .18s ease}
+.tp-item:hover .tp-words span, .tp-item:focus-visible .tp-words span{max-height:3em; opacity:1; margin-top:1px; transform:none}
+/* Every school machine asks for reduced motion and the rule near the top
+   stops all transitions for it; this one is a short fade that moves nothing
+   across the screen, so it is let through. */
+@media (prefers-reduced-motion:reduce){ .tp-words span{transition:max-height .18s ease, opacity .18s ease, transform .18s ease, margin-top .18s ease !important} }
 .tp-more{margin:0 0 16px}
 .tp-none[hidden]{display:none}
 
