@@ -1151,23 +1151,27 @@ function revisionCard(c, r, workOf, asked){
       if (look === wait){ put(mine); kit.fitPreviews(card); setTimeout(() => kit.fitPreviews(card), 0); }
     });
   };
-  /* The organiser's first page, opened whole in a new tab: the PDF itself
-     where the teacher gave one, the page picture where not. */
+  /* The organiser's first page, small; pressed, every page in a pop-up.
+     Its pictures may only be in the lesson (organiserPages), so the card
+     waits for them the first time it is shown. */
   let shown = null;
   const showSheet = () => {
     if (!shown){
-      const first = sheet.pages[0];
-      const src = first.imgId ? API + "/api/catalog?image=" + encodeURIComponent(first.imgId) : first.src;
-      shown = el("a","glance-look");
-      shown.href = sheet.url || src;
-      shown.target = "_blank";
-      shown.rel = "noopener";
+      shown = el("button","glance-look is-empty");
+      shown.type = "button";
       shown.title = "Open the knowledge organiser";
       shown.setAttribute("aria-label", "Open the knowledge organiser: " + (c.unit || c.title || ""));
-      const pics = el("div","glance-pics");
-      const im = el("img"); im.src = src; im.alt = "Knowledge organiser"; im.loading = "lazy";
-      pics.appendChild(im);
-      shown.appendChild(pics);
+      shown.appendChild(el("p","glance-words", "Loading"));
+      organiserPages(c).then(srcs => {
+        shown.innerHTML = "";
+        if (!srcs.length){ shown.appendChild(el("p","glance-words", "Could not load this one")); return; }
+        shown.classList.remove("is-empty");
+        const pics = el("div","glance-pics");
+        const im = el("img"); im.src = srcs[0]; im.alt = "Knowledge organiser";
+        pics.appendChild(im);
+        shown.appendChild(pics);
+      });
+      shown.addEventListener("click", () => openOrganiserPopup(c, shown));
     }
     put(shown);
   };
@@ -1214,6 +1218,82 @@ function findBlock(list, id){
     if (inner) return inner;
   }
   return null;
+}
+/* The pictures of a lesson's knowledge organiser, as addresses an <img>
+   can use. An uploaded page is fetched by its id; a page kept inside the
+   lesson as picture data is not in the lesson list at all (catalog.js sends
+   only its size), so the lesson is fetched for it, once per visit. Empty
+   when it cannot be had. */
+const organiserCache = {};
+function organiserPages(c){
+  const id = c.lesson_id, sheet = c.organiser || {};
+  if (organiserCache[id]) return organiserCache[id];
+  const pages = Array.isArray(sheet.pages) ? sheet.pages : [];
+  organiserCache[id] = (async () => {
+    let inLesson = null;
+    if (pages.some(p => p.inline)){
+      const lesson = await revisionLesson(id);
+      let block = lesson && sheet.block ? findBlock(lesson.blocks, sheet.block) : null;
+      if (!block && lesson){
+        const firstSheet = (list) => { for (const b of (list || [])){ if (b && b.type === "pdfview") return b; const f = firstSheet(b && b.blocks); if (f) return f; } return null; };
+        block = firstSheet(lesson.blocks);
+      }
+      inLesson = block && Array.isArray(block.pages) ? block.pages : null;
+    }
+    const srcs = pages.map((p, i) => p.imgId ? API + "/api/catalog?image=" + encodeURIComponent(p.imgId)
+                                   : p.inline ? (inLesson && inLesson[i] && inLesson[i].src) || ""
+                                   : p.src || "").filter(Boolean);
+    if (!srcs.length) delete organiserCache[id];         // tried again next time
+    return srcs;
+  })();
+  return organiserCache[id];
+}
+/* Every page of the organiser in a pop-up, one under the other, the PDF to
+   download under them where the teacher gave one. */
+async function openOrganiserPopup(c, from){
+  const back = el("div","modal-back rev-pop-back");
+  const box = el("div","modal rev-pop rev-sheet-pop");
+  box.setAttribute("role","dialog");
+  box.setAttribute("aria-modal","true");
+  box.setAttribute("aria-label", "Knowledge organiser: " + (c.unit || c.title || ""));
+  back.appendChild(box);
+  const close = () => {
+    back.remove();
+    document.removeEventListener("keydown", onKey);
+    document.body.classList.remove("rev-pop-open");
+    if (from && from.isConnected) from.focus();
+  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  back.addEventListener("click", (e) => { if (e.target === back) close(); });
+  const head = el("div","rev-sheet-head");
+  const x = el("button","btn-ghost","← Close");
+  x.type = "button";
+  x.addEventListener("click", close);
+  head.appendChild(x);
+  head.appendChild(el("b","", c.unit || c.title || "Knowledge organiser"));
+  box.appendChild(head);
+  const wait = el("p","hint rev-pop-wait","Getting it ready");
+  box.appendChild(wait);
+  document.body.appendChild(back);
+  document.body.classList.add("rev-pop-open");
+  x.focus();
+  const srcs = await organiserPages(c);
+  if (!back.isConnected) return;
+  if (!srcs.length){ wait.textContent = "This could not be opened just now. Try again in a minute."; return; }
+  wait.remove();
+  srcs.forEach((src, i) => {
+    const im = el("img","rev-sheet-page");
+    im.src = src;
+    im.alt = "Knowledge organiser" + (srcs.length > 1 ? ", page " + (i + 1) : "");
+    box.appendChild(im);
+  });
+  const url = c.organiser && c.organiser.url;
+  if (url){
+    const a = el("a","btn-ghost rev-sheet-pdf","Download the PDF");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    box.appendChild(a);
+  }
 }
 async function openRevisionPopup(c, r, v, from){
   const kit = window.reviseKit;

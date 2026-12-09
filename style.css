@@ -5995,6 +5995,11 @@ html[data-arrive=off] body > *:not(script):not(.modal-back):not(#hubTint):not(.c
 .modal.rev-pop .rev-pop-wait{margin:24px 0; text-align:center}
 .modal.rev-pop > .btn-primary{display:block; margin:0 auto}
 body.rev-pop-open{overflow:hidden}
+.rev-sheet-head{display:flex; align-items:center; gap:12px; margin:0 0 14px}
+.rev-sheet-head b{font-size:var(--text-lg)}
+.rev-sheet-pop .rev-sheet-page{display:block; width:100%; height:auto; margin:0 0 12px; background:#fff;
+  border:1px solid var(--line); border-radius:var(--rad-sm)}
+.rev-sheet-pop .rev-sheet-pdf{display:inline-block}
 .rev-card button.glance-look{cursor:pointer}
 .rev-card .rev-short{display:none}
 @media (max-width:600px){
