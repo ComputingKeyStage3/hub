@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.7.4", text:"Revision tab: the Knowledge Organiser now shows for students, taken from the home learning's Revision task page. Resources open in a pop-up on the home page, and always load when the tab is opened from a link. A student whose password was changed elsewhere is signed out on the home page and asked to sign in again, rather than told to on the Assessments tab." },
   { v:"19.7.3", text:"On the Revision tab the switch names what was made (My flashcards, My mind map, My picture and so on), and on a phone just Flashcards and KO." },
   { v:"19.7.2", text:"Revision resources on the student Revision tab show the unit at the top, with a switch between My resource and the Knowledge Organiser. Revision home learning with nothing made yet still shows its Knowledge Organiser." },
   { v:"19.7.1", text:"Revision home learning: Back to my work on the summary to add more. Key words on a mind map or poster are no longer put on when pressed, and handing in one that is only key words first asks for them to be explained. Students' Practice tab is now Revision, showing everything they have made for revision home learning above Practice." },

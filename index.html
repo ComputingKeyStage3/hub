@@ -245,7 +245,10 @@ function on(id, ev, fn){
 /* Which tab is open. Declared up here because signing in shows that tab and
    hides the rest, and renderAuth runs before the rest of this script has been
    read: a `let` further down is not there yet when it is asked for. */
-let revisionAsked = false;      // Revision resources, on the Revision tab: asked for once (see paintMyRevision)
+/* Revision resources, on the Revision tab (see paintMyRevision): what the
+   server said they have made, the request for it while it is on its way,
+   and whose token the cards were last drawn for. */
+let revisionFound = null, revisionAsking = null, revisionPaintedFor = null;
 let openTab = "lessons";
 /* The sandbox sends a student back here with ?tab=practice on the address, so
    they land on the list they came from rather than on their lessons. */
@@ -583,6 +586,29 @@ let showing = "active";
    database only says which are published, which unit they belong to and what
    is locked for this class. */
 let lessonsLoaded = false;
+/* A sign-in the server no longer accepts. Changing a password, or a teacher
+   resetting it, signs that student out everywhere, but this page kept the
+   old token and said "Please sign in again" on the Assessments tab however
+   often it was reloaded, with no way to do it short of finding Sign out.
+   Every load asks for the finished list with the token, so a refusal there
+   (or on results) signs them out at once and says why on the sign-in card.
+   Only for the token it was asked with: one that has changed since is
+   somebody newer. True when it has dealt with the answer. */
+function staleSession(r, asked){
+  if (!r || r.status !== 401) return false;
+  if (!asked || localStorage.getItem("hub_token") !== asked) return true;
+  ["hub_token","hub_name","hub_group"].forEach(k => localStorage.removeItem(k));
+  try{ window.hubClearStrays(); }catch(e){}
+  forgetEverything();
+  renderAuth();
+  const say = $("loginErr");
+  if (say) say.textContent = "You have been signed out, because your password was changed. Sign in again with your new password.";
+  const name = $("u");
+  if (name && !name.value) name.value = localStorage.getItem("hub_user") || "";
+  const pw = $("p");
+  if (pw) pw.focus();
+  return true;
+}
 async function loadLessons(force){
   if (OFFLINE) return;              // no list to browse, only the code box
   if (lessonsLoaded && !force){ paintLessons(lastById); return; }
@@ -620,7 +646,7 @@ async function fetchLessons(){
     : Promise.resolve(null);
   const doneComing = (ready && token)
     ? fetch(API + "/api/work?done=1", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
-        .then(r => r.json()).catch(() => null)
+        .then(r => staleSession(r, token) ? null : r.json()).catch(() => null)
     : Promise.resolve(null);
   try{
     catalogue = await catalogueComing;
@@ -948,7 +974,8 @@ function forgetEverything(){
   doneLessons = new Set();
   lockedLessons = new Set();
   markingLessons = new Set();
-  revisionAsked = false;
+  revisionFound = null; revisionAsking = null; revisionPaintedFor = null;
+  try{ if (window.practice && window.practice.forgetRevision) window.practice.forgetRevision(); }catch(e){}
   const madeBox = $("myRevision");
   if (madeBox){ madeBox.innerHTML = ""; madeBox.hidden = true; }
   catalogue = null;
@@ -1034,15 +1061,29 @@ function loadRevisionKit(){
 }
 async function paintMyRevision(){
   const box = $("myRevision");
-  if (!box || OFFLINE || revisionAsked || !window.practice || !window.practice.revision) return;
-  revisionAsked = true;
+  if (!box || OFFLINE || !window.practice || !window.practice.revision) return;
+  /* Two things have to have arrived, the list of what they made and the
+     lesson list, and either can come first. Opened straight from a link
+     (?tab=practice) this was asked before the lesson list was in, marked
+     itself asked, and was never drawn: so nothing is marked done here until
+     the cards are actually on the page, and a second call while the first
+     is waiting waits for the same answer rather than asking again. */
   const asked = localStorage.getItem("hub_token");
-  const [found] = await Promise.all([window.practice.revision(), loadRevisionKit()]);
-  /* signed out, or somebody else signed in, while the answer was coming */
-  if (localStorage.getItem("hub_token") !== asked) return;
-  if (!found){ revisionAsked = false; return; }      // not reached: asked again next time
+  if (!asked || revisionPaintedFor === asked) return;
+  if (!revisionFound){
+    if (!revisionAsking) revisionAsking = Promise.all([window.practice.revision(), loadRevisionKit()]);
+    const [found] = await revisionAsking;
+    revisionAsking = null;
+    /* signed out, or somebody else signed in, while the answer was coming */
+    if (localStorage.getItem("hub_token") !== asked) return;
+    if (!found) return;                               // not reached: asked again next time
+    revisionFound = found;
+  }
+  if (revisionPaintedFor === asked) return;           // the other caller drew it
+  const found = revisionFound;
   const cat = ((catalogue && catalogue.lessons) || []);
-  if (!cat.length){ revisionAsked = false; return; }
+  if (!cat.length) return;                            // drawn when the lesson list arrives
+  revisionPaintedFor = asked;
   /* One card per thing they made, and one per revision home learning they
      have made nothing for yet but which has a knowledge organiser to read.
      In the order the catalogue has them, so a unit's cards sit together. */
@@ -1099,11 +1140,12 @@ function revisionCard(c, r, workOf, asked){
       const v = data && data[r.task];
       if (!kit || !v){ wait.firstChild.textContent = "Could not load this one"; mine = null; return; }
       const canTest = kit.canRevise(v);
-      mine = el(canTest ? "a" : "div","glance-look" + (canTest ? "" : " is-empty"));
+      mine = el(canTest ? "button" : "div","glance-look" + (canTest ? "" : " is-empty"));
       if (canTest){
-        mine.href = "lesson.html?id=" + encodeURIComponent(r.lesson_id) + "&revise=" + encodeURIComponent(r.task);
+        mine.type = "button";
         mine.title = "Test yourself with it";
         mine.setAttribute("aria-label", "Test yourself with it: " + (c.unit || c.title || ""));
+        mine.addEventListener("click", () => openRevisionPopup(c, r, v, mine));
       }
       mine.appendChild(kit.preview(v));
       if (look === wait){ put(mine); kit.fitPreviews(card); setTimeout(() => kit.fitPreviews(card), 0); }
@@ -1146,6 +1188,77 @@ function revisionCard(c, r, workOf, asked){
   });
   pick(views[0].key);
   return card;
+}
+/* Testing themselves with a resource, in a pop-up over the Revision tab
+   rather than on the lesson's page, so there is nothing to find their way
+   back from. The test needs the Revision task as the teacher set it (its
+   key words and what it asks for), which only the lesson has, so the lesson
+   is fetched once per visit, the way the lesson page fetches it. */
+const revisionLessons = {};
+function revisionLesson(id){
+  if (revisionLessons[id]) return revisionLessons[id];
+  const grp = localStorage.getItem("hub_group") || "";
+  revisionLessons[id] = fetch(API + "/api/catalog?lesson=" + encodeURIComponent(id) + (grp ? "&group=" + encodeURIComponent(grp) : ""),
+                              { headers: { Authorization: "Bearer " + (localStorage.getItem("hub_token") || "") }, cache: "no-store" })
+    .then(res => res.ok ? res.json() : null)
+    .then(d => (d && d.lesson) || null)
+    .catch(() => null)
+    .then(l => { if (!l) delete revisionLessons[id]; return l; });   // asked again next press
+  return revisionLessons[id];
+}
+function findBlock(list, id){
+  for (const b of (Array.isArray(list) ? list : [])){
+    if (!b || typeof b !== "object") continue;
+    if (b.id === id) return b;
+    const inner = findBlock(b.blocks, id);
+    if (inner) return inner;
+  }
+  return null;
+}
+async function openRevisionPopup(c, r, v, from){
+  const kit = window.reviseKit;
+  if (!kit) return;
+  const back = el("div","modal-back rev-pop-back");
+  const box = el("div","modal rev-pop");
+  box.setAttribute("role","dialog");
+  box.setAttribute("aria-modal","true");
+  box.setAttribute("aria-label", "Test yourself: " + (c.unit || c.title || ""));
+  back.appendChild(box);
+  let page = null;
+  const close = () => {
+    if (page){ try{ page.stop(); }catch(e){} }
+    back.remove();
+    document.removeEventListener("keydown", onKey);
+    document.body.classList.remove("rev-pop-open");
+    if (from && from.isConnected) from.focus();
+  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  back.addEventListener("click", (e) => { if (e.target === back) close(); });
+  const wait = el("p","hint rev-pop-wait","Getting it ready");
+  box.appendChild(wait);
+  document.body.appendChild(back);
+  document.body.classList.add("rev-pop-open");
+
+  const lesson = await revisionLesson(r.lesson_id);
+  if (!back.isConnected) return;                       // shut while it was coming
+  const b = lesson && (findBlock(lesson.blocks, r.task) || null);
+  if (!b){
+    wait.textContent = "This could not be opened just now. Try again in a minute.";
+    const shut = el("button","btn-primary","Close");
+    shut.type = "button";
+    shut.addEventListener("click", close);
+    box.appendChild(shut);
+    shut.focus();
+    return;
+  }
+  wait.remove();
+  page = kit.page(b, v, { backSaid: "Close", back: close,
+                          onStart: () => window.practice.countRevision(r.lesson_id, b.id, localStorage.getItem("hub_token") || "") });
+  box.appendChild(page);
+  page.start();
+  const first = box.querySelector("button");
+  if (first) first.focus();
 }
 window.addEventListener("resize", () => { if (window.reviseKit && !$("view-practice").hidden) window.reviseKit.fitPreviews($("myRevision")); });
 function clearStudentCache(){
@@ -1662,6 +1775,7 @@ async function fetchResults(){
     const fbComing = fetch(API + "/api/work?feedback=1", auth)
       .then(r => r.ok ? r.json() : null).catch(() => null);
     const r = await fetch(API + "/api/results", auth);
+    if (staleSession(r, token)) return;
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Could not load results.");
     const fb = await fbComing;

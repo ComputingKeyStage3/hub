@@ -5986,6 +5986,16 @@ html[data-arrive=off] body > *:not(script):not(.modal-back):not(#hubTint):not(.c
    across the card. A card with only one still shows it, as a label. */
 .rev-card .rev-switch{margin:0; padding:3px; gap:3px}
 .rev-card .rev-switch button{flex:1 1 auto; min-width:0; padding:0 10px; line-height:2; font-size:var(--text-sm); white-space:nowrap}
+/* Testing themselves from the Revision tab: the lesson page's test, in a
+   pop-up wide enough for a card and tall enough for the screen. The box
+   scrolls itself, since the test is the whole of what is in it. */
+.modal.rev-pop{max-width:min(920px, 100%); width:100%; text-align:left; padding:18px 20px 22px;
+  max-height:92vh; max-height:92dvh; overflow-y:auto; display:block; overscroll-behavior:contain;
+  padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+.modal.rev-pop .rev-pop-wait{margin:24px 0; text-align:center}
+.modal.rev-pop > .btn-primary{display:block; margin:0 auto}
+body.rev-pop-open{overflow:hidden}
+.rev-card button.glance-look{cursor:pointer}
 .rev-card .rev-short{display:none}
 @media (max-width:600px){
   .rev-card .rev-long{display:none}

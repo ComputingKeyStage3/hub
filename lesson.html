@@ -37,6 +37,7 @@
 <script src="blendview.js?v=19.2.3"></script>
 <script src="dragline.js"></script>
 <script src="config.js"></script>
+<script src="practice.js"></script>
 <script src="signin.js"></script>
 <script src="worklink.js"></script>
 <script src="settings.js"></script>
@@ -9428,30 +9429,9 @@ function rReviseTask(b){
    because that row is written whole from whatever this browser holds and
    a count on another computer would be written over. A teacher's view, a
    preview and the offline site count nothing. */
-const REVISION_ID = "__revision";
-let revisionRow = null;          // what the server holds, once read
-let revisionSending = Promise.resolve();
 function countRevision(taskId){
   if (spectate || teacherTools || OFFLINE || !token || !apiReady || !taskId) return;
-  revisionSending = revisionSending.then(async () => {
-    try{
-      if (!revisionRow){
-        const r = await fetch(API + "/api/work?lesson=" + encodeURIComponent(REVISION_ID),
-                              { headers: { Authorization: "Bearer " + token } });
-        if (!r.ok) return;
-        const d = await r.json();
-        revisionRow = (d && d.data && typeof d.data === "object" && !Array.isArray(d.data)) ? d.data : {};
-      }
-      const mine = revisionRow[lessonId] = Object.assign({}, revisionRow[lessonId]);
-      const was = mine[taskId] || {};
-      mine[taskId] = { n: (Number(was.n) || 0) + 1, last: new Date().toISOString() };
-      await fetch(API + "/api/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ lesson: REVISION_ID, data: revisionRow })
-      });
-    }catch(e){ /* a go not counted is not worth telling a child about */ }
-  });
+  if (window.practice && window.practice.countRevision) window.practice.countRevision(lessonId, taskId, token);
 }
 
 function rQuiz(b){
