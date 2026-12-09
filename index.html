@@ -1074,8 +1074,12 @@ function revisionCard(c, r, workOf, asked){
   const card = el("div","glance-card rev-card");
   card.appendChild(el("b","rev-unit", c.unit || c.title || lessonTitles[c.lesson_id] || "Home learning"));
   const views = [];
-  if (r) views.push({ key: "mine", label: "My resource" });
-  if (sheet) views.push({ key: "sheet", label: "Knowledge Organiser" });
+  /* Named for what it is. On a small screen the short words are shown
+     instead (style.css), or two of them do not fit side by side. */
+  const NAMES = { cards: "Flashcards", quiz: "Quiz", mindmap: "Mind map", poster: "Poster", photo: "Picture" };
+  const name = r && (NAMES[r.kind] || "Resource");
+  if (r) views.push({ key: "mine", label: "My " + name.charAt(0).toLowerCase() + name.slice(1), short: name });
+  if (sheet) views.push({ key: "sheet", label: "Knowledge Organiser", short: "KO" });
   const bar = el("div","subtabs rev-switch");
   bar.setAttribute("role", "tablist");
   card.appendChild(bar);
@@ -1130,7 +1134,10 @@ function revisionCard(c, r, workOf, asked){
     if (key === "mine") showMine(); else showSheet();
   };
   views.forEach(vw => {
-    const b = el("button","", vw.label);
+    const b = el("button","");
+    b.appendChild(el("span","rev-long", vw.label));
+    b.appendChild(el("span","rev-short", vw.short));
+    b.setAttribute("aria-label", vw.label);
     b.type = "button";
     b.dataset.key = vw.key;
     b.setAttribute("role", "tab");

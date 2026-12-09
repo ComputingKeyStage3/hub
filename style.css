@@ -5986,6 +5986,11 @@ html[data-arrive=off] body > *:not(script):not(.modal-back):not(#hubTint):not(.c
    across the card. A card with only one still shows it, as a label. */
 .rev-card .rev-switch{margin:0; padding:3px; gap:3px}
 .rev-card .rev-switch button{flex:1 1 auto; min-width:0; padding:0 10px; line-height:2; font-size:var(--text-sm); white-space:nowrap}
+.rev-card .rev-short{display:none}
+@media (max-width:600px){
+  .rev-card .rev-long{display:none}
+  .rev-card .rev-short{display:inline}
+}
 .lessonCard .num.pracIcon{font-family:var(--body); font-size:var(--text-xl); letter-spacing:0}
 
 /* The sandbox page scrolls normally: it is a list, or one editor, rather than
