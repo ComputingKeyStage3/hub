@@ -7135,6 +7135,14 @@ body.entry-open .page{min-height:70vh}
 .home-chip.hol{border-color:var(--line-2); color:var(--muted); background:var(--panel-2)}
 .home-chip.now{border-color:var(--mint); background:var(--mint); color:#fff}
 .home-chip.next{border-color:var(--amber); color:var(--amber-dark)}
+/* Classes still to teach today, on the Classes screen: Home's pills, and the
+   tile's edge in the same colour. ".classtile span" sets size and colour, so
+   these have to name the tile to beat it. */
+#classGrid .classtile .home-chip{font-size:var(--text-2xs); margin-left:0; white-space:nowrap}
+#classGrid .classtile .home-chip.now{color:#fff}
+#classGrid .classtile .home-chip.next{color:var(--amber-dark)}
+#classGrid .classtile.tt-now{border-color:var(--mint)}
+#classGrid .classtile.tt-next{border-color:var(--amber)}
 #homeView.homedash .bigcards{grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; margin-top:10px}
 #homeView.homedash .classtile{padding:12px 14px; border-radius:var(--rad-md)}
 #homeView.homedash .classtile b{font-size:var(--text-md); margin:0}

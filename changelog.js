@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.9", text:"Classes shows which classes you still have to teach today, with the same Now and In 20 min pills as Home, when your timetable is set up." },
   { v:"19.8.9", text:"New builder layout: the page title, subtitle and pages are on the preview itself, with + on the progress bar to add a page and + Add a task on an empty one. Nothing typed on the page is asked for again in the settings, Read only and the Teacher view bar are gone while building, and the settings buttons match the rest of the site." },
   { v:"19.8.8", text:"New builder layout: works in narrower windows and on a phone, where the settings come over the page. A page's Word document waits for its button while you build, instead of opening over the page you are working on." },
   { v:"19.8.7", text:"Add a task is easier to find your way around: the kinds of task are listed down the side to jump to, each kind has its own colour and a line saying what it is for, and a task's description appears when you point at it." },

@@ -1669,9 +1669,21 @@ function paintClasses(){
     if (ia < 0 && ib < 0) return a.name.localeCompare(b.name);
     return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib);
   });
+  /* Classes still to be taught today get Home's pill. The timetable may not
+     have arrived yet, so this draws again once it has. */
+  const tt = window.timetable;
+  const left = tt && tt.classesLeftToday ? tt.classesLeftToday() : new Map();
+  if (tt && !OFFLINE && !paintClasses.askedTimetable){
+    paintClasses.askedTimetable = true;
+    tt.load().then(() => { if (!$("classesView").hidden) paintClasses(); }).catch(() => {});
+  }
   mine.forEach(gr => {
-    const t = el("button","classtile");
-    t.appendChild(el("b","", gr.name));
+    const today = left.get(String(gr.name).toLowerCase());
+    const look = today ? (today.state === "now" ? "now" : "next") : "";
+    const t = el("button","classtile" + (look ? " tt-" + look : ""));
+    const name = el("b","", gr.name);
+    if (today) name.appendChild(el("span","home-chip " + look, today.words));
+    t.appendChild(name);
     t.appendChild(el("span","", gr.students + " student" + (gr.students === 1 ? "" : "s")));
     t.addEventListener("click", () => openClass(gr.name));
     g.appendChild(t);
@@ -7572,7 +7584,7 @@ window.consoleReady = true;
 <script src="console-ui.js?v=19.2.1"></script>
 <script src="lesson-update.js"></script>
 <script src="arbor-import.js"></script>
-<script src="timetable.js?v=19.2.1"></script>
+<script src="timetable.js?v=19.9"></script>
 <script src="student-profile.js"></script>
 <script src="console-search.js?v=19.0.2"></script>
 <script src="voice.js"></script>
