@@ -185,10 +185,7 @@ window.hubOfferSave = function(form){
          pages, and only once ui.js is there. */
       (onConsole && window.hubUI
         ? '<div class="set-group"><span class="set-label">Console layout</span>' +
-          '<button class="btn-ghost" type="button" id="setOldView" style="width:100%"></button>' +
-          /* A trial, per device and off unless turned on, so one teacher can
-             try Manage as a page without it changing for anyone else. */
-          '<button class="btn-ghost set-look" type="button" id="setManagePage" role="switch" style="display:block; width:100%; margin:8px 0 0"></button></div>'
+          '<button class="btn-ghost" type="button" id="setOldView" style="width:100%"></button></div>'
         : "") +
       '<div class="set-group" id="pwGroup" hidden><span class="set-label">Your password</span>' +
       '<button class="btn-ghost" type="button" id="pwOpen">Change my password</button></div>' +
@@ -230,13 +227,6 @@ window.hubOfferSave = function(form){
       }
       const ov = back.querySelector("#setOldView");
       if (ov) ov.textContent = window.hubUI.oldView() ? "Switch to new view" : "Switch to old view";
-      const mp = back.querySelector("#setManagePage");
-      if (mp){
-        const mpOn = !!(p.ui && p.ui.managePage);
-        mp.textContent = "Manage lesson as a page (trial): " + (mpOn ? "on" : "off");
-        mp.setAttribute("aria-checked", mpOn ? "true" : "false");
-        mp.classList.toggle("on", mpOn);
-      }
       /* the lesson page may have changed it since this was last opened */
       const nb = back.querySelector("#setName");
       if (nb && document.activeElement !== nb) nb.value = localStorage.getItem("hub_name") || "";
@@ -256,12 +246,6 @@ window.hubOfferSave = function(form){
     if (ovBtn) ovBtn.addEventListener("click", () => {
       window.hubUI.setOldView(!window.hubUI.oldView());
       paint();
-    });
-    const mpBtn = back.querySelector("#setManagePage");
-    if (mpBtn) mpBtn.addEventListener("click", () => {
-      const p = prefs(); p.ui = p.ui || {};
-      p.ui.managePage = !p.ui.managePage;
-      save(p); paint();
     });
     const amt = back.querySelector("#tintAmt");
     if (amt) amt.addEventListener("input", () => {

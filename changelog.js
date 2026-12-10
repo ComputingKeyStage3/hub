@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.9.3", text:"Manage on a class's lessons always opens as the panel beside the lesson list. It is no longer a trial, so its switch has gone from Settings." },
   { v:"19.9.2", text:"One-time code on a student's profile: read it out, and they sign in with their username and the code under ? on the sign-in page. It works once, for 15 minutes, and their password does not change." },
   { v:"19.9.1", text:"Every lesson card shows its version, and changing it is a small drop-down where you click, with + Create new version inside it. Edit opens the builder straight away, with a version drop-down beside the title. Lock for marking is a tick box on Mark work for practicals. Manage on an assessment lists its pages. Preview as a student is in every class card's three dots, and home learning cards show View work with Copy link in the three dots." },
   { v:"19.9", text:"Classes shows which classes you still have to teach today, with the same Now and In 20 min pills as Home, when your timetable is set up." },

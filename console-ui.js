@@ -527,7 +527,7 @@
      card, so nothing else is here. */
   const basePaintTasks = paintTasks;
   window.openManage = function(){
-    /* The trial in Settings: the same pacing, drawn into a page of its own
+    /* On a class's lessons screen: the same pacing, drawn into a page of its own
        with the class's whereabouts and a preview beside it (admin.html). */
     if (window.managePanelHere && window.managePanelHere()){
       const main = $("mgMain");
@@ -718,7 +718,7 @@
       r.appendChild(n);
       const w = el("div","pace-words");
       w.appendChild(el("b","", title));
-      /* On the Manage panel (the Settings trial) the row picks what the
+      /* On the Manage panel the row picks what the
          preview shows. The buttons in the row keep their own clicks. */
       if (kind) w.appendChild(el("span","", kind));
       r.appendChild(w);

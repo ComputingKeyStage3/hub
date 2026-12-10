@@ -28,7 +28,7 @@
 <script src="resultsbook.js"></script>
 <script src="teacher.js"></script>
 <script src="ui.js"></script>
-<script src="settings.js"></script>
+<script src="settings.js?v=19.9.3"></script>
 <script src="changelog.js"></script>
 </head>
 <body class="console">
@@ -518,7 +518,7 @@ setTimeout(function(){
     <!-- The grids themselves are made inside this, one per sub-point of the
          unit, so a heading can sit between them. -->
     <div id="lessonGrid"></div>
-    <!-- Manage lesson as a panel: the trial in Settings (hub_prefs.ui.managePage).
+    <!-- Manage lesson as a panel (a trial in Settings until 19.9.3).
          It opens on the right of this screen and the lessons shrink into a
          skinny column on its left, so the class's other lessons stay one
          click away. openManage() fills it; the pop-up is untouched for
@@ -6424,17 +6424,16 @@ function fillManage(box){
   }
 }
 
-/* ---------- Manage as a panel (trial) ----------
-   Off unless a teacher turns it on in Settings, and per device, so trying
-   it changes nothing for anyone else. The pacing on the left of the panel
+/* ---------- Manage as a panel ----------
+   Was a trial in Settings until 19.9.3, and is now how Manage opens on a
+   class's lessons. The pacing on the left of the panel
    and a preview of one task beside it: the last task opened, until a row is
    picked. Where each student has got to was tried here and taken out: it
    needed every student's work fetched before it could say anything, and
    the wait was worse than not knowing. */
-function managePageOn(){
-  try{ return !!((JSON.parse(localStorage.getItem("hub_prefs") || "{}").ui || {}).managePage); }
-  catch(e){ return false; }
-}
+/* Always on now. Kept as a function because the pop-up still stands in
+   wherever there is no class screen to sit beside (managePanelHere). */
+function managePageOn(){ return true; }
 function managePanelHere(){
   /* The panel lives on a class's lessons screen. Manage opened from anywhere
      else (Home's Live now) is still the pop-up, because there is no column
@@ -7414,7 +7413,7 @@ if (OFFLINE){
 window.consoleReady = true;
 </script>
 <!-- the newer layout, built on top of everything above -->
-<script src="console-ui.js?v=19.2.1"></script>
+<script src="console-ui.js?v=19.9.3"></script>
 <script src="lesson-update.js"></script>
 <script src="arbor-import.js"></script>
 <script src="timetable.js?v=19.9"></script>
