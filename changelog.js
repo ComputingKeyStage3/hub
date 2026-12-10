@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.0", text:"Four new tasks: Word search and Crossword (laid out for you from key words and clues), Trace table (follow a program and fill in the values) and Logic gates (build a circuit and test it against a truth table). Binary is now Binary and logic in Add a task." },
   { v:"19.9.4", text:"In the lesson list beside Manage, clicking a lesson's Version line picks that lesson first. The version drop-down opens from the lesson you are already managing." },
   { v:"19.9.3", text:"Manage on a class's lessons always opens as the panel beside the lesson list. It is no longer a trial, so its switch has gone from Settings." },
   { v:"19.9.2", text:"One-time code on a student's profile: read it out, and they sign in with their username and the code under ? on the sign-in page. It works once, for 15 minutes, and their password does not change." },

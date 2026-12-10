@@ -31,6 +31,7 @@
 <script src="revision.js"></script>
 <script src="pixels.js"></script>
 <script src="games.js"></script>
+<script src="puzzles.js"></script>
 <script src="quest.js"></script>
 <script src="psd.js?v=19.2.9"></script>
 <script src="blend.js?v=19.2.6"></script>
@@ -3942,6 +3943,10 @@ const TASK_ICON = {
   /* a word with a gap in it */
   hangman:   { name:"Hangman",
                d:'<path d="M4 20h8M7 20V4h8v3"/><circle cx="15" cy="10" r="2.5"/><path d="M15 12.5V17"/>' },
+  wordsearch: { name:"Word search", d:'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M7 8h10M7 12.5l7 4.5"/>' },
+  crossword: { name:"Crossword", d:'<path d="M3.5 9.5h17v5h-17zM9.5 3.5h5v17h-5z"/>' },
+  trace:     { name:"Trace table", d:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M10 4v16M15.5 4v16"/>' },
+  logic:     { name:"Logic gates", d:'<path d="M4 6h5a6 6 0 0 1 0 12H4z"/><path d="M15 12h5M1.5 9H4M1.5 15H4"/>' },
   /* a three by three grid */
   noughts:   { name:"Noughts and crosses",
                d:'<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>' },
@@ -5461,6 +5466,7 @@ function buildBlock(b, i){
               poster:rPosterTask, boss:rBossTask, pixels:rPixelsTask,
               boardgame:rBoardGameTask, swipe:rSwipeTask, quest:rQuestTask,
               hangman:rHangmanTask, noughts:rNoughtsTask,
+              wordsearch:rWordSearchTask, crossword:rCrosswordTask, trace:rTraceTask, logic:rLogicTask,
               revise:rReviseTask }[b.type];
   if (!R){ console.warn("Unknown block type:", b.type); return null; }
   try {
@@ -9321,6 +9327,10 @@ const rSwipeTask   = (b) => wrapExtra(b, window.rSwipe,   "Swipe");
 const rQuestTask   = (b) => wrapExtra(b, window.rQuest,   "Quest");
 const rHangmanTask = (b) => wrapExtra(b, window.rHangman, "Hangman");
 const rNoughtsTask = (b) => wrapExtra(b, window.rNoughts, "Noughts and crosses");
+const rWordSearchTask = (b) => wrapExtra(b, window.rWordSearch, "Word search");
+const rCrosswordTask = (b) => wrapExtra(b, window.rCrossword, "Crossword");
+const rTraceTask   = (b) => wrapExtra(b, window.rTrace,   "Trace table");
+const rLogicTask   = (b) => wrapExtra(b, window.rLogic,   "Logic gates");
 /* An exam question is nearly one of the four above, but it also reports what
    it scored, which wrapExtra has no room for: fields[] would drop result()
    and the coverage screen would have nothing to read. */
@@ -14996,6 +15006,50 @@ function buildPdf(){
       out.push({ t: "text", face: "p",
                  text: tried ? "Guessed " + won + " of " + of + (of === 1 ? " word" : " words") : "Not started",
                  colour: won >= of && of ? PDF.GREEN : tried ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "wordsearch"){
+      out.push({ t: "text", face: "task", text: title || "Word search" });
+      const got = (v && Array.isArray(v.found)) ? v.found.length : 0, of = (b.words || []).length;
+      out.push({ t: "text", face: "p", text: got ? "Found " + got + " of " + of + " words" : "Not started",
+                 colour: got >= of && of ? PDF.GREEN : got ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "crossword"){
+      out.push({ t: "text", face: "task", text: title || "Crossword" });
+      const sc = window.crosswordScore ? window.crosswordScore(b, v) : { right: 0, of: 0 };
+      out.push({ t: "text", face: "p", text: v ? sc.right + " of " + sc.of + " letters right" : "Not started",
+                 colour: v && sc.right === sc.of ? PDF.GREEN : v ? PDF.AMBER : PDF.RED });
+      (b.entries || []).forEach(e => out.push({ t: "text", face: "small", text: (e.word || "") + ": " + (e.clue || "") }));
+      return out;
+    }
+    if (b.type === "trace"){
+      out.push({ t: "text", face: "task", text: title || "Trace table" });
+      if (b.code) out.push({ t: "box", face: "code", text: b.code, fill: PDF.PANEL2, colour: PDF.MUTED });
+      const cols = b.columns || [];
+      out.push({ t: "text", face: "small", text: cols.join("  |  ") });
+      (b.rows || []).forEach((r, ri) => {
+        const typed = v && Array.isArray(v.cells) && v.cells[ri] || [];
+        const line = cols.map((c, ci) => {
+          const cell = r[ci] || { a: "" };
+          if (cell.given) return cell.a || "";
+          const t = typed[ci] || "";
+          return (t || "_") + (window.traceRight && window.traceRight(cell.a, t) ? "" : " (x)");
+        }).join("  |  ");
+        out.push({ t: "text", face: "small", text: line });
+      });
+      out.push({ t: "text", face: "sub", text: v && v.tries ? "Best: " + v.best + " of " + v.of + " boxes right" + (v.shown ? ", answers shown" : "") : "Not checked",
+                 colour: v && v.best === v.of ? PDF.GREEN : v && v.tries ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "logic"){
+      out.push({ t: "text", face: "task", text: title || "Logic gates" });
+      if (b.target) out.push({ t: "text", face: "small", text: "The circuit should do: " + b.target });
+      const gates = v && Array.isArray(v.gates) ? v.gates : [];
+      out.push({ t: "text", face: "p",
+                 text: !gates.length ? "Not started" : (b.target ? (v.solved ? "Circuit matches the truth table" : "Circuit does not match yet") + ", " : "") +
+                       gates.length + (gates.length === 1 ? " gate: " : " gates: ") + gates.map(g => g.t).join(", "),
+                 colour: v && v.solved ? PDF.GREEN : gates.length ? PDF.AMBER : PDF.RED });
       return out;
     }
     if (b.type === "noughts"){

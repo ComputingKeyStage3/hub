@@ -132,7 +132,7 @@
   const BRIEF_KEYS = {};
   ["pastelink","ide","web","scratch","extension","group","choice","image","photoshop","blender",
    "embed","video","pdfview","frame","link","notes","helper","mindmap","revise","board","poster",
-   "pixels","boardgame","hangman","noughts","quest","swipe","storyboard","keywords","label",
+   "pixels","boardgame","hangman","noughts","wordsearch","crossword","trace","logic","quest","swipe","storyboard","keywords","label",
    "hotspot","binary","binadd","table","password","caesar","quiz"]
     .forEach(t => { BRIEF_KEYS[t] = ["title", "heading", "task", "note"]; });
   BRIEF_KEYS.question = ["heading"];

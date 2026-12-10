@@ -10146,3 +10146,111 @@ body.spectating:has(.vb-quiet){padding-top:0}
 .signin-code-form label{font-weight:700; font-size:var(--text-sm); color:var(--muted)}
 .signin-code-form input{font:inherit; width:100%; box-sizing:border-box}
 #codeIn{font-family:var(--mono); letter-spacing:.1em; text-transform:uppercase}
+/* ---------- Word search ---------- */
+.wsearch{margin:6px 0}
+.ws-wrap{display:grid; grid-template-columns:minmax(0,auto) minmax(160px,1fr); gap:20px; align-items:start}
+.ws-grid{display:grid; grid-template-columns:repeat(var(--ws-n), 1fr); width:min(100%, calc(var(--ws-n) * 34px));
+  border:1px solid var(--line); border-radius:var(--rad-md); padding:6px; background:var(--panel);
+  touch-action:none; user-select:none; -webkit-user-select:none}
+.ws-cell{aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-family:var(--mono);
+  font-weight:700; font-size:clamp(12px, 2.4vw, 17px); color:var(--text); border-radius:6px; cursor:pointer}
+.ws-cell.trace,.ws-cell.start{background:color-mix(in srgb, var(--amber) 30%, transparent)}
+.ws-cell.found{color:var(--text)}
+.ws-cell.h1{background:color-mix(in srgb, var(--mint) 35%, transparent)}
+.ws-cell.h2{background:color-mix(in srgb, var(--brand) 30%, transparent)}
+.ws-cell.h3{background:color-mix(in srgb, var(--red) 28%, transparent)}
+.ws-cell.h4{background:color-mix(in srgb, var(--gold) 40%, transparent)}
+.ws-cell.h5{background:color-mix(in srgb, var(--amber) 30%, transparent)}
+.ws-cell.h6{background:color-mix(in srgb, var(--mint) 25%, var(--brand) 20%)}
+.ws-count{margin:0 0 8px; font-weight:700}
+.ws-list{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px}
+.ws-list li{padding:4px 10px; border:1px solid var(--line); border-radius:var(--rad-pill); font-size:var(--text-sm)}
+.ws-list li.found{text-decoration:line-through; color:var(--muted); background:var(--mint-dim); border-color:var(--mint)}
+.ws-msg{min-height:1.4em; margin:10px 0 0; font-weight:700}
+
+/* ---------- Crossword ----------
+   The grid scrolls sideways in its own box on a phone, like a table: it is
+   the one thing here that cannot be made narrower. */
+.xword{margin:6px 0}
+.xw-wrap{display:grid; grid-template-columns:minmax(0,auto) minmax(200px,1fr); gap:20px; align-items:start}
+.xw-now{margin:0 0 8px; font-weight:700; min-height:1.4em}
+.xw-scroll{max-width:100%; overflow-x:auto; padding-bottom:4px}
+.xw-grid{display:grid; grid-template-columns:repeat(var(--xw-cols), 34px); grid-template-rows:repeat(var(--xw-rows), 34px); gap:2px; width:max-content}
+.xw-cell{position:relative; background:var(--panel); border:1.5px solid var(--text); border-radius:3px}
+.xw-cell.word{background:color-mix(in srgb, var(--amber) 14%, var(--panel))}
+.xw-cell.here{background:color-mix(in srgb, var(--amber) 34%, var(--panel))}
+.xw-cell.right{border-color:var(--mint); background:var(--mint-dim)}
+.xw-cell.wrong{border-color:var(--red); background:var(--red-dim)}
+.xw-num{position:absolute; left:2px; top:0; font-size:9px; line-height:1.2; color:var(--muted); pointer-events:none}
+.xw-in{width:100%; height:100%; border:0; padding:6px 0 0; margin:0; background:transparent; text-align:center;
+  font-family:var(--mono); font-weight:700; font-size:17px; text-transform:uppercase; color:var(--text); border-radius:0}
+.xw-in:focus{outline:none}
+.xw-clues h4{margin:0 0 6px; font-size:var(--text-sm); text-transform:uppercase; letter-spacing:.06em; color:var(--muted)}
+.xw-list{list-style:none; margin:0 0 14px; padding:0}
+.xw-clue{display:block; width:100%; text-align:left; background:none; border:0; border-radius:var(--rad-sm);
+  padding:6px 8px; min-height:44px; color:var(--text); font:inherit; cursor:pointer}
+.xw-clue:hover{background:color-mix(in srgb, var(--amber) 10%, transparent)}
+.xw-clue.on{background:color-mix(in srgb, var(--amber) 20%, transparent)}
+.xw-row{margin-top:12px; gap:12px; align-items:center; flex-wrap:wrap}
+.xw-msg{margin:0; font-weight:700}
+
+/* ---------- Trace table ---------- */
+.trace{margin:6px 0}
+.tr-wrap{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:18px; align-items:start}
+.tr-wrap:has(> .tr-scroll:only-child){grid-template-columns:1fr}
+.tr-pre{margin:0; padding:10px 0; background:var(--panel); border:1px solid var(--line); border-radius:var(--rad-md);
+  font-family:var(--mono); font-size:var(--text-sm); line-height:1.6; overflow-x:auto; white-space:pre}
+.tr-line{display:block; padding-right:12px}
+.tr-ln{display:inline-block; width:2.6em; padding-right:.8em; text-align:right; color:var(--muted); user-select:none}
+.tr-scroll{max-width:100%; overflow-x:auto}
+.tr-table{border-collapse:collapse; width:100%; font-size:var(--text-sm)}
+.tr-table th{background:var(--panel); border:1px solid var(--line); padding:6px 8px; text-align:center; font-family:var(--mono)}
+.tr-table td{border:1px solid var(--line); padding:0; text-align:center; min-width:54px}
+.tr-table td.tr-given{padding:6px 8px; color:var(--muted); font-family:var(--mono)}
+.tr-in{width:100%; min-height:38px; border:0; background:transparent; text-align:center; font-family:var(--mono); color:var(--text); padding:4px}
+.tr-in:focus{outline:2px solid var(--amber); outline-offset:-2px}
+/* the site styles every text box; a cell is the box here, so the input inside it is bare */
+.trace .tr-table input.tr-in{border:0; border-radius:0; background:transparent; box-shadow:none; margin:0; width:100%; min-height:38px}
+/* column names are variable names: their case matters, so no capitals */
+.trace .tr-table th,.lg-tt th{text-transform:none; letter-spacing:0}
+.tr-table td.right{background:var(--mint-dim)}
+.tr-table td.wrong{background:var(--red-dim)}
+.tr-table td.shown{background:color-mix(in srgb, var(--brand) 18%, transparent)}
+.tr-row{margin-top:12px; gap:8px; align-items:center; flex-wrap:wrap}
+.tr-msg{margin:0; font-weight:700}
+.tr-help{margin:6px 0 0; font-size:var(--text-sm); color:var(--muted)}
+
+/* ---------- Logic gates ---------- */
+.logic{margin:6px 0}
+.lg-bar{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px}
+.lg-say{min-height:1.4em; margin:0 0 6px; font-size:var(--text-sm); color:var(--muted)}
+.lg-board{display:block; width:100%; height:auto; background:var(--panel); border:1px solid var(--line); border-radius:var(--rad-md); touch-action:none}
+.lg-wire{fill:none; stroke:var(--muted); stroke-width:3; cursor:pointer}
+.lg-wire.on{stroke:var(--mint); stroke-width:4}
+.lg-wire:hover{stroke:var(--red)}
+.lg-in rect{fill:var(--panel); stroke:var(--text); stroke-width:2}
+.lg-in.on rect{fill:var(--mint-dim); stroke:var(--mint)}
+.lg-in{cursor:pointer}
+.lg-in text,.lg-gate text,.lg-out text{font-family:var(--mono); font-weight:700; font-size:14px; fill:var(--text); pointer-events:none}
+.lg-gate{cursor:grab}
+.lg-gate rect{fill:var(--panel); stroke:var(--amber-dark); stroke-width:2.2}
+.lg-gate.chosen rect{stroke:var(--amber); stroke-width:3.5}
+.lg-out circle{fill:var(--panel); stroke:var(--text); stroke-width:2}
+.lg-out.on circle{fill:var(--gold); stroke:var(--amber-dark)}
+.lg-port{fill:var(--panel); stroke:var(--text); stroke-width:2; cursor:pointer}
+.lg-port:hover,.lg-port.picked{fill:var(--amber); stroke:var(--amber-dark)}
+.lg-table{margin-top:12px; overflow-x:auto}
+.lg-tt{border-collapse:collapse; font-family:var(--mono); font-size:var(--text-sm)}
+.lg-tt th,.lg-tt td{border:1px solid var(--line); padding:4px 12px; text-align:center}
+.lg-tt th{background:var(--panel)}
+.lg-tt tr.now td{font-weight:700; background:color-mix(in srgb, var(--amber) 12%, transparent)}
+.lg-tt td.right{background:var(--mint-dim)}
+.lg-tt td.wrong{background:var(--red-dim)}
+.lg-row{margin-top:12px; gap:12px; align-items:center; flex-wrap:wrap}
+.lg-msg{margin:0; font-weight:700}
+
+@media (max-width:640px){
+  .ws-wrap,.xw-wrap,.tr-wrap{grid-template-columns:1fr}
+  .ws-grid{width:100%}
+  .xw-grid{grid-template-columns:repeat(var(--xw-cols), 30px); grid-template-rows:repeat(var(--xw-rows), 30px)}
+}

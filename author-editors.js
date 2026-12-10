@@ -391,6 +391,10 @@ const TASK_ICONS = {
   label:     '<path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
   hotspot:   '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="14" cy="11" r="3.5"/><path d="M14 11h.01M7 16l2.5-2.5"/>',
   pick:      '<rect x="3" y="4" width="8" height="12" rx="1.5"/><rect x="13" y="4" width="8" height="12" rx="1.5"/><circle cx="17" cy="19.5" r="1.5"/><circle cx="7" cy="19.5" r="1.5"/>',
+  wordsearch: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M7 8h10M7 12.5l7 4.5"/>',
+  crossword: '<path d="M3.5 9.5h17v5h-17zM9.5 3.5h5v17h-5z"/>',
+  trace:     '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M10 4v16M15.5 4v16"/>',
+  logic:     '<path d="M4 6h5a6 6 0 0 1 0 12H4z"/><path d="M15 12h5M1.5 9H4M1.5 15H4"/>',
   hangman:   '<path d="M4 20h8M7 20V4h8v3"/><circle cx="15" cy="10" r="2.5"/><path d="M15 12.5V17"/>',
   noughts:   '<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
   boardgame: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
@@ -457,6 +461,7 @@ const TP_GROUP_LOOK = {
   "Coding":                 { hue: 190, say: "Python, web pages and Scratch." },
   "Cybersecurity":          { hue: 0,   say: "Passwords and ciphers." },
   "Binary":                 { hue: 95,  say: "Converting and adding in binary." },
+  "Binary and logic":       { hue: 95,  say: "Binary, and circuits built from logic gates." },
   "Extra":                  { hue: 300, say: "Choices, extension tasks and groups of tasks." },
   "Handing work in":        { hue: 20,  say: "Files, links and documents they hand in." }
 };
@@ -2189,6 +2194,115 @@ EDITORS.hangman = function(b, k){
   more.addEventListener("click", () => { b.words.push({ word:"", clue:"" }); saveDraft(); redraw(); });
   w.appendChild(more);
   add(w);
+};
+
+/* Word search: the words, one a line. Spaces and hyphens are taken out in
+   the grid, so "hard drive" is hidden as HARDDRIVE and listed as typed. */
+EDITORS.wordsearch = function(b, k){
+  const { F, toggleRow } = k;
+  if (b.wordsText === undefined) b.wordsText = (b.words || []).join("\n");
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  F("Key words, one a line", "wordsText", { area:true, rows:6, help:"Up to 20. The grid grows to fit the longest word. Spaces and hyphens are left out of the grid." });
+  toggleRow([["backwards", "Words can run backwards", false]], "How hard");
+};
+
+/* Crossword: words with clues. The page lays it out, so the order here
+   does not matter, and a word that crosses nothing sits on its own row. */
+EDITORS.crossword = function(b, k){
+  const { F, add, redraw } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (!Array.isArray(b.entries)) b.entries = [];
+  const w = el("div","bfield");
+  const head = el("div","brow");
+  head.appendChild(el("label","","Words and clues (" + b.entries.length + ")"));
+  head.appendChild(helpDot("The page lays the words out so they cross where they share a letter. Words with letters in common make a tighter crossword."));
+  w.appendChild(head);
+  b.entries.forEach((x, i) => {
+    const row = el("div","swipe-edit");
+    const word = el("input"); word.type = "text"; word.value = x.word || ""; word.placeholder = "Word " + (i + 1); word.maxLength = 30;
+    word.addEventListener("input", () => { x.word = word.value; saveDraft(); schedulePreview(); });
+    const clue = el("input"); clue.type = "text"; clue.value = x.clue || ""; clue.placeholder = "Clue";
+    clue.addEventListener("input", () => { x.clue = clue.value; saveDraft(); schedulePreview(); });
+    const rm = el("button","btn-ghost bmini2","Remove");
+    rm.type = "button";
+    rm.addEventListener("click", () => { b.entries.splice(i, 1); saveDraft(); redraw(); schedulePreview(); });
+    row.appendChild(word); row.appendChild(clue); row.appendChild(rm);
+    w.appendChild(row);
+  });
+  const more = el("button","btn-ghost bmini2","+ Add a word");
+  more.type = "button";
+  more.addEventListener("click", () => { b.entries.push({ word:"", clue:"" }); saveDraft(); redraw(); });
+  w.appendChild(more);
+  add(w);
+};
+
+/* Trace table: the program, the columns, and the answers as text. */
+EDITORS.trace = function(b, k){
+  const { F } = k;
+  traceToText(b);
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  F("The program", "code", { area:true, rows:7, mono:true });
+  F("Columns", "columnsText", { placeholder:"Line, i, total, Output", help:"Split by commas. A Line column helps them say which line they are on." });
+  F("The answers, one row a line", "rowsText", { area:true, rows:8, mono:true,
+    help:"Cells split by |, in the same order as the columns. Leave a cell empty when nothing changes on that line. Put a cell in [brackets] to show it already filled in, for example [1] | 0 | |" });
+};
+
+/* Logic gates: how many inputs, what the circuit should do, and which gates
+   they may use. The truth table it makes is shown, so a typo is seen here
+   rather than by a class. */
+EDITORS.logic = function(b, k){
+  const { F, add, redraw } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  const iw = el("div","bfield");
+  iw.appendChild(el("label","","Inputs"));
+  const ir = el("div","brow");
+  [[2,"A and B"],[3,"A, B and C"]].forEach(pair => {
+    const btn = el("button","btn-ghost bmini2" + ((b.inputs === 3 ? 3 : 2) === pair[0] ? " right" : ""), pair[1]);
+    btn.type = "button";
+    btn.addEventListener("click", () => { b.inputs = pair[0]; saveDraft(); redraw(); schedulePreview(); });
+    ir.appendChild(btn);
+  });
+  iw.appendChild(ir);
+  add(iw);
+  const table = el("div","bhelp lg-preview");
+  const showTable = () => {
+    table.innerHTML = "";
+    const n = b.inputs === 3 ? 3 : 2;
+    if (!String(b.target || "").trim()){ table.textContent = "No target: they build whatever they like and see its truth table."; return; }
+    let f = null;
+    try{ f = window.parseLogic ? window.parseLogic(b.target) : null; }catch(e){ table.textContent = "Not understood yet: " + e.message; return; }
+    if (!f){ table.textContent = ""; return; }
+    const rows = Array.from({ length: 1 << n }, (_, r) => Array.from({ length: n }, (_, j) => (r >> (n - 1 - j)) & 1));
+    if (/\bC\b/i.test(b.target) && n === 2){ table.textContent = "It uses C, so choose three inputs."; return; }
+    table.textContent = "Truth table: " + rows.map(v => v.join("") + " gives " + f(v)).join(", ");
+  };
+  F("What the circuit should do (optional)", "target", { placeholder:"A AND NOT B", then: showTable,
+    help:"Written with AND, OR, NOT, XOR, NAND, NOR and brackets, for example (A OR B) AND NOT C. Leave it empty for a circuit to explore freely." });
+  add(table);
+  showTable();
+  const gw = el("div","bfield");
+  gw.appendChild(el("label","","Gates they can use"));
+  const gr = el("div","brow");
+  if (!Array.isArray(b.gates) || !b.gates.length) b.gates = ["AND","OR","NOT"];
+  ["AND","OR","NOT","XOR","NAND","NOR"].forEach(g => {
+    const on = b.gates.indexOf(g) >= 0;
+    const btn = el("button","btn-ghost bmini2" + (on ? " right" : ""), g);
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.addEventListener("click", () => {
+      b.gates = on ? b.gates.filter(x => x !== g) : b.gates.concat([g]);
+      if (!b.gates.length) b.gates = [g];
+      saveDraft(); redraw(); schedulePreview();
+    });
+    gr.appendChild(btn);
+  });
+  gw.appendChild(gr);
+  add(gw);
+  F("Most gates allowed", "maxGates", { num:true, help:"1 to 12." });
 };
 
 /* Noughts and crosses: who they play, then the questions, which are a

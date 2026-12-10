@@ -1250,7 +1250,7 @@
   const BRIEF = {};
   ["picture","pastelink","ide","web","scratch","question","quiz","extension","group","choice",
    "image","photoshop","blender","embed","video","pdfview","frame","link","notes","helper",
-   "mindmap","revise","board","poster","pixels","boardgame","hangman","noughts","quest",
+   "mindmap","revise","board","poster","pixels","boardgame","hangman","noughts","wordsearch","crossword","trace","logic","quest",
    "swipe","boss","storyboard","keywords","label","hotspot","binary","binadd","table",
    "password","caesar"].forEach(t => { BRIEF[t] = [true, true]; });
   BRIEF.text = [true, false];

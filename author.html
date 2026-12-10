@@ -36,6 +36,7 @@
 <script src="versionmenu.js"></script>
 <script src="dragline.js"></script>
 <script src="author-editors.js"></script>
+<script src="puzzles.js"></script>
 <script src="author-extras.js"></script>
 <script src="slides.js"></script>
 <script src="slides-import.js"></script>
@@ -213,6 +214,8 @@
           <button class="pal" data-add="swipe"><b>Swipe</b><span>Sort cards left or right, with a streak</span></button>
           <button class="pal" data-add="hangman"><b>Hangman</b><span>Guess a key word letter by letter, with a clue</span></button>
           <button class="pal" data-add="noughts"><b>Noughts and crosses</b><span>Answer a question to take a square</span></button>
+          <button class="pal" data-add="wordsearch"><b>Word search</b><span>Find the key words hidden in a grid of letters</span></button>
+          <button class="pal" data-add="crossword"><b>Crossword</b><span>Key words and clues, laid out for you</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="media">
@@ -242,6 +245,7 @@
         <button class="pal-head" type="button">Coding</button>
         <div class="palbody" hidden>
           <button class="pal" data-add="code"><b>Coding task</b><span>Python, a web page, or blocks</span></button>
+          <button class="pal" data-add="trace"><b>Trace table</b><span>Follow a program line by line and fill in the values</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="cyber">
@@ -252,10 +256,11 @@
         </div>
       </div>
       <div class="palgroup" data-group="binary">
-        <button class="pal-head" type="button">Binary</button>
+        <button class="pal-head" type="button">Binary and logic</button>
         <div class="palbody" hidden>
           <button class="pal" data-add="binary"><b>Binary conversion</b><span>Binary to denary and back</span></button>
           <button class="pal" data-add="binadd"><b>Binary addition</b><span>Column addition with carries</span></button>
+          <button class="pal" data-add="logic"><b>Logic gates</b><span>Build a circuit from gates and test it with a truth table</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="extra" id="palExtra">
@@ -590,6 +595,15 @@ const BLANK = {
                      questions:[{ q:"", options:["True","False"], answers:[0], hint:"", why:"" }] }),
   hangman:  () => ({ type:"hangman", title:"", task:"Guess the key word one letter at a time.",
                      words:[{ word:"", clue:"" }] }),
+  wordsearch: () => ({ type:"wordsearch", title:"", task:"Find every key word in the grid. Drag from the first letter to the last, or click both ends.",
+                     words:[], backwards:false }),
+  crossword: () => ({ type:"crossword", title:"", task:"", entries:[{ word:"", clue:"" }, { word:"", clue:"" }] }),
+  trace:    () => ({ type:"trace", title:"", task:"Complete the trace table for this program.",
+                     code:"total = 0\nfor i in range(3):\n    total = total + i\nprint(total)",
+                     columnsText:"Line, i, total, Output",
+                     rowsText:"[1] | | 0 |\n[2] | 0 | |\n[3] | | 0 |\n[2] | 1 | |\n[3] | | 1 |\n[2] | 2 | |\n[3] | | 3 |\n[4] | | | 3" }),
+  logic:    () => ({ type:"logic", title:"", task:"Build a circuit that matches the truth table.",
+                     inputs:2, target:"A AND NOT B", gates:["AND","OR","NOT"], maxGates:6 }),
   noughts:  () => ({ type:"noughts", title:"", task:"", mode:"choose",
                      questions:[{ q:"", options:["",""], answers:[0], hint:"", why:"" }] }),
   quest:    () => ({ type:"quest", title:"", task:"", theme:"islands", goal:30,
@@ -692,9 +706,33 @@ function codeTaskLabel(entry){
 
 const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide:"Python task", question:"Written answer", quiz:"Quiz", image:"Screenshot",
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
-                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Photoshop help", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
+                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Photoshop help", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
                 table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
+
+/* A trace table is typed as text in the builder: columns split by commas,
+   one row a line, cells split by |, and a cell in [brackets] shown to the
+   class already filled in. The saved lesson holds the table itself, and
+   tableToText() turns it back into the same text when it is reopened. */
+function traceLines(text){ return String(text || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean); }
+function traceFromText(b){
+  if (b.rowsText === undefined && Array.isArray(b.rows)) return { columns: b.columns || [], rows: b.rows };
+  const columns = String(b.columnsText || "").split(",").map(x => x.trim()).filter(Boolean).slice(0, 8);
+  const rows = traceLines(b.rowsText).slice(0, 40).map(line => {
+    const parts = line.split("|").map(x => x.trim());
+    return columns.map((c, i) => {
+      const raw = parts[i] || "";
+      const m = raw.match(/^\[(.*)\]$/);
+      return m ? { a: m[1].trim(), given: true } : { a: raw };
+    });
+  });
+  return { columns, rows };
+}
+function traceToText(b){
+  if (b.rowsText !== undefined) return;
+  b.columnsText = (b.columns || []).join(", ");
+  b.rowsText = (b.rows || []).map(r => r.map(c => c.given ? "[" + (c.a || "") + "]" : (c.a || "")).join(" | ")).join("\n");
+}
 
 /* The lesson page hashes what a student types and compares it with this, so
    the answer is never sitting in the lesson file for anyone to read. Same
@@ -1437,6 +1475,24 @@ function compileOne(b, id, target){
           return { q: q.q || "", options: opts.filter(x => x !== ""),
                    answers: answers.length ? answers : [0], hint: q.hint || "", why: q.why || "" };
         }).filter(q => q.q && q.options.length > 1) });
+    else if (b.type === "wordsearch")
+      push({ type:"wordsearch", id, title: b.title || "", task: b.task || "",
+        words: traceLines(b.wordsText !== undefined ? b.wordsText : (b.words || []).join("\n")).map(w => w.slice(0, 20)).slice(0, 20),
+        backwards: b.backwards === true ? true : undefined });
+    else if (b.type === "crossword")
+      push({ type:"crossword", id, title: b.title || "", task: b.task || "",
+        entries: (b.entries || []).map(x => ({ word: String(x.word || "").trim().slice(0, 30), clue: String(x.clue || "").trim() }))
+                                  .filter(x => /[a-z].*[a-z]/i.test(x.word)).slice(0, 24) });
+    else if (b.type === "trace"){
+      const t = traceFromText(b);
+      push({ type:"trace", id, title: b.title || "", task: b.task || "", code: b.code || "",
+             columns: t.columns, rows: t.rows });
+    }
+    else if (b.type === "logic")
+      push({ type:"logic", id, title: b.title || "", task: b.task || "",
+        inputs: b.inputs === 3 ? 3 : 2, target: String(b.target || "").trim(),
+        gates: (Array.isArray(b.gates) && b.gates.length ? b.gates : ["AND","OR","NOT"]),
+        maxGates: Math.max(1, Math.min(12, parseInt(b.maxGates, 10) || 6)) });
     else if (b.type === "hangman")
       push({ type:"hangman", id, title: b.title || "", task: b.task || "",
         words: (b.words || []).map(x => ({ word: String(x.word || "").trim().slice(0, 40), clue: String(x.clue || "").trim() }))
