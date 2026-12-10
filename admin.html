@@ -2301,6 +2301,9 @@ function previewLesson(id){
   consoleNav.go("lessonpreview.html?id=" + encodeURIComponent(id));
 }
 
+/* Cover and home learning have no Manage, so their cards are never picked
+   in the slim column and their version line always opens. */
+const kindIsUnmanaged = (l) => kindOf(l) === "cover" || kindOf(l) === "homework";
 /* "Version Original ▾" on a card. The words are the button. */
 function versionLine(id, onOpen){
   const p = el("p","verline");
@@ -5628,7 +5631,17 @@ function paintLessonGrid(){
     /* Which version this class is on, and the way to change it, on every
        card so the cards line up whether a lesson has versions or not. Quiet,
        because it is read far more often than it is changed. */
-    card.appendChild(versionLine(l.lesson_id, (e) => classVersionMenu(e, l.lesson_id)));
+    card.appendChild(versionLine(l.lesson_id, (e) => {
+      /* In the slim column beside the Manage panel the version line is
+         most of a small card, so a click meant for the lesson kept opening
+         the drop-down. There it only opens on the card already picked; on
+         any other card it picks the card, as a click anywhere else on it does. */
+      if ($("lessonsView").classList.contains("mg-open") && l.lesson_id !== lessonId && !kindIsUnmanaged(l)){
+        manageLesson(l.lesson_id);
+        return;
+      }
+      classVersionMenu(e, l.lesson_id);
+    }));
     if (lessonLocks[l.lesson_id]) card.appendChild(el("p","lp-note","Locked for " + cls));
     const acts = el("div","lp-acts");
     const pub = el("button", live ? "btn-ghost" : "btn-primary", live ? "Unpublish" : "Publish");
