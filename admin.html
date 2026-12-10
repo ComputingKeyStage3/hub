@@ -4736,6 +4736,40 @@ function confirmReset(st, after){
     box.appendChild(go); box.appendChild(no); box.appendChild(msg);
   });
 }
+/* One-time code, on a student's profile. For a student in the room who
+   cannot get in: the teacher reads the code out, and the student types it
+   with their username under ? on the front page. Nothing about their
+   password changes. The server keeps only a hash of it, so it is shown once
+   here and cannot be looked up again: pressing again makes a new one. */
+function giveSigninCode(st){
+  const first = String(st.display_name || st.username).trim().split(/\s+/)[0];
+  openModal(async box => {
+    modalTitle(box, "A one-time code for " + first);
+    const wait = el("p","modal-text","Making a code\u2026");
+    box.appendChild(wait);
+    const close = el("button","btn-primary modal-cta","Done");
+    close.addEventListener("click", closeModal);
+    try{
+      const r = await fetch(API + "/api/teacher/signin-code", { method:"POST", headers: HJ(),
+                                                               body: JSON.stringify({ username: st.username }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Could not make a code.");
+      wait.remove();
+      const code = el("p","signin-code", j.code);
+      code.setAttribute("aria-label", "Code " + String(j.code).split("").join(" "));
+      box.appendChild(code);
+      box.appendChild(el("p","modal-text","On the sign-in page they press ?, then Sign in with a code, and type their username, " +
+        st.username + ", and this code."));
+      const until = new Date(j.expires || (Date.now() + (j.minutes || 15) * 60000));
+      box.appendChild(el("p","hint","It works once, until " + String(until.getHours()).padStart(2,"0") + ":" +
+        String(until.getMinutes()).padStart(2,"0") + " (" + (j.minutes || 15) + " minutes). Their password does not change. " +
+        "Making another code stops this one working."));
+    }catch(e){
+      wait.textContent = e.message === "Failed to fetch" ? "Could not reach the server. Try again in a moment." : e.message;
+    }
+    box.appendChild(close);
+  });
+}
 function pwField(box, label){
   const w = el("div","field");
   w.appendChild(el("label","",label));

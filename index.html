@@ -115,7 +115,12 @@
           You will then be asked to pick a password of your own.</p>
         <p class="modal-text">If your teacher has reset your password, leave the password box empty and press Sign in.</p>
         <p class="modal-text">If you have forgotten your password, press Forgot password and put your
-          hand up, so your teacher can let you back in.</p>
+          hand up, so your teacher can let you back in. They may give you a code to sign in with, below.</p>
+      </div>
+      <div class="set-group">
+        <span class="set-label">Got a code from your teacher?</span>
+        <p class="modal-text" style="text-align:left">If your teacher has given you a sign-in code, use it here with your username.</p>
+        <button class="btn-primary" id="codeOpen" type="button">Sign in with a code</button>
       </div>
       <div class="set-group">
         <span class="set-label">Something not working?</span>
@@ -126,6 +131,25 @@
       </div>
     </div>
     <button class="btn-primary modal-cta" id="helpDone">Close</button>
+  </div>
+</div>
+
+<!-- Signing in with a one-time code a teacher gave out from the student's
+     profile. Reached from Help, because it is for the odd day a student
+     cannot get in, not something to sit beside the password every morning. -->
+<div class="modal-back no-print" id="codeModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <h2 id="codeTitle" style="margin-top:0">Sign in with a code</h2>
+    <form id="codeForm" class="signin-code-form" autocomplete="off">
+      <label for="codeUser">Username</label>
+      <input id="codeUser" type="text" autocapitalize="none" spellcheck="false" autocomplete="username">
+      <label for="codeIn">Code from your teacher</label>
+      <input id="codeIn" type="text" autocapitalize="characters" spellcheck="false" inputmode="text"
+             maxlength="12" placeholder="ABCD-EFGH">
+      <p class="hint" id="codeErr" role="alert"></p>
+      <button class="btn-primary modal-cta" id="codeGo" type="submit">Sign in</button>
+    </form>
+    <button class="btn-ghost modal-stay" id="codeBack" type="button">Back</button>
   </div>
 </div>
 
@@ -414,6 +438,65 @@ function renderAuth(){
     signedInView(false);
   }
 }
+
+/* ---- signing in with a one-time code (Help > Sign in with a code) ---- */
+on("codeOpen", "click", () => {
+  $("helpModal").hidden = true;
+  $("codeErr").textContent = "";
+  $("codeIn").value = "";
+  /* Whatever is already in the username box, so it is not typed twice. */
+  if (!$("codeUser").value) $("codeUser").value = ($("u").value || "").split("@")[0].trim();
+  $("codeModal").hidden = false;
+  ($("codeUser").value ? $("codeIn") : $("codeUser")).focus();
+});
+on("codeBack", "click", () => { $("codeModal").hidden = true; $("helpBtn").focus(); });
+$("codeModal").addEventListener("mousedown", (e) => {
+  if (e.target === $("codeModal")) $("codeModal").hidden = true;
+});
+/* Typed as it is read out: capitals, with the dash put in after four. */
+on("codeIn", "input", () => {
+  const raw = $("codeIn").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  $("codeIn").value = raw.length > 4 ? raw.slice(0, 4) + "-" + raw.slice(4) : raw;
+});
+let codeSigning = false;
+on("codeForm", "submit", async (e) => {
+  e.preventDefault();
+  if (codeSigning) return;
+  const username = $("codeUser").value.split("@")[0].trim();
+  const code = $("codeIn").value.replace(/[^A-Za-z0-9]/g, "");
+  $("codeErr").textContent = "";
+  if (!ready){ $("codeErr").textContent = "Site not connected to its server yet (config.js)."; return; }
+  if (!username){ $("codeErr").textContent = "Type your username first."; $("codeUser").focus(); return; }
+  if (code.length !== 8){ $("codeErr").textContent = "The code is 8 letters and numbers. Check it with your teacher."; $("codeIn").focus(); return; }
+  codeSigning = true;
+  const busy = hubMotion.busy($("codeGo"), "Signing in");
+  try{
+    const r = await fetch(API + "/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"code-signin", username: username, code: code }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "That did not work. Ask your teacher for a new code.");
+    const uname = username.toLowerCase();
+    if (localStorage.getItem("hub_user") !== uname) clearStudentCache();
+    localStorage.setItem("hub_user", uname);
+    forgetEverything();          // never inherit the last student's data
+    localStorage.setItem("hub_token", d.token);
+    localStorage.setItem("hub_name", d.name);
+    localStorage.setItem("hub_group", d.group || "");
+    if (d.mustSet) localStorage.setItem("hub_must_set", uname);
+    else localStorage.removeItem("hub_must_set");
+    $("codeModal").hidden = true;
+    $("codeIn").value = "";
+    renderAuth();
+    if (d.mustSet) forcePassword(d.name);
+    else if (!openWantedLesson()) loadLessons();
+  }catch(err){
+    busy.fail();
+    $("codeErr").textContent = err.message === "Failed to fetch" ? "Could not reach the server. Try again in a moment." : err.message;
+  }finally{
+    busy.reset();
+    codeSigning = false;
+  }
+});
 
 /* ---- the help pop-up, on the sign-in page only ---- */
 on("helpBtn", "click", () => { $("helpModal").hidden = false; $("helpDone").focus(); });
