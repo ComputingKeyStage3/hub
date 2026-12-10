@@ -33,6 +33,7 @@
 <script src="scratchhub.js"></script>
 <script src="teacher.js"></script>
 <script src="menus.js"></script>
+<script src="versionmenu.js"></script>
 <script src="dragline.js"></script>
 <script src="author-editors.js"></script>
 <script src="author-extras.js"></script>
@@ -88,7 +89,10 @@
       <span class="bt-long">Lesson builder</span><span class="bt-short">Lesson</span>
     </button>
   </div>
-  <div class="title"><span id="titleShow"></span></div>
+  <div class="title"><span id="titleShow"></span>
+    <!-- Which version is open, and the way to another one. Only once the
+         lesson is on the site, because a version is made from a saved one. -->
+    <button class="verline-btn builder-ver" id="verChip" type="button" title="Change the version" hidden></button></div>
   <!-- Which kind of work this is. It used to be a row of tabs under the
        title, which made a lesson and an assessment one click apart; they are
        not things to flick between, so the kind is chosen in Lesson options
@@ -4438,10 +4442,8 @@ function addBlock(made){
 }
 function showTitle(){
   const t = (lesson.title || "").trim();
-  /* A tab that has just become a version still shows the title it was made
-     from, so the version's name goes up here too. */
-  const v = lesson.versionOf ? " \u2022 " + (lesson.versionName || "Version") : "";
-  $("titleShow").textContent = t ? " \u2022 " + t + v : v;
+  $("titleShow").textContent = t ? " \u2022 " + t : "";
+  paintVerChip();
   $("optionsBtn").textContent = t ? "Options" : "Set a title";
 }
 /* Everything that belongs to the lesson rather than to a page: what it is
@@ -4767,6 +4769,46 @@ function versionField(){
   w.appendChild(el("p","bhelp","This is the original. It is the one that goes out unless somebody picks another version."));
   return w;
 }
+
+/* The version drop-down beside the title. Choosing another opens it in
+   this tab, the same as Edit on its card would; making one copies what is
+   on the screen now, exactly as Make another version always has. */
+function verFamily(){
+  const root = lesson.versionOf || lesson.savedAs;
+  const all = (cat && cat.lessons) || [];
+  const fam = all.filter(l => (l.lesson_id || l.id) === root)
+    .concat(all.filter(l => (l.version_of || "") === root));
+  /* A version just made in this tab is not in the catalogue yet. */
+  if (lesson.savedAs && !fam.some(l => (l.lesson_id || l.id) === lesson.savedAs))
+    fam.push({ lesson_id: lesson.savedAs, version_of: lesson.versionOf, version_name: lesson.versionName });
+  return fam;
+}
+function paintVerChip(){
+  const b = $("verChip"); if (!b) return;
+  b.hidden = !lesson.savedAs;
+  b.innerHTML = "";
+  b.appendChild(document.createTextNode("Version "));
+  b.appendChild(el("b","", lesson.versionOf ? (lesson.versionName || "Version") : "Original"));
+  b.appendChild(el("span","caret"));
+}
+on("verChip", "click", (e) => {
+  const fam = verFamily();
+  window.versionMenu.open(e, {
+    title: "Version",
+    current: lesson.savedAs,
+    family: fam.map(l => ({ id: l.lesson_id || l.id,
+      name: l.version_of ? (l.version_name || "Version") : "Original",
+      sub: l.version_of ? (l.version_code || "") : "The lesson as it was written" })),
+    taken: fam.filter(l => l.version_of).map(l => String(l.version_name || "").trim().toLowerCase()),
+    onPick: (id) => { location.href = "author.html?edit=" + encodeURIComponent(id); },
+    onCreate: async (name, note) => {
+      await makeVersion(name, note, lastTeacher());
+      if (cat && cat.lessons) cat.lessons.push({ lesson_id: lesson.savedAs, title: lesson.title,
+        version_of: lesson.versionOf, version_name: lesson.versionName });
+      showTitle();
+    }
+  });
+});
 
 /* Everything that turns this tab into a new version of the lesson it is
    holding: pointed at the right lesson, given an id of its own, and saved.
@@ -6240,6 +6282,7 @@ async function saveToSite(){
     if (authFailed(r.status, saveToSite)){ busy.reset(); return; }
     if (!r.ok) throw new Error(d.error || "Could not save it.");
     lesson.savedAs = d.id;
+    paintVerChip();                      // a first save is when there is a version to show
     dirty = false;                       // saved, and nothing changed since
     builderSaved();
     /* No pop-up after saving: the button's tick says it, and it keeps saying
@@ -6336,7 +6379,8 @@ async function loadUnitsAndYears(){
       cat = { years: years.map(name => ({ name })), units: file.units.filter(u => u.name),
               lessons: file.lessons.map(l => ({ lesson_id: l.id, title: l.title, unit: l.unit,
                                                 cover: !!l.cover, cover_units: l.coverUnits || [],
-                                                version_of: l.versionOf || "" })) };
+                                                version_of: l.versionOf || "",
+                                                version_name: l.versionName || "" })) };
     }catch(e){ cat = { years: [], units: [], lessons: [] }; }
     paintPickers();
     return;

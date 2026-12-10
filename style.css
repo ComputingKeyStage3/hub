@@ -10089,3 +10089,50 @@ body.spectating:has(.vb-quiet){padding-top:0}
   .ttt-game{grid-template-columns:1fr}
   .ttt-grid{max-width:300px; width:100%; margin:0 auto}
 }
+
+/* ---------- the version drop-down (versionmenu.js) ----------
+   Opens where it was clicked. Fixed, so a card that scrolls or clips does
+   not cut it off. The one in use is tinted and ticked. */
+.vermenu{position:fixed; z-index:60; width:min(300px, calc(100vw - 16px)); padding:6px;
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--rad-sm, 10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.18); max-height:calc(100dvh - 16px); overflow-y:auto}
+.vermenu-title{margin:4px 8px 6px; font-size:var(--text-sm); font-weight:700; color:var(--muted)}
+.vermenu-list{display:flex; flex-direction:column; gap:2px}
+.vermenu-row{display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:transparent; border:1px solid transparent; border-radius:8px; padding:8px 10px;
+  cursor:pointer; color:var(--text); font:inherit; min-height:0}
+.vermenu-row:hover{background:var(--panel-2)}
+.vermenu-row.on{background:color-mix(in srgb, var(--mint) 16%, var(--panel));
+  border-color:color-mix(in srgb, var(--mint) 55%, transparent)}
+.vermenu-words{flex:1; display:flex; flex-direction:column; gap:1px; min-width:0}
+.vermenu-words b{font-weight:700}
+.vermenu-words span{font-size:var(--text-sm); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.vermenu-tick{flex:none; width:18px; text-align:center; font-weight:800; color:var(--mint)}
+.vermenu-foot{border-top:1px solid var(--line); margin-top:6px; padding-top:6px}
+.vermenu-add{width:100%; text-align:left; background:transparent; border:none; border-radius:8px;
+  padding:8px 10px; cursor:pointer; color:var(--muted); font:inherit; font-weight:700; min-height:0}
+.vermenu-add:hover{background:var(--panel-2); color:var(--text)}
+.vermenu-form{display:flex; flex-direction:column; gap:6px; padding:4px 6px}
+.vermenu-form label{font-size:var(--text-sm); font-weight:700; color:var(--muted)}
+.vermenu-form input, .vermenu-form textarea{width:100%; box-sizing:border-box; font:inherit}
+.vermenu-btns{display:flex; gap:8px; margin-top:4px}
+.vermenu-msg{margin:0; font-size:var(--text-sm); color:var(--red)}
+.vermenu-msg:empty{display:none}
+
+/* The version line on a lesson card: quiet text that is the button, on every
+   card, so a card with versions and one without line up. */
+.verline{margin:2px 0 0; font-size:var(--text-sm); color:var(--muted)}
+.verline-btn{background:transparent; border:none; padding:2px 4px; margin:-2px -4px; border-radius:6px;
+  font:inherit; color:inherit; cursor:pointer; min-height:0}
+.verline-btn:hover, .verline-btn:focus-visible{background:var(--panel-2); color:var(--text)}
+.verline-btn b{font-weight:700; color:var(--text)}
+/* Drawn, not a character: the site's font has no small down arrow. */
+.verline-btn .caret{display:inline-block; width:0; height:0; margin-left:6px; vertical-align:middle;
+  border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor; opacity:.7}
+
+/* Lock for marking on Mark work, for a practical: a tick box in the top bar. */
+.marklock-tick{display:inline-flex; align-items:center; gap:6px; font-size:var(--text-sm);
+  font-weight:700; color:var(--muted); margin-right:12px; cursor:pointer; white-space:nowrap}
+.marklock-tick.on{color:var(--amber-dark, var(--text))}
+.marklock-tick input{width:18px; height:18px; margin:0}
+.homebar .title .builder-ver{margin-left:10px; font-size:var(--text-sm); color:var(--muted); font-weight:500}

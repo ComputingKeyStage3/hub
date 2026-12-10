@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"19.9.1", text:"Every lesson card shows its version, and changing it is a small drop-down where you click, with + Create new version inside it. Edit opens the builder straight away, with a version drop-down beside the title. Lock for marking is a tick box on Mark work for practicals. Manage on an assessment lists its pages. Preview as a student is in every class card's three dots, and home learning cards show View work with Copy link in the three dots." },
   { v:"19.9", text:"Classes shows which classes you still have to teach today, with the same Now and In 20 min pills as Home, when your timetable is set up." },
   { v:"19.8.9", text:"New builder layout: the page title, subtitle and pages are on the preview itself, with + on the progress bar to add a page and + Add a task on an empty one. Nothing typed on the page is asked for again in the settings, Read only and the Teacher view bar are gone while building, and the settings buttons match the rest of the site." },
   { v:"19.8.8", text:"New builder layout: works in narrower windows and on a phone, where the settings come over the page. A page's Word document waits for its button while you build, instead of opening over the page you are working on." },

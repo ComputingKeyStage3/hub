@@ -577,6 +577,31 @@
       window.paintTasks();
     }
   }
+  /* One line of words where the pacing figures would be. */
+  function stat0(head, words){
+    const stat = el("div","pace-stat");
+    stat.appendChild(el("span","", words));
+    head.appendChild(stat);
+  }
+  /* A saved assessment keeps its questions loose after the pages in front
+     of them (see compile in author.html), so they are listed as the one
+     questions page they are in the builder, not one line per question. */
+  function assessmentRows(blocks){
+    const out = [];
+    let qs = null;
+    const said = lessonJson.questionsPage || {};
+    blocks.forEach((b, i) => {
+      if (b && b.type === "page" && !qs){
+        out.push({ at: i, title: stepTitle(b, i),
+                   kind: (b.blocks || []).length + " task" + ((b.blocks || []).length === 1 ? "" : "s") + " on this page" });
+        return;
+      }
+      if (!qs){ qs = { at: i, title: said.title || "Questions", n: 0 }; out.push(qs); }
+      qs.n++;
+    });
+    if (qs) qs.kind = qs.n + " question" + (qs.n === 1 ? "" : "s");
+    return out;
+  }
   /* Everything that changes the locks ends by calling paintTasks, so the
      pacing view is drawn from here whenever it is the one on screen. */
   window.paintTasks = function(){
@@ -596,21 +621,48 @@
       : "Pacing for " + cls + (live ? "" : "  ·  not published yet, so " + cls + " cannot see it");
     sub.hidden = !sub.textContent;
 
-    /* Lock for marking comes first, because it is what a teacher opens
-       Manage for once the class has handed an assessment in. */
-    if (lessonJson.assessment){
-      const mlb = el("div"); mlb.id = "markingLockBox";
-      paintMarkingBox(mlb);
-      head.appendChild(mlb);
-    }
-    /* Home learning and a marked assessment have no pages to pace: progressMath
-       decides, so the console and a lesson's own mark agree. A practical's
-       pages lock like a lesson's. */
+    /* Home learning has no pages to pace. A marked assessment has pages
+       that never lock, but they are still listed, the same as every other
+       kind of lesson, so a teacher can look at each one as a student will.
+       progressMath decides which kinds lock, so the console and a lesson's
+       own mark agree. Lock for marking is on Mark work now, for a practical. */
     if (!canLockPages()){
-      list.appendChild(el("p","modal-text", lessonJson.assessment
-        ? "An assessment has nothing to pace: every question is open to " + cls + " while it is published."
-        : "Home learning is never locked, so every page is open."));
       if (msg) msg.textContent = "";
+      if (!lessonJson.assessment){
+        list.appendChild(el("p","modal-text","Home learning is never locked, so every page is open."));
+        return;
+      }
+      stat0(head, "Every page is open to " + cls + " while it is published.");
+      assessmentRows(blocks).forEach((row, n) => {
+        const r = el("div","pace-row on");
+        r.appendChild(el("span","pace-n", String(n + 1)));
+        const w = el("div","pace-words");
+        w.appendChild(el("b","", row.title));
+        if (row.kind) w.appendChild(el("span","", row.kind));
+        r.appendChild(w);
+        if (onPage){
+          r.classList.add("mg-pickable");
+          if (row.at === mgShown()) r.classList.add("mg-picked");
+          r.tabIndex = 0;
+          const pick = () => {
+            mgPick = row.at;
+            list.querySelectorAll(".mg-picked").forEach(x => x.classList.remove("mg-picked"));
+            r.classList.add("mg-picked");
+            paintManageSide();
+          };
+          r.addEventListener("click", pick);
+          r.addEventListener("keydown", e => { if (e.key === "Enter" && e.target === r) pick(); });
+        } else {
+          const eye = el("button","btn-ghost iconbtn pace-eye","");
+          eye.type = "button";
+          eye.innerHTML = ic("eye", 17);
+          eye.title = "View as a student";
+          eye.setAttribute("aria-label", "View " + row.title + " as a student");
+          eye.addEventListener("click", () => consoleNav.go("lesson.html?id=" + encodeURIComponent(lessonId) + "&preview=" + row.at));
+          r.appendChild(eye);
+        }
+        list.appendChild(r);
+      });
       return;
     }
     /* A lesson's summary page is one past the last task and can be locked

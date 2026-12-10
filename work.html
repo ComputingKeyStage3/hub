@@ -354,6 +354,7 @@ async function boot(){
       document.title = "Student work \u00b7 " + (lessonJson && lessonJson.title ? lessonJson.title : lessonId);
     }
     if (!PRACTICE) paintSecondTab();
+    if (!PRACTICE && lessonJson && lessonJson.assessment) markingLockTick(!!lessonJson.practical);
     if (hwMode()){
       $("hwCol").hidden = false;
       $("workPane").classList.add("hw");
@@ -446,6 +447,62 @@ async function bootFromLink(){
   $("loadPane").hidden = true;
   tab("work");
   showStudent(0);
+}
+
+/* ---------- lock for marking, a practical only ----------
+   A tick box in the top bar of Mark work, because this is where the marking
+   happens. Ticked, the class can still open the practical and read their
+   work but nothing they hand in is accepted: the server refuses the write
+   (refuseIfMarking), so a page left open from last lesson cannot slip a
+   change in either. Per class, like every other lock. */
+/* A standard assessment no longer offers it, but one locked before that
+   changed would stay locked with no way off, so it shows there only while
+   it is on, to be unticked. */
+async function markingLockTick(offer){
+  if (OFFLINE || !cls || $("markLockTick")) return;
+  const label = el("label","marklock-tick");
+  label.id = "markLockTick";
+  const box = el("input");
+  box.type = "checkbox";
+  box.disabled = true;
+  const words = el("span","","Lock for marking");
+  label.appendChild(box); label.appendChild(words);
+  const show = (on) => {
+    box.checked = on;
+    label.classList.toggle("on", on);
+    label.title = on ? cls + " can see their work but cannot change it. Untick when you have finished marking."
+                     : "Stop " + cls + " changing their work while you mark it. They can still see it.";
+  };
+  try{
+    const r = await fetch(API + "/api/release?lesson=" + encodeURIComponent(lessonId) +
+                          "&group=" + encodeURIComponent(cls) + "&t=" + Date.now(), { cache:"no-store" });
+    const d = await r.json();
+    if (!offer && !d.markingLocked) return;
+    const bar = document.querySelector(".homebar .grow");
+    bar.parentNode.insertBefore(label, bar.nextSibling);
+    show(!!d.markingLocked);
+    box.disabled = false;
+  }catch(e){ words.textContent = "Lock for marking (could not check)"; return; }
+  box.addEventListener("change", async () => {
+    const want = box.checked;
+    box.disabled = true;
+    try{
+      const r = await fetch(API + "/api/release", { method:"POST", headers: HJ(),
+        body: JSON.stringify({ lesson: lessonId, group: cls, markingLocked: want }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Could not change that.");
+      show(!!d.markingLocked);
+    }catch(e){
+      show(!want);
+      openModal(m => {
+        m.appendChild(el("h2","", want ? "Could not lock it" : "Could not unlock it"));
+        m.appendChild(el("p","modal-text", e.message));
+        const ok = el("button","btn-primary modal-cta","OK");
+        ok.addEventListener("click", closeModal);
+        m.appendChild(ok);
+      });
+    }finally{ box.disabled = false; }
+  });
 }
 
 async function fetchLesson(){
