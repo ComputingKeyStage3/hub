@@ -3328,7 +3328,7 @@ function showStep(i){
   }
   /* An assessment's screens are not the pages its tasks were built on, so
      there any floating help shows throughout, as it always did. */
-  if (assessPages || homePage) try{ showHelpFor(null); Object.keys(helpFloats).forEach(id => { helpFloats[id].fab.hidden = false; }); }catch(e){}
+  if (assessPages || homePage) try{ showHelpFor(null); Object.keys(helpFloats).forEach(id => { helpFloats[id].fab.hidden = !!helpFloats[id].off; }); }catch(e){}
   if (homePage){ showHomeScreen(i); return; }
   if (assessPages){
     /* Anyone coming back with answers already saved goes straight to the
@@ -6193,6 +6193,19 @@ function rChoice(b){
   const atStart = opts.map((_, k) => holding(k));
   const seen = new Set();
   let picked = -1;
+  /* A Help button belongs to its option: Photoshop help has no place beside
+     the Python one. Nothing picked yet, none of them shows. */
+  function helpInOptions(){
+    (b.options || []).forEach((opt, i) => (opt.blocks || []).forEach(c => {
+      const h = c.type === "helper" && helpFloats[c.id];
+      if (!h) return;
+      h.off = i !== picked;
+      if (h.off){ h.close(); h.fab.hidden = true; }
+      else if (h.page) showHelpFor(h.page);
+      else h.fab.hidden = false;
+    }));
+  }
+  helpInOptions();
   function pick(k, chosenNow){
     picked = k;
     seen.add(k);
@@ -6200,6 +6213,7 @@ function rChoice(b){
       o.btn.classList.toggle("on", i === k);
       o.panel.hidden = i !== k;
     });
+    helpInOptions();
     /* Pressing an option is the moment that branch is shown, so a coding
        task inside it picks up the code it carries on from now. The panels
        are built with the page and kept hidden, so when the page was shown
@@ -9368,7 +9382,11 @@ function helpName(b){
 function rHelperTask(b){
   const made = window.rHelper(b);
   fields[b.id] = { get: made.get, set: made.set };
-  if (b.floating === true && floatHelp(b, made.section))
+  /* Always the Help button in the corner now, whatever an older lesson
+     saved as `floating`: on the page it pushed the work down and was
+     scrolled past. Only where there is no corner to put it (a PDF, an
+     embed, the all-pages view) does it fall back to sitting on the page. */
+  if (floatHelp(b, made.section, made.qr))
     return { section: el("section"), floating: true, check: () => ({ ok:true }), brief: {} };
   return { section: made.section, check: () => ({ ok:true }),
            brief: { eyebrow: helpName(b), title: b.title || "", text: b.task || "" } };
@@ -9391,12 +9409,13 @@ function helpOnPage(id, pageSection){
 function showHelpFor(pageSection){
   Object.keys(helpFloats).forEach(id => {
     const h = helpFloats[id];
-    const here = !h.page || h.page === pageSection;
+    /* `off` is set by a choice: help inside an option that was not picked */
+    const here = (!h.page || h.page === pageSection) && !h.off;
     if (!here) h.close();
     h.fab.hidden = !here;
   });
 }
-function floatHelp(b, section){
+function floatHelp(b, section, qrUrl){
   if (embedParam !== null || pdfParam !== null || allParam !== null) return false;
   watchBars();
   const fab = el("button","hp-fab no-print",
@@ -9411,6 +9430,18 @@ function floatHelp(b, section){
   panel.setAttribute("aria-label", b.title || helpName(b));
   const bar = el("div","hp-float-bar");
   bar.appendChild(el("b","", b.title || helpName(b)));
+  /* The same QR button as the steps panel, for the shortcut sheet on an iPad. */
+  if (qrUrl && window.hubSteps){
+    const qrBtn = el("button","steps-qr-btn",
+      '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">' +
+      '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>' +
+      '<path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg><span>iPad</span>');
+    qrBtn.type = "button";
+    qrBtn.title = "Show the shortcuts on your iPad";
+    qrBtn.style.marginLeft = "auto";
+    qrBtn.addEventListener("click", () => window.hubSteps.showQr(qrUrl, "The shortcuts on your iPad"));
+    bar.appendChild(qrBtn);
+  }
   const x = el("button","btn-ghost iconbtn","✕");
   x.type = "button"; x.title = "Close"; x.setAttribute("aria-label", "Close the help");
   bar.appendChild(x);

@@ -10326,13 +10326,8 @@ body.spectating:has(.vb-quiet){padding-top:0}
 .hp-sheet{display:flex; flex-direction:column; gap:8px}
 .hp-sheet img{display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:var(--rad-md); cursor:zoom-in}
 .hp-sheet-open{align-self:flex-start}
-.hp-ipad{display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center}
 .hp-qr{width:min(240px, 70vw); aspect-ratio:1}
 .hp-qr svg{display:block; width:100%; height:100%}
-.hp-ipad p{margin:0; max-width:34em}
-.hp-ipad .hp-url{font-size:var(--text-sm); color:var(--muted); word-break:break-all}
-/* the shortcut sheet is a wide picture: the floating panel widens for it */
-.hp-float.hp-wide{width:min(780px, calc(100vw - var(--dock-w, 0px) - 32px))}
 
 /* shortcuts.html, opened from the QR code with no sign-in */
 body.sc-page{margin:0; background:var(--bg); min-height:100vh; min-height:100dvh; padding-bottom:env(safe-area-inset-bottom)}
@@ -10368,3 +10363,11 @@ body.st-page{margin:0; background:var(--bg); padding:16px; padding-bottom:calc(1
 .steps-scratch{padding-left:12px; box-sizing:border-box}
 /* Scratch's About, beside the settings cog */
 .scratch-about-i{font-style:italic; font-weight:700; font-size:18px}
+/* Help's pop-up: the tabs stay put and only the chosen tab scrolls, up and
+   down only. The shortcut sheet is shrunk to the pop-up's width rather than
+   scrolled sideways, which is hard to find your way round. */
+.hp-float > .helpertask{display:flex; flex-direction:column; overflow:hidden}
+.hp-float .hp-tabs{flex:none}
+.hp-float .hp-pane{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden}
+.hp-float .hp-pane[hidden]{display:none}
+.hp-float .hp-task{width:100%}

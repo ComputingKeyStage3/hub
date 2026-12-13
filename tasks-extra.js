@@ -2753,14 +2753,15 @@
        Ask the helper   the help chat from helper.js. Photoshop only, as
                         there is no file of Blender answers; on unless a
                         teacher turns `bot` off.
-       All shortcuts    the sheet of every shortcut the unit's lessons teach
+       Shortcuts        the sheet of every shortcut the unit's lessons teach
                         (images/shortcuts-<topic>.png, drawn by
                         tools/make-shortcuts.py).
-       On my iPad       a QR code for shortcuts.html, which needs no sign-in,
-                        so the sheet can sit on an iPad beside the computer.
+     The pop-up's QR button (lesson.html floatHelp) opens shortcuts.html on
+     an iPad with no sign-in, so the sheet can sit beside the computer.
      Nothing is saved and nothing is marked: it is there to be used, and
      what the chat is asked stays on the student's computer. Set to float,
-     lesson.html puts this same section in a panel behind a Help button.
+     It is always a Help button in the corner: lesson.html puts this section
+     in a pop-up behind it.
      The chat's answers and the QR code are fetched the first time they are
      wanted, so a lesson that never opens them never loads them.
      =================================================================== */
@@ -2823,9 +2824,6 @@
         btns[k].setAttribute("aria-selected", String(k === id));
       });
       panes[id].build();
-      /* the sheet is a wide picture: a floating panel widens for it */
-      const float = s.closest(".hp-float");
-      if (float) float.classList.toggle("hp-wide", id !== "chat");
     }
 
     if (bot) tab("chat", "Ask the helper", (pane) => {
@@ -2845,7 +2843,7 @@
     });
 
     const sheetUrl = "shortcuts.html?for=" + topic;
-    tab("sheet", "All shortcuts", (pane) => {
+    tab("sheet", "Shortcuts", (pane) => {
       const wrap = make("div", "hp-sheet");
       const a = make("a");
       a.href = sheetUrl; a.target = "_blank"; a.rel = "noopener";
@@ -2861,27 +2859,13 @@
       pane.appendChild(wrap);
     });
 
-    tab("ipad", "On my iPad", (pane) => {
-      const wrap = make("div", "hp-ipad");
-      const qr = make("div", "hp-qr");
-      wrap.appendChild(qr);
-      const how = make("p");
-      how.appendChild(make("b", "", "Open the camera on your iPad and point it at this code."));
-      how.appendChild(document.createTextNode(" Tap the link that pops up. You do not need to sign in."));
-      wrap.appendChild(how);
-      /* Wherever this copy of the hub is served from, so a test copy points
-         at itself and the real one at the real one. */
-      const full = new URL(sheetUrl, location.href).href;
-      wrap.appendChild(make("p", "hp-url", full));
-      pane.appendChild(wrap);
-      qr.textContent = "Making the code\u2026";
-      loadScript("qr.js", "qr-lib").then(() => { qr.innerHTML = window.hubQR.svg(full); },
-        () => { qr.textContent = "The code could not be made. Type the address below into the iPad instead."; });
-    });
-
     open(bot ? "chat" : "sheet");
     return {
       section: s,
+      /* steps.html's sister: the sheet on its own page, for the QR button
+         in the corner of the Help pop-up. Wherever this copy of the hub is
+         served from, so a test copy points at itself. */
+      qr: new URL(sheetUrl, location.href).href,
       get: () => null,
       set: () => {},
       /* never holds anyone up: it is help, not a task to finish */

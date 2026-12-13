@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.1.1", text:"Help is always a Help button in the bottom right corner, opening a pop-up with the helper chat and a Shortcuts tab, and an iPad button for the QR code. Help put inside a choice only shows once that option is picked." },
   { v:"20.1", text:"Python and Scratch tasks can have step by step instructions beside the editor, one step at a time with Back and Next, and an iPad button with a QR code to follow them on an iPad with no sign-in. The Help task is now Help and shortcuts: Photoshop or Blender, with a sheet of every shortcut from the lessons and a QR code for an iPad, and the Photoshop helper chat can be turned off. Scratch tasks no longer have a bar above the editor: About is the i beside the settings cog." },
   { v:"20.0.2", text:"Year 9 Exam Revision home learning added, with an eight page knowledge organiser covering every topic in the exam. The exam's web design questions now say styling instead of CSS." },
   { v:"20.0.1", text:"A test with more than 40 questions shows one solid bar up the side, with a notch every ten questions, instead of a column of tiny dashes. The Year 9 Computing Exam is added, with its pictures." },

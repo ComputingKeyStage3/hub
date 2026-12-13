@@ -1890,11 +1890,8 @@ EDITORS.helper = function(b, k){
   if (b.topic !== "blender")
     toggleRow([["bot","Helper bot", true]], "Help chat",
       "On: a chat they can ask how to do things in Photoshop, as well as the shortcuts. Off: only the shortcuts and the QR code.");
-  /* On the page it is a task like any other; floating, it is a Help button
-     in the corner of every page of the lesson that opens the same thing, so
-     it is to hand on whichever task somebody is stuck on. */
-  toggleRow([["floating","Floating button", false]], "Where it goes",
-    "On: a Help button in the corner of the page, which opens it. Off: it sits on this page like any other task.");
+  /* Always a Help button in the corner of its page, which opens a pop-up;
+     there is no setting for where it goes any more. */
 };
 
 EDITORS.mindmap = function(b, k){
