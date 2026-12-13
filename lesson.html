@@ -8947,9 +8947,19 @@ function rScratch(b){
     const wide = s.closest(".steps-split") || s;
     const was = parseFloat(wide.style.marginLeft) || 0;
     const natural = wide.getBoundingClientRect().left - was;
-    const left = sr.left + stage.clientLeft;
+    let left = sr.left + stage.clientLeft;
+    let width = stage.clientWidth;
+    /* The task rail is sticky on the left of the stage and sits above the
+       work. The editor's own grey edge hid that, but a steps panel is white
+       and the rail's line and marker were drawn straight through it, so the
+       pair starts just past the rail instead. */
+    const rail = wide !== s && stage.querySelector(".taskrail");
+    if (rail && rail.getClientRects().length){
+      const edge = rail.getBoundingClientRect().right + 6;
+      if (edge > left){ width -= edge - left; left = edge; }
+    }
     const ml = Math.round(left - natural) + "px";
-    const w = stage.clientWidth + "px";
+    const w = Math.round(width) + "px";
     if (wide.style.marginLeft !== ml) wide.style.marginLeft = ml;
     if (wide.style.width !== w) wide.style.width = w;
     const padB = parseFloat(cs.paddingBottom) || 0;
