@@ -7700,6 +7700,15 @@ body.assess-on-questions .stagerow::after{content:""; flex:0 0 88px}
 .qbar.tight .qseg.missing:not(.now) .qflag::after{display:none}
 .qseg:focus-visible{outline:none}
 .qseg:focus-visible::before{outline:2px solid var(--amber); outline-offset:2px}
+/* A long test: one solid bar, its pieces running into each other so the
+   answered ones read as amber runs, with a notch after every tenth question
+   standing out either side so a student can count where they are. */
+.qbar.many .qbar-track{gap:0}
+.qbar.many .qseg{min-height:1px}
+.qbar.many .qseg:nth-child(10n):not(:last-child)::after{
+  content:""; position:absolute; bottom:0; left:50%; width:22px; height:2px; margin-left:-11px;
+  background:var(--muted); border-radius:1px; pointer-events:none;
+}
 
 /* While the questions are up, they sit in a column a line of reading can
    follow, with the numbers beside it, and the pair in the middle of the

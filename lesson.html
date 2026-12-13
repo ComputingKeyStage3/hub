@@ -2963,6 +2963,10 @@ function buildAssessTracker(){
   A.barCount = el("div","qbar-count");
   bar.appendChild(A.barCount);
   const track = el("div","qbar-track");
+  /* Past 40 questions the 2px gaps between pieces take more of the bar than
+     the pieces do, and it breaks up into a column of dashes. A long test's
+     bar is one solid bar instead, with a notch every ten questions. */
+  bar.classList.toggle("many", A.items.length > 40);
   A.items.forEach(it => {
     const piece = el("button","qseg");
     piece.type = "button";

@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.0.1", text:"A test with more than 40 questions shows one solid bar up the side, with a notch every ten questions, instead of a column of tiny dashes. The Year 9 Computing Exam is added, with its pictures." },
   { v:"20.0", text:"Four new tasks: Word search and Crossword (laid out for you from key words and clues), Trace table (follow a program and fill in the values) and Logic gates (build a circuit and test it against a truth table). Binary is now Binary and logic in Add a task." },
   { v:"19.9.4", text:"In the lesson list beside Manage, clicking a lesson's Version line picks that lesson first. The version drop-down opens from the lesson you are already managing." },
   { v:"19.9.3", text:"Manage on a class's lessons always opens as the panel beside the lesson list. It is no longer a trial, so its switch has gone from Settings." },
