@@ -267,7 +267,7 @@
         <button class="pal-head" type="button">Extra</button>
         <div class="palbody" hidden>
           <button class="pal" data-add="choice" id="palChoiceBtn"><b>Choice</b><span>They pick, and get the task that follows</span></button>
-          <button class="pal" data-add="helper"><b>Photoshop help</b><span>A help chat they can ask</span></button>
+          <button class="pal" data-add="helper"><b>Help and shortcuts</b><span>Photoshop or Blender shortcuts, with a QR code</span></button>
           <button class="pal" data-add="extension" id="palExtensionBtn"><b>Extension tasks</b><span>Only once the page is finished</span></button>
           <!-- GCSE and A Level only. Nothing about a KS3 lesson changes. -->
           <button class="pal" data-add="group" id="palGroupBtn" hidden><b>Group</b><span>Several tasks kept together as one</span></button>
@@ -706,7 +706,7 @@ function codeTaskLabel(entry){
 
 const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide:"Python task", question:"Written answer", quiz:"Quiz", image:"Screenshot",
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
-                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Photoshop help", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
+                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
                 table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
 
@@ -972,6 +972,19 @@ function optionHtml(x){
 function hotspotShape(b){ return b && b.shape === "rect" ? "rect" : "circle"; }
 /* the picture's height over its width, 1 until the picture has been seen */
 function hotspotRatio(b){ return Number(b && b.ratio) > 0 ? Number(b.ratio) : 1; }
+/* Step by step instructions beside a coding task (steps.js). Steps with
+   nothing in them are dropped, and nothing is written at all when none are
+   left, so a task with no steps saves exactly as it always did. */
+function compileSteps(list){
+  if (!Array.isArray(list)) return null;
+  const out = list.map(st => {
+    const one = { text: String(st && st.text || "").trim() };
+    if (String(st && st.code || "").trim()) one.code = String(st.code).replace(/\s+$/, "");
+    if (String(st && st.tip || "").trim()) one.tip = String(st.tip).trim();
+    return one;
+  }).filter(st => st.text || st.code);
+  return out.length ? out : null;
+}
 function keepArrays(o){
   Object.keys(o).forEach(k => {
     const v = o[k];
@@ -1303,6 +1316,8 @@ function compileOne(b, id, target){
          code box is when there is no starter to size it from, and saving the
          lesson again must not quietly put it back to the small default. */
       if (Number(b.height) > 0) blk.height = Number(b.height);
+      const ideSteps = compileSteps(b.steps);
+      if (ideSteps) blk.steps = ideSteps;
       push(blk);
     }
     else if (b.type === "question")
@@ -1380,6 +1395,8 @@ function compileOne(b, id, target){
       if (blk.checks && b.checksHidden === true) blk.checksHidden = true;      // kept off the page, still marked
       if (blk.checks && b.checksLive === false) blk.checksLive = false;
       blk.required = false;
+      const scratchSteps = compileSteps(b.steps);
+      if (scratchSteps) blk.steps = scratchSteps;
       push(blk);
     }
     else if (b.type === "code"){ /* not chosen yet, nothing to build */ }
@@ -1398,7 +1415,10 @@ function compileOne(b, id, target){
       push(keepArrays({ type:"notes", id, title: b.title || "", task: b.task || "",
         starter: b.starter || "" }));
     else if (b.type === "helper")
-      push(keepArrays({ type:"helper", id, title: b.title || "", task: b.task || "", topic: "photoshop",
+      push(keepArrays({ type:"helper", id, title: b.title || "", task: b.task || "",
+             topic: b.topic === "blender" ? "blender" : "photoshop",
+             /* the helper chat is on unless turned off, and Blender has none */
+             bot: (b.topic !== "blender" && b.bot === false) ? false : undefined,
              floating: b.floating === true ? true : undefined }));
     else if (b.type === "mindmap")
       push(keepArrays({ type:"mindmap", id, title: b.title || "", task: b.task || "",

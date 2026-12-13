@@ -45,6 +45,7 @@
 <script src="slides.js"></script>
 <script src="docs.js"></script>
 <script src="helper.js"></script>
+<script src="steps.js"></script>
 <script src="edit-mode.js"></script>
 </head>
 <body class="lesson">
@@ -3963,7 +3964,7 @@ const TASK_ICON = {
   pixels:    { name:"Pixel studio",
                d:'<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>' },
   /* a speech bubble with a question in it */
-  helper:    { name:"Photoshop help",
+  helper:    { name:"Help",
                d:'<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.2a2 2 0 1 1 2.8 1.8c-.5.2-.8.6-.8 1.1"/><path d="M12 14h.01"/>' },
   notes:     { name:"Notes",
                d:'<path d="M6.5 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M13.5 3.5V8H18"/>' +
@@ -5456,6 +5457,17 @@ const questionNo = {};
 const ASSESS_READING = ["text","picture","video","embed","link","frame","pdfview"];
 /* Builds one activity without putting it on the page, used both for ordinary
    steps and for the several activities that share a "page". */
+/* steps.html for one task's steps, for the QR code on its panel. The class
+   goes along because the server hands a published lesson to anyone who names
+   a class it is set for, which is what lets an iPad open it with no sign-in. */
+function stepsLink(b){
+  const grp = guest ? guest.group : (localStorage.getItem("hub_group") || "");
+  const u = new URL("steps.html", location.href);
+  u.searchParams.set("lesson", lessonId);
+  u.searchParams.set("task", b.id);
+  if (grp) u.searchParams.set("group", grp);
+  return u.href;
+}
 function buildBlock(b, i){
   if (!b.id) b.id = b.type + "_" + i;
   const R = { text:rText, question:rQuestion, python:rPython, embed:rEmbed, link:rLink,
@@ -5476,6 +5488,13 @@ function buildBlock(b, i){
   try {
     const made = R(b);
     if (made && made.section && ZOOM_TYPES.indexOf(b.type) >= 0) zoomablePictures(made.section);
+    /* Step by step instructions beside the code (steps.js). Wrapped here,
+       after the task is built, so neither editor had to learn about them.
+       Not in a PDF, which prints the work and not how it was made. */
+    if (made && made.section && (b.type === "ide" || b.type === "scratch") && pdfParam === null &&
+        window.hubSteps && window.hubSteps.usable(b.steps).length)
+      made.section = window.hubSteps.beside(made.section, b.steps,
+        { key: lessonId + "_" + b.id, kind: b.type, qr: stepsLink(b) });
     return made;
   }
   catch (err){
@@ -8690,6 +8709,20 @@ function showScratchAbout(){
     ok.focus();
   }).catch(() => { window.open(page, "_blank", "noopener"); });
 }
+/* The i beside the settings cog, for the Scratch Foundation's About. One for
+   the whole lesson, put there the first time a Scratch task is built. */
+function scratchAboutButton(){
+  if (document.getElementById("scratchAbout")) return;
+  const cog = document.getElementById("setBtn");
+  if (!cog || !cog.parentNode) return;
+  const i = el("button","btn-ghost iconbtn no-print scratch-about-i","i");
+  i.id = "scratchAbout";
+  i.type = "button";
+  i.title = "About the block editor (Scratch 3, from the Scratch Foundation)";
+  i.setAttribute("aria-label", "About the block editor");
+  i.addEventListener("click", showScratchAbout);
+  cog.parentNode.insertBefore(i, cog);
+}
 function rScratch(b){
   const s = el("section","ide scratch");
   const bar = el("div","ide-bar scratch-bar");
@@ -8708,23 +8741,10 @@ function rScratch(b){
   }
   const ownHeading = [b.title, b.task].filter(Boolean);
   setNames(b.title || "", b.task || "");
-  const getBtn = el("button","ide-small","Download");
-  getBtn.title = "Save the project as a .sb3 file, to open in Scratch somewhere else";
-  const fullBtn = el("button","ide-small","Full screen");
-  bar.appendChild(getBtn);
-  bar.appendChild(fullBtn);
-  const about = el("a","scratch-about","About");
-  about.href = "scratch/about.html";
-  about.target = "_blank";
-  about.rel = "noopener";
-  about.title = "The block editor is Scratch 3, from the Scratch Foundation";
-  about.addEventListener("click", (e) => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // asked for a tab on purpose
-    e.preventDefault();
-    showScratchAbout();
-  });
-  bar.appendChild(about);
-  s.appendChild(bar);
+  /* No Download, Full screen or About in a bar of its own: the editor has
+     the room instead. About, which the Scratch licence asks to be shown, is
+     a small i beside the settings cog (scratchAboutButton). */
+  scratchAboutButton();
 
   const warn = el("p","scratch-warn");
   warn.setAttribute("role", "alert");
@@ -8889,7 +8909,10 @@ function rScratch(b){
     () => window.runScratchChecks(b.checks, projectNow(), runs), b.id, b);
   /* attachChecklist puts the list first in the task; the bar, which now
      carries the page's title, goes above it. */
-  s.insertBefore(bar, s.firstChild);
+  /* The bar only stays where there are instructions, to hold their two
+     tabs; the title and subtitle are not shown in it any more. */
+  named.hidden = true;
+  if (bar.querySelector(".scratch-tabs")) s.insertBefore(bar, s.firstChild);
 
   /* ---------- filling the page ----------
      The width is the lesson's whole width, measured from the scrolling area
@@ -8904,13 +8927,17 @@ function rScratch(b){
     if (!stage || !s.getClientRects().length) return;      // not on screen
     const sr = stage.getBoundingClientRect();
     const cs = getComputedStyle(stage);
-    const was = parseFloat(s.style.marginLeft) || 0;
-    const natural = s.getBoundingClientRect().left - was;
+    /* With steps beside it (steps.js) it is the pair that fills the width,
+       panel and editor together; stretched on its own, the editor covered
+       the steps. Narrow, they stack, so the pair is still what to stretch. */
+    const wide = s.closest(".steps-split") || s;
+    const was = parseFloat(wide.style.marginLeft) || 0;
+    const natural = wide.getBoundingClientRect().left - was;
     const left = sr.left + stage.clientLeft;
     const ml = Math.round(left - natural) + "px";
     const w = stage.clientWidth + "px";
-    if (s.style.marginLeft !== ml) s.style.marginLeft = ml;
-    if (s.style.width !== w) s.style.width = w;
+    if (wide.style.marginLeft !== ml) wide.style.marginLeft = ml;
+    if (wide.style.width !== w) wide.style.width = w;
     const padB = parseFloat(cs.paddingBottom) || 0;
     const boxTop = box.getBoundingClientRect().top - sr.top + stage.scrollTop;
     const secTop = s.getBoundingClientRect().top - sr.top + stage.scrollTop;
@@ -8934,27 +8961,6 @@ function rScratch(b){
   }
 
   /* ---------- the buttons ---------- */
-  getBtn.addEventListener("click", () => {
-    const name = [lesson && lesson.title, stripTags(b.title || "")].filter(Boolean).join(" - ") || "My project";
-    Promise.resolve(live || mountNow()).then(hs => {
-      if (!hs) return;
-      hs.download(name).catch(() => {
-        warn.hidden = false;
-        warn.textContent = "The project could not be downloaded. Some of its sprites may not have finished loading: wait a moment and try again.";
-      });
-    });
-  });
-  function setFull(on){
-    s.classList.toggle("scratch-full", on);
-    fullBtn.textContent = on ? "Exit full screen" : "Full screen";
-    document.body.classList.toggle("scratch-fullpage", on);
-    if (!on) fitSoon();
-  }
-  fullBtn.addEventListener("click", () => setFull(!s.classList.contains("scratch-full")));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && s.classList.contains("scratch-full")) setFull(false);
-  });
-
   paintCard();
 
   fields[b.id] = {
@@ -9353,15 +9359,19 @@ function rExamTask(b){
   };
 }
 const rNotesTask   = (b) => wrapExtra(b, window.rNotes,   "Notes");
-/* The Photoshop help chat. It needs to know the lesson, so what it could
+/* Help: the Photoshop help chat, the shortcut sheet and its QR code. It
+   needs to know the lesson, so what the chat could
    not answer reaches this lesson's teacher, which wrapExtra does not pass. */
+function helpName(b){
+  return (window.helpTopic && window.helpTopic(b) === "blender") ? "Blender help" : "Photoshop help";
+}
 function rHelperTask(b){
   const made = window.rHelper(b);
   fields[b.id] = { get: made.get, set: made.set };
   if (b.floating === true && floatHelp(b, made.section))
     return { section: el("section"), floating: true, check: () => ({ ok:true }), brief: {} };
   return { section: made.section, check: () => ({ ok:true }),
-           brief: { eyebrow: "Photoshop help", title: b.title || "", text: b.task || "" } };
+           brief: { eyebrow: helpName(b), title: b.title || "", text: b.task || "" } };
 }
 /* A help task set to float: a Help button in the corner, above the bottom
    bar and clear of a docked document, which opens the chat in a panel. It
@@ -9398,9 +9408,9 @@ function floatHelp(b, section){
   const panel = el("div","hp-float no-print");
   panel.hidden = true;
   panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-label", b.title || "Photoshop help");
+  panel.setAttribute("aria-label", b.title || helpName(b));
   const bar = el("div","hp-float-bar");
-  bar.appendChild(el("b","", b.title || "Photoshop help"));
+  bar.appendChild(el("b","", b.title || helpName(b)));
   const x = el("button","btn-ghost iconbtn","✕");
   x.type = "button"; x.title = "Close"; x.setAttribute("aria-label", "Close the help");
   bar.appendChild(x);
@@ -14958,7 +14968,7 @@ function buildPdf(){
     }
     /* Help to ask, not work to hand in: one line so the page reads in order. */
     if (b.type === "helper"){
-      out.push({ t: "text", face: "small", text: (title || "Photoshop help") + ": nothing to hand in" });
+      out.push({ t: "text", face: "small", text: (title || helpName(b)) + ": nothing to hand in" });
       return out;
     }
     if (b.type === "notes"){

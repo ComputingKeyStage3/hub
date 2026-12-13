@@ -1093,6 +1093,54 @@ EDITORS.web = function(b, k){
   modelField(b, k);
 };
 
+/* Step by step instructions beside a coding task (steps.js on the lesson
+   page). One box per step for what to do, an optional one for the code that
+   step adds, and an optional tip. Kept short on purpose: a step that needs
+   three sentences is two steps. */
+function stepsField(b, k, what){
+  const { add, redraw } = k;
+  if (!Array.isArray(b.steps)) b.steps = [];
+  const w = el("div","bfield steps-edit");
+  w.dataset.key = "steps";
+  w.appendChild(el("label","", "Step by step (optional)"));
+  w.appendChild(el("p","bhelp", b.steps.length
+    ? "Shown beside the " + what + ", one step at a time with Back and Next. Students can always move on. "
+      + "Put <b> and </b> round words to make them bold, and <code> and </code> round code."
+    : "Instructions shown beside the " + what + ", one step at a time with big Back and Next buttons. "
+      + "Best for following a tutorial: what to do, then the code to add."));
+  const changed = () => { saveDraft(); schedulePreview(); };
+  b.steps.forEach((st, i) => {
+    const card = el("div","steps-edit-card");
+    const top = el("div","brow");
+    top.appendChild(el("b","", "Step " + (i + 1)));
+    const up = el("button","btn-ghost bmini","\u2191"); up.title = "Move up"; up.disabled = i === 0;
+    const down = el("button","btn-ghost bmini","\u2193"); down.title = "Move down"; down.disabled = i === b.steps.length - 1;
+    const del = el("button","btn-ghost bmini","\u2715"); del.title = "Remove this step";
+    up.addEventListener("click", () => { b.steps.splice(i - 1, 0, b.steps.splice(i, 1)[0]); redraw(); changed(); });
+    down.addEventListener("click", () => { b.steps.splice(i + 1, 0, b.steps.splice(i, 1)[0]); redraw(); changed(); });
+    del.addEventListener("click", () => { b.steps.splice(i, 1); redraw(); changed(); });
+    [up, down, del].forEach(x => top.appendChild(x));
+    card.appendChild(top);
+    const box = (key, words, opts) => {
+      const input = el(opts.area ? "textarea" : "input");
+      if (opts.area) input.rows = opts.rows || 2;
+      if (opts.mono) input.className = "mono";
+      input.placeholder = words;
+      input.value = st[key] || "";
+      input.addEventListener("input", () => { st[key] = input.value; changed(); });
+      card.appendChild(input);
+    };
+    box("text", "What to do, in a sentence or two", { area:true, rows:2 });
+    box("code", what === "code" ? "The code for this step (optional)" : "Blocks to use, written out (optional)", { area:true, rows:3, mono:true });
+    box("tip", "A tip, such as what to do if it goes wrong (optional)", {});
+    w.appendChild(card);
+  });
+  const more = el("button","btn-ghost bmini2", "+ Add a step");
+  more.addEventListener("click", () => { b.steps.push({ text:"", code:"", tip:"" }); redraw(); changed(); });
+  w.appendChild(more);
+  add(w);
+}
+
 /* Block coding: the Scratch editor, starting from a project the teacher
    builds in the same editor, or from the new-project cat. */
 EDITORS.scratch = function(b, k){
@@ -1102,6 +1150,7 @@ EDITORS.scratch = function(b, k){
   R("Instructions (optional)", "instructions", { rows:8,
     placeholder: "What to make, step by step. Start with the fun part: a sprite and something to draw.",
     help: "Shown in an Instructions tab beside the editor. Students see it first, and the Scratch tab pulses until they open it." });
+  stepsField(b, k, "Scratch editor");
   const w = el("div","bfield");
   w.appendChild(el("label","","Starter project"));
   const has = !!(b.project && typeof b.project === "object");
@@ -1244,6 +1293,7 @@ EDITORS.ide = function(b, k){
        sitting under it only invites a teacher to fill in something a student
        will never see. */
     if (!b.startFrom) PY("Starter code", "starter");
+    stepsField(b, k, "code");
   }
   /* A follow-up task's checklist can be whatever the student has not yet
      ticked on the tasks before it: a response task after a practical, or
@@ -1820,7 +1870,7 @@ EDITORS.notes = function(b, k){
   F("Something to start them off (optional)", "starter", { area:true, rows:3 });
 };
 
-/* The Photoshop help task. Two words for the student, and then what it
+/* The help task (Photoshop or Blender). Two words for the student, and then what it
    could not answer for them: every question a student asked this task that
    it did not understand, or whose answer they said did not help, sent with
    their class and no name. Each one is wording to add to an answer in
@@ -1830,14 +1880,21 @@ EDITORS.notes = function(b, k){
    task above it changes that id, so narrowing to this one task only
    happens where the lesson has more than one help task to tell apart. */
 EDITORS.helper = function(b, k){
-  const { F, toggleRow } = k;
+  const { F, toggleRow, pickRow } = k;
   F("Heading (optional)", "title");
   F("Instruction (optional)", "task", { area:true, rows:2 });
+  pickRow("For", "topic", [["photoshop","Photoshop"], ["blender","Blender"]],
+    "Decides which shortcut sheet it shows, and its QR code for an iPad. Every shortcut taught in 7.2, 8.2 and 9.2 is on it.");
+  /* Only Photoshop has a file of answers for the chat, so Blender has no
+     switch for it rather than one that does nothing. */
+  if (b.topic !== "blender")
+    toggleRow([["bot","Helper bot", true]], "Help chat",
+      "On: a chat they can ask how to do things in Photoshop, as well as the shortcuts. Off: only the shortcuts and the QR code.");
   /* On the page it is a task like any other; floating, it is a Help button
-     in the corner of every page of the lesson that opens the same chat, so
+     in the corner of every page of the lesson that opens the same thing, so
      it is to hand on whichever task somebody is stuck on. */
   toggleRow([["floating","Floating button", false]], "Where it goes",
-    "On: a Help button in the corner of every page, which opens the chat. Off: the chat sits on this page like any other task.");
+    "On: a Help button in the corner of the page, which opens it. Off: it sits on this page like any other task.");
 };
 
 EDITORS.mindmap = function(b, k){

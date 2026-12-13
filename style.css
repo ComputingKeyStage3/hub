@@ -10263,3 +10263,108 @@ body.spectating:has(.vb-quiet){padding-top:0}
   .ws-grid{width:100%}
   .xw-grid{grid-template-columns:repeat(var(--xw-cols), 30px); grid-template-rows:repeat(var(--xw-rows), 30px)}
 }
+
+/* ---------- Step by step, beside the code (steps.js) ----------
+   The panel sits to the left of the editor and stays in sight while the
+   page scrolls, so the step being followed is never above the fold while
+   the student types. New classes only, so nothing here beats the phone
+   rules for the editor itself; the one rule that reaches into the editor
+   stacks its code and canvas, which is what those rules do too. */
+.steps-split{display:grid; grid-template-columns:minmax(260px, 340px) minmax(0, 1fr); gap:16px; align-items:start;
+  container-type:inline-size}
+/* Sticky inside .stage, the lesson's own scroller between the top and
+   bottom bars, which together take about 140px; the rest is a little air
+   so the panel never touches either bar. */
+.steps-panel{position:sticky; top:8px; display:flex; flex-direction:column; gap:12px;
+  padding:16px; background:var(--panel); border:2px solid var(--brand); border-radius:var(--rad-md);
+  max-height:calc(100vh - 180px); max-height:calc(100dvh - 180px); overflow:hidden}
+.steps-head{display:flex; flex-direction:column; gap:8px}
+.steps-count{font-size:var(--text-lg)}
+.steps-dots{display:flex; flex-wrap:wrap; gap:6px}
+.steps-dot{width:14px; height:14px; min-height:0; padding:0; border-radius:50%; border:2px solid var(--brand);
+  background:transparent; cursor:pointer; position:relative}
+.steps-dot::after{content:""; position:absolute; inset:-6px}
+.steps-dot.done{background:color-mix(in srgb, var(--brand) 45%, transparent)}
+.steps-dot.on{background:var(--brand); transform:scale(1.25)}
+/* Only the step scrolls, so Back and Next stay in sight under a long one. */
+.steps-body{display:flex; flex-direction:column; gap:12px; flex:1 1 auto; min-height:0; overflow:auto}
+.steps-head, .steps-nav{flex:none}
+.steps-num{display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
+  background:var(--brand); color:#fff; font-weight:800; font-size:22px}
+.steps-text{margin:0; font-size:calc(var(--text-base) * 1.15); line-height:1.5}
+.steps-text code, .steps-tip code{font-family:var(--mono); background:rgba(0,0,0,.07); padding:1px 5px; border-radius:4px}
+.steps-codebox{position:relative; border:1px solid var(--line-2); border-radius:var(--rad-sm, 8px); background:var(--code-bg)}
+.steps-code{margin:0; padding:12px 14px; padding-top:40px; font-family:var(--mono); font-size:var(--text-base);
+  color:var(--code-fg); white-space:pre; overflow-x:auto; tab-size:4}
+.steps-copy{position:absolute; top:6px; right:6px; background:var(--panel); color:var(--text); border:1px solid var(--line-2);
+  border-radius:var(--rad-pill); padding:4px 14px; font:inherit; font-weight:700; cursor:pointer}
+.steps-copy.on{background:var(--mint); color:#fff}
+.steps-tip{margin:0; padding:8px 12px; border-left:4px solid var(--gold); background:color-mix(in srgb, var(--gold) 14%, transparent);
+  border-radius:0 6px 6px 0; font-size:var(--text-sm)}
+.steps-done{margin:0; font-weight:700; color:var(--mint)}
+.steps-nav{display:flex; gap:10px; margin-top:auto}
+.steps-nav .steps-next{flex:1 1 auto; min-height:48px; font-size:var(--text-lg)}
+.steps-nav .steps-back{min-height:48px}
+.steps-nav .steps-next[hidden]{display:none}
+/* Beside a panel the editor has about half the room it is built for, so its
+   code and its canvas or console go one above the other until there is
+   space for both side by side. */
+@container (max-width:900px){ .steps-split .ide-wrap{grid-template-columns:minmax(0, 1fr)} }
+@media (max-width:900px){
+  .steps-split{grid-template-columns:minmax(0, 1fr)}
+  .steps-panel{position:static; max-height:none}
+}
+
+/* ---------- Help: the helper, the shortcut sheet and the QR code ----------
+   tasks-extra.js rHelper. Tabs in the scratch-tab style, so the hub has one
+   look for "two or three things in one place". */
+.hp-tabs{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+.hp-tab{border:0; border-radius:var(--rad-pill); padding:8px 16px; min-height:40px; font:inherit; font-weight:700;
+  background:var(--line); color:var(--text); cursor:pointer}
+.hp-tab:hover{background:var(--line-2)}
+.hp-tab.on, .hp-tab.on:hover{background:var(--help, var(--amber)); color:var(--help-ink, #fff)}
+.hp-sheet{display:flex; flex-direction:column; gap:8px}
+.hp-sheet img{display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:var(--rad-md); cursor:zoom-in}
+.hp-sheet-open{align-self:flex-start}
+.hp-ipad{display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center}
+.hp-qr{width:min(240px, 70vw); aspect-ratio:1}
+.hp-qr svg{display:block; width:100%; height:100%}
+.hp-ipad p{margin:0; max-width:34em}
+.hp-ipad .hp-url{font-size:var(--text-sm); color:var(--muted); word-break:break-all}
+/* the shortcut sheet is a wide picture: the floating panel widens for it */
+.hp-float.hp-wide{width:min(780px, calc(100vw - var(--dock-w, 0px) - 32px))}
+
+/* shortcuts.html, opened from the QR code with no sign-in */
+body.sc-page{margin:0; background:var(--bg); min-height:100vh; min-height:100dvh; padding-bottom:env(safe-area-inset-bottom)}
+.sc-bar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px;
+  background:var(--panel); border-bottom:1px solid var(--line)}
+.sc-bar h1{margin:0; font-size:var(--text-lg)}
+.sc-main{padding:12px}
+.sc-main img{display:block; width:100%; max-width:1400px; height:auto; margin:0 auto; border-radius:var(--rad-md);
+  box-shadow:0 2px 12px rgba(0,0,0,.12)}
+/* the builder's list of steps for a coding task */
+.steps-edit-card{display:flex; flex-direction:column; gap:6px; padding:10px; margin-bottom:8px;
+  border:1px solid var(--line); border-left:4px solid var(--brand); border-radius:var(--rad-sm)}
+.steps-edit-card .brow b{margin-right:auto}
+.steps-blocks .steps-code{padding-top:12px; white-space:pre-wrap}
+.steps-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.steps-qr-btn{display:flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border-radius:var(--rad-pill);
+  border:1px solid var(--line-2); background:var(--panel); color:var(--text); font:inherit; font-weight:700; cursor:pointer}
+.steps-qr-btn:hover{border-color:var(--brand); color:var(--brand)}
+.steps-qr-back{position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:16px; background:rgba(0,0,0,.45)}
+.steps-qr-pop{position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+  width:min(420px, 100%); padding:24px; background:var(--panel); border-radius:var(--rad-lg); box-shadow:0 10px 32px rgba(0,0,0,.3)}
+.steps-qr-pop h3{margin:0}
+.steps-qr-pop p{margin:0}
+.steps-qr-pop .hp-url{font-size:var(--text-sm); color:var(--muted); word-break:break-all}
+.steps-qr-x{position:absolute; top:8px; right:8px}
+/* steps.html: the panel is the page */
+body.st-page{margin:0; background:var(--bg); padding:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.st-page h1{margin:0 0 12px; font-size:var(--text-lg)}
+.st-page .steps-panel{position:static; max-height:none; max-width:760px; margin:0 auto}
+.st-page .steps-text{font-size:calc(var(--text-base) * 1.3)}
+/* Scratch beside steps: the pair fills the lesson's width (fit() in
+   lesson.html), so the panel needs a little room from the edge. */
+.steps-scratch{padding-left:12px; box-sizing:border-box}
+/* Scratch's About, beside the settings cog */
+.scratch-about-i{font-style:italic; font-weight:700; font-size:18px}

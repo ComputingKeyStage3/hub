@@ -2747,37 +2747,139 @@
      formatting bar the lesson builder uses.
      =================================================================== */
   /* ===================================================================
-     PHOTOSHOP HELP
-     { type:"helper", title, task, topic:"photoshop" }
-     The help chat from helper.js, on the page like any other task, for a
-     lesson done in Photoshop. Nothing is saved and nothing is marked: it is
-     there to be asked, and what it is asked stays on the student's computer.
-     Set to float, lesson.html puts this same section in a panel behind a
-     Help button rather than on its page. The answers are fetched the first
-     time one of these is drawn, so a lesson without one never loads them.
+     HELP
+     { type:"helper", title, task, topic:"photoshop"|"blender", bot }
+     Up to three things in one place, as tabs:
+       Ask the helper   the help chat from helper.js. Photoshop only, as
+                        there is no file of Blender answers; on unless a
+                        teacher turns `bot` off.
+       All shortcuts    the sheet of every shortcut the unit's lessons teach
+                        (images/shortcuts-<topic>.png, drawn by
+                        tools/make-shortcuts.py).
+       On my iPad       a QR code for shortcuts.html, which needs no sign-in,
+                        so the sheet can sit on an iPad beside the computer.
+     Nothing is saved and nothing is marked: it is there to be used, and
+     what the chat is asked stays on the student's computer. Set to float,
+     lesson.html puts this same section in a panel behind a Help button.
+     The chat's answers and the QR code are fetched the first time they are
+     wanted, so a lesson that never opens them never loads them.
      =================================================================== */
-  window.rHelper = function(b){
-    const s = make("section", "helpertask");
-    const box = make("div", "hp-task");
-    s.appendChild(box);
-    const start = () => {
-      box.textContent = "";
-      window.hubHelper.mount(box, window.HELP_PHOTOSHOP, {});
-    };
-    if (!window.hubHelper) box.textContent = "The help could not be loaded.";
-    else if (window.HELP_PHOTOSHOP) start();
-    else {
-      box.textContent = "Loading the help\u2026";
-      let tag = document.querySelector('script[data-help-pack]');
+  const HELP_TOPICS = {
+    photoshop: { name: "Photoshop" },
+    blender:   { name: "Blender" }
+  };
+  window.helpTopic = function(b){
+    return (b && b.topic === "blender") ? "blender" : "photoshop";
+  };
+  /* Blender has no helper to ask, whatever the lesson says. */
+  window.helpHasBot = function(b){
+    return window.helpTopic(b) === "photoshop" && b.bot !== false;
+  };
+  function loadScript(src, flag){
+    let tag = document.querySelector("script[data-" + flag + "]");
+    if (tag && tag.dataset.ready) return Promise.resolve();
+    return new Promise((ok, fail) => {
       if (!tag){
         tag = document.createElement("script");
-        tag.src = "help-photoshop.js";
-        tag.dataset.helpPack = "1";
+        tag.src = src;
+        tag.dataset[flag.replace(/-(.)/g, (m, c) => c.toUpperCase())] = "1";
         document.head.appendChild(tag);
       }
-      tag.addEventListener("load", start);
-      tag.addEventListener("error", () => { box.textContent = "The help could not be loaded. Check the internet connection and refresh."; });
+      tag.addEventListener("load", () => { tag.dataset.ready = "1"; ok(); });
+      tag.addEventListener("error", fail);
+    });
+  }
+
+  window.rHelper = function(b){
+    const topic = window.helpTopic(b);
+    const named = HELP_TOPICS[topic].name;
+    const bot = window.helpHasBot(b);
+    const s = make("section", "helpertask");
+    const tabs = make("div", "hp-tabs");
+    tabs.setAttribute("role", "tablist");
+    s.appendChild(tabs);
+    const panes = {};
+    const btns = {};
+    let shown = "";
+    function tab(id, words, build){
+      const btn = make("button", "hp-tab", words);
+      btn.type = "button";
+      btn.setAttribute("role", "tab");
+      tabs.appendChild(btn);
+      const pane = make("div", "hp-pane");
+      pane.setAttribute("role", "tabpanel");
+      pane.hidden = true;
+      s.appendChild(pane);
+      let built = false;
+      btn.addEventListener("click", () => open(id));
+      btns[id] = btn;
+      panes[id] = { pane, build: () => { if (!built){ built = true; build(pane); } } };
     }
+    function open(id){
+      shown = id;
+      Object.keys(panes).forEach(k => {
+        panes[k].pane.hidden = k !== id;
+        btns[k].classList.toggle("on", k === id);
+        btns[k].setAttribute("aria-selected", String(k === id));
+      });
+      panes[id].build();
+      /* the sheet is a wide picture: a floating panel widens for it */
+      const float = s.closest(".hp-float");
+      if (float) float.classList.toggle("hp-wide", id !== "chat");
+    }
+
+    if (bot) tab("chat", "Ask the helper", (pane) => {
+      const box = make("div", "hp-task");
+      pane.appendChild(box);
+      const start = () => {
+        box.textContent = "";
+        window.hubHelper.mount(box, window.HELP_PHOTOSHOP, {});
+      };
+      if (!window.hubHelper) box.textContent = "The help could not be loaded.";
+      else if (window.HELP_PHOTOSHOP) start();
+      else {
+        box.textContent = "Loading the help\u2026";
+        loadScript("help-photoshop.js", "help-pack").then(start,
+          () => { box.textContent = "The help could not be loaded. Check the internet connection and refresh."; });
+      }
+    });
+
+    const sheetUrl = "shortcuts.html?for=" + topic;
+    tab("sheet", "All shortcuts", (pane) => {
+      const wrap = make("div", "hp-sheet");
+      const a = make("a");
+      a.href = sheetUrl; a.target = "_blank"; a.rel = "noopener";
+      a.title = "Open it bigger";
+      const img = make("img");
+      img.src = "images/shortcuts-" + topic + ".png";
+      img.alt = "Every " + named + " shortcut from your lessons";
+      a.appendChild(img);
+      wrap.appendChild(a);
+      const big = make("a", "btn-ghost hp-sheet-open", "Open it bigger");
+      big.href = sheetUrl; big.target = "_blank"; big.rel = "noopener";
+      wrap.appendChild(big);
+      pane.appendChild(wrap);
+    });
+
+    tab("ipad", "On my iPad", (pane) => {
+      const wrap = make("div", "hp-ipad");
+      const qr = make("div", "hp-qr");
+      wrap.appendChild(qr);
+      const how = make("p");
+      how.appendChild(make("b", "", "Open the camera on your iPad and point it at this code."));
+      how.appendChild(document.createTextNode(" Tap the link that pops up. You do not need to sign in."));
+      wrap.appendChild(how);
+      /* Wherever this copy of the hub is served from, so a test copy points
+         at itself and the real one at the real one. */
+      const full = new URL(sheetUrl, location.href).href;
+      wrap.appendChild(make("p", "hp-url", full));
+      pane.appendChild(wrap);
+      qr.textContent = "Making the code\u2026";
+      loadScript("qr.js", "qr-lib").then(() => { qr.innerHTML = window.hubQR.svg(full); },
+        () => { qr.textContent = "The code could not be made. Type the address below into the iPad instead."; });
+    });
+
+    open(bot ? "chat" : "sheet");
     return {
       section: s,
       get: () => null,
