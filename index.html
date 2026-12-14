@@ -301,6 +301,11 @@ function on(id, ev, fn){
    and whose token the cards were last drawn for. */
 let revisionFound = null, revisionAsking = null, revisionPaintedFor = null;
 let openTab = "lessons";
+/* What the teacher has published, and in which unit. Declared up here, not
+   beside the lesson list that fills it: opened straight onto the Revision tab
+   (?tab=practice), the tab is drawn before the script reaches the list, and
+   asking which notes to offer threw, stopping the rest of signing in. */
+let catalogue = null;
 /* The sandbox sends a student back here with ?tab=practice on the address, so
    they land on the list they came from rather than on their lessons. */
 try{
@@ -686,7 +691,6 @@ function pruneStorage(validIds){
 }
 
 let lessonTitles = {};
-let catalogue = null;      // what the teacher has published, and in which unit
 let lockedLessons = new Set();
 let markingLessons = new Set();   // assessments the teacher is marking: open, but read only
 let doneLessons = new Set();

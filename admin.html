@@ -133,6 +133,8 @@ setTimeout(function(){
     <button class="btn-ghost iconbtn" id="keepBtn" title="Backups and devices">&#128190;</button>
     <button class="btn-ghost iconbtn" id="logBtn" title="What has changed">&#128220;</button>
     <div class="auth" id="whoBar" hidden></div>
+    <!-- The site as a student sees it, with one of everything (studentview.html). -->
+    <button class="btn-ghost iconbtn" id="studentViewBtn" title="See it as a student" aria-label="See it as a student"><span data-icon="swap" data-size="18"></span></button>
     <button class="btn-ghost iconbtn" id="setBtn" title="Settings">&#9881;&#65038;</button>
   </div>
 </div>
@@ -2296,6 +2298,9 @@ const versionNote = (l) => l.version_of
 function editLesson(id){
   consoleNav.go("author.html?edit=" + encodeURIComponent(id));
 }
+/* The switcher in the top bar: the student side as a whole, with example
+   lessons, marks and feedback, rather than one lesson as Preview does. */
+if ($("studentViewBtn")) $("studentViewBtn").addEventListener("click", () => consoleNav.go("studentview.html"));
 /* The same page the hub's Preview opens, from anywhere a lesson is. */
 function previewLesson(id){
   consoleNav.go("lessonpreview.html?id=" + encodeURIComponent(id));
