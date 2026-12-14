@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.3.2", text:"The student view opens straight on the student's home page, with no pop-up first, and is moved round by the home page's own tabs." },
   { v:"20.3.1", text:"The student view shows every unit's revision notes, Years 7 to 9, rather than only the ones its example lessons had reached." },
   { v:"20.3", text:"See the site as a student: the two arrows button in the top bar opens a pretend student with an open lesson, a finished one, a marked practical and test, home learning to do and handed in, and the Revision tab. Opening the Revision tab straight from a link no longer stops the home page loading properly." },
   { v:"20.2.5", text:"Revision notes opened straight after signing in wait for the lesson list, so they only show the units the class has reached." },

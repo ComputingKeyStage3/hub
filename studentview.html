@@ -20,12 +20,6 @@
 
 <div class="homebar lpv-bar" data-console-back>
   <div class="title">Student view</div>
-  <div class="subtabs worktabs lpv-tabs" id="svTabs">
-    <button data-go="lessons">Lessons</button>
-    <button data-go="homework">Home learning</button>
-    <button data-go="results">Assessments</button>
-    <button data-go="practice">Revision</button>
-  </div>
   <button class="btn-ghost" id="svReset" title="Put every example back as it started">Start again</button>
   <button class="btn-ghost iconbtn" id="svHelp" title="What is this page?" aria-label="What is this page?">?</button>
 </div>
@@ -374,51 +368,18 @@ window.hubSandbox = {
        with nothing to show, so it comes back to the home page. */
     const page = win.location.pathname.split("/").pop();
     if (page === "admin.html" || page === "author.html" || page === "work.html")
-      setTimeout(() => go("lessons"), 0);
-    win.addEventListener("load", markTab);
+      setTimeout(goHome, 0);
   }
 };
 
-/* The bar's buttons are places on the home page. Assessments is a tab of
-   the home page with no address of its own, so it is pressed once the page
-   has drawn. */
-const PLACES = { lessons: "index.html", homework: "index.html?tab=homework", practice: "index.html?tab=practice", results: "index.html" };
-let wanted = "lessons";
-function go(where){
-  wanted = where;
-  frame.src = PLACES[where];
-  /* Only the bar for now: the page in the frame is still the old one until
-     the new one loads, and markTab() then does the rest. */
-  document.querySelectorAll("#svTabs button").forEach(b => b.classList.toggle("on", b.dataset.go === where));
-}
-function markTab(){
-  let here = "";
-  try{
-    const w = frame.contentWindow;
-    const page = w.location.pathname.split("/").pop();
-    if (page === "index.html" || page === ""){
-      if (wanted === "results"){
-        /* Pressed once the lesson list is drawn: pressed before that, the
-           home page's own start up puts Lessons back on top of it. */
-        const list = w.document.getElementById("lessonList");
-        const t = w.document.getElementById("tabResults");
-        if (t && list && list.querySelector(".hint, .unit-head, button, a")){
-          if (!t.classList.contains("on")) t.click();
-          wanted = "";
-        } else setTimeout(markTab, 150);
-        here = "results";
-      } else here = new URLSearchParams(w.location.search).get("tab") || "lessons";
-    }
-  }catch(e){}
-  if (!here && wanted) here = wanted;
-  document.querySelectorAll("#svTabs button").forEach(b => b.classList.toggle("on", b.dataset.go === here));
-}
-document.querySelectorAll("#svTabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+/* The home page, freshly signed in. The teacher moves round the student
+   side from there, by its own tabs, as a student would. */
+function goHome(){ frame.src = "index.html"; }
 
 $("svReset").addEventListener("click", async () => {
   seed(); freshStore();
   await markTest();
-  go("lessons");
+  goHome();
 });
 
 /* ---------------- the pop-up ---------------- */
@@ -441,7 +402,6 @@ function openModal(build){
 }
 function closeModal(){ $("mBack").hidden = true; }
 
-const INTRO_SEEN = "hub_sv_intro";
 function explain(){
   openModal(box => {
     box.appendChild(el("h2","","What is this page?"));
@@ -463,10 +423,7 @@ function explain(){
     box.appendChild(el("p","modal-text",
       "Try anything. Nothing here reaches a class, and Start again puts it all back."));
     const ok = el("button","btn-primary modal-cta","Okay");
-    ok.addEventListener("click", () => {
-      try{ localStorage.setItem(INTRO_SEEN, "1"); }catch(e){}
-      closeModal();
-    });
+    ok.addEventListener("click", closeModal);
     box.appendChild(ok);
   });
 }
@@ -527,10 +484,9 @@ async function boot(){
   frame.setAttribute("allow", "fullscreen");
   $("svStage").appendChild(frame);
   $("svWait").hidden = true;
-  go("lessons");
-  let seen = false;
-  try{ seen = localStorage.getItem(INTRO_SEEN) === "1"; }catch(e){}
-  if (!seen) explain();
+  /* No "What is this page?" on the way in: a teacher who pressed the
+     button knows what they asked for, and it stays on the question mark. */
+  goHome();
 }
 boot();
 </script>
