@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="icon" href="images/logo-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="images/logo-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revision notes &middot; Computing Lesson Hub</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="revise.css">
+<script src="motion.js"></script>
+<script src="icons.js"></script>
+<script>try{var _p=JSON.parse(localStorage.getItem("hub_prefs")||"{}");document.documentElement.dataset.look="new";if(_p.bg)document.documentElement.dataset.bg=_p.bg;if(_p.font)document.documentElement.dataset.font=_p.font;}catch(e){}</script>
+<script src="config.js"></script>
+<script src="revise/units.js"></script>
+<script src="revise/notes.js"></script>
+<script src="settings.js?v=19.9.3"></script>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="home" href="index.html?tab=practice"><img class="homelogo" src="images/logo.svg" alt="" width="20" height="20"><span>Home</span></a>
+  <span class="sep">/</span>
+  <div class="title">Revision notes</div>
+  <button class="btn-ghost iconbtn" id="setBtn" title="Settings">&#9881;&#65038;</button>
+</div>
+
+<main class="rvn-page" id="page"></main>
+
+<script>
+/* A unit's sections (?u=7.4), or one section's notes (?u=7.4&s=html-links).
+   Laid out the way revision sites lay notes out: a band saying where you
+   are and how much there is, then cards to pick from, then the notes with a
+   row of contents at the top. Everything is in units.js and notes.js, so
+   this works with the offline switch on and needs nobody signed in: notes
+   are the same for every student, and which units a student is offered is
+   decided on the Revision tab. */
+(function(){
+const $ = (id) => document.getElementById(id);
+const page = $("page");
+const params = new URLSearchParams(location.search);
+const UNITS = window.REVISE_UNITS || [];
+const NOTES = window.REVISE_NOTES || {};
+const unit = UNITS.find(u => u.code === params.get("u"));
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+const text = (tag, cls, words) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = words; return e; };
+const back = "index.html?tab=practice";
+
+if (window.initSettings) initSettings($("setBtn"));
+
+/* An old link, or one typed wrong: back to the Revision tab, where the
+   right units are. */
+if (!unit){ location.replace(back); return; }
+const sections = unit.sections.map(id => Object.assign({ id }, NOTES[id])).filter(s => s.title);
+const total = sections.reduce((n, s) => n + s.notes.length, 0);
+const label = unit.code + " " + unit.title;
+const url = (s) => "revise.html?u=" + encodeURIComponent(unit.code) + (s ? "&s=" + encodeURIComponent(s) : "");
+const here = sections.findIndex(s => s.id === params.get("s"));
+
+function crumbs(list){
+  const nav = el("nav","rvn-crumbs");
+  nav.setAttribute("aria-label","You are here");
+  list.forEach((c, i) => {
+    if (i) nav.appendChild(text("span","rvn-sep","/"));
+    if (c.href){ const a = text("a","", c.words); a.href = c.href; nav.appendChild(a); }
+    else nav.appendChild(text("span","rvn-now", c.words));
+  });
+  return nav;
+}
+/* The band across the top, in the unit's colour, with its drawing. */
+function hero(kicker, title, stat, sub){
+  const band = el("header","rvn-hero");
+  band.style.setProperty("--tint", unit.tint);
+  const words = el("div","rvn-hero-words");
+  words.appendChild(text("p","rvn-kicker", kicker));
+  words.appendChild(text("h1","rvn-title", title));
+  band.appendChild(words);
+  const side = el("div","rvn-hero-side");
+  side.appendChild(el("div","rvn-art", (window.REVISE_ART || {})[unit.art] || ""));
+  const card = el("div","rvn-stat");
+  card.appendChild(text("span","rvn-stat-label", stat[0]));
+  card.appendChild(text("b","", stat[1]));
+  if (sub) card.appendChild(text("span","rvn-stat-sub", sub));
+  side.appendChild(card);
+  band.appendChild(side);
+  return band;
+}
+function organiserButton(){
+  const a = el("a","btn-ghost rvn-ko", '<span data-icon="open" data-size="16"></span><span>Knowledge organiser</span>');
+  a.href = unit.ko; a.target = "_blank"; a.rel = "noopener";
+  a.title = "The whole unit on one page (PDF)";
+  return a;
+}
+
+function drawUnit(){
+  document.title = label + " · Revision notes";
+  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: label }]));
+  page.appendChild(hero(unit.year, label, ["In this unit", total + " notes"], "in " + sections.length + " sections"));
+  const bar = el("div","rvn-bar");
+  bar.appendChild(text("p","hint", "Read a section at a time. The knowledge organiser is the whole unit on one page."));
+  bar.appendChild(organiserButton());
+  page.appendChild(bar);
+  const list = el("ol","rvn-sections");
+  sections.forEach((s, i) => {
+    const li = el("li");
+    const a = el("a","rvn-section");
+    a.href = url(s.id);
+    a.style.setProperty("--tint", unit.tint);
+    a.appendChild(text("span","rvn-section-num", "Section " + (i + 1)));
+    a.appendChild(text("b","rvn-section-title", s.title));
+    const peek = el("ul","rvn-peek");
+    s.notes.slice(0, 3).forEach(n => peek.appendChild(text("li","", n.t)));
+    if (s.notes.length > 3) peek.appendChild(text("li","rvn-more", "and " + (s.notes.length - 3) + " more"));
+    a.appendChild(peek);
+    const foot = el("span","rvn-section-foot");
+    foot.appendChild(text("span","", s.notes.length + (s.notes.length === 1 ? " note" : " notes")));
+    foot.appendChild(text("span","rvn-go", "Start reading →"));
+    a.appendChild(foot);
+    li.appendChild(a);
+    list.appendChild(li);
+  });
+  page.appendChild(list);
+}
+
+function drawSection(i){
+  const s = sections[i];
+  document.title = s.title + " · " + label;
+  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: label, href: url() }, { words: s.title }]));
+  page.appendChild(hero(label, s.title, ["In this section", s.notes.length + (s.notes.length === 1 ? " note" : " notes")], "Section " + (i + 1) + " of " + sections.length));
+  if (s.notes.length > 1){
+    const box = el("nav","rvn-contents");
+    box.setAttribute("aria-label","Contents");
+    box.appendChild(text("h2","", "Contents"));
+    const ol = el("ol");
+    s.notes.forEach((n, k) => {
+      const a = text("a","", n.t); a.href = "#n" + (k + 1);
+      const li = el("li"); li.appendChild(a); ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    page.appendChild(box);
+  }
+  s.notes.forEach((n, k) => {
+    const art = el("article","rvn-note");
+    art.id = "n" + (k + 1);
+    art.appendChild(text("h2","", (k + 1) + ". " + n.t));
+    art.appendChild(el("div","rvn-body", n.h));
+    page.appendChild(art);
+  });
+  /* Onwards through the unit, or back to its list at either end. */
+  const nav = el("nav","rvn-next");
+  const prev = sections[i - 1], next = sections[i + 1];
+  const link = (href, small, big, cls) => { const a = el("a","rvn-step " + cls); a.href = href; a.appendChild(text("span","", small)); a.appendChild(text("b","", big)); return a; };
+  nav.appendChild(prev ? link(url(prev.id), "← Previous section", prev.title, "prev") : link(url(), "← Back to", label, "prev"));
+  nav.appendChild(next ? link(url(next.id), "Next section →", next.title, "next") : link(url(), "Finished, back to", label, "next"));
+  page.appendChild(nav);
+  page.appendChild(organiserButton());
+}
+
+if (here >= 0) drawSection(here); else drawUnit();
+})();
+</script>
+</body>
+</html>

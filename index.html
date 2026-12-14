@@ -20,6 +20,8 @@
 <script src="practice.js"></script>
 <script src="settings.js?v=19.9.3"></script>
 <link rel="stylesheet" href="gcse-home.css">
+<link rel="stylesheet" href="revise.css">
+<script src="revise/units.js"></script>
 <script src="gcse-home.js"></script>
 </head>
 <body>
@@ -90,6 +92,7 @@
        ?tab=practice is the address the sandbox sends them back to. -->
   <div id="view-practice" hidden>
     <section class="rev-section" id="myRevision" hidden></section>
+    <section class="rev-section" id="reviseNotes" hidden></section>
     <section class="rev-section">
       <h3 class="unit-head">Practice</h3>
       <p class="hint">Extra activities to practise on your own. Nothing here is marked or handed in.</p>
@@ -1143,6 +1146,7 @@ function loadRevisionKit(){
   return revisionKit;
 }
 async function paintMyRevision(){
+  paintReviseNotes();
   const box = $("myRevision");
   if (!box || OFFLINE || !window.practice || !window.practice.revision) return;
   /* Two things have to have arrived, the list of what they made and the
@@ -1187,6 +1191,62 @@ async function paintMyRevision(){
   const works = {};
   const workOf = (id) => works[id] || (works[id] = window.practice.workFor(id));
   cards.forEach(({ c, r }) => grid.appendChild(revisionCard(c, r, workOf, asked)));
+}
+/* Revision notes (revise.html), one card per unit, for the student's own
+   year group and the years before it: a Year 9 exam covers Year 7 and 8
+   too, and nothing ahead of them is shown. KS3 only for now. */
+function revisionYear(){
+  const cat = catalogue || {};
+  const units = cat.units || [], years = cat.years || [];
+  const yearOf = {}; units.forEach(u => { yearOf[u.name] = u.year; });
+  const levelOf = {}; years.forEach(y => { levelOf[y.name] = y.level || "KS3"; });
+  const num = (name) => { const m = /(\d+)/.exec(name || ""); return m ? Number(m[1]) : 0; };
+  /* the latest year among the units their lessons are filed in, since a
+     class is one year group and a lesson from an earlier year can be set */
+  let best = null;
+  (cat.lessons || []).forEach(l => {
+    const y = yearOf[l.unit];
+    if (!y || !num(y)) return;
+    if (!best || num(y) > num(best)) best = y;
+  });
+  if (!best) return { show: "all" };
+  if ((levelOf[best] || "KS3") !== "KS3") return { show: "none" };
+  return { show: num(best) };
+}
+function paintReviseNotes(){
+  const box = $("reviseNotes");
+  const all = window.REVISE_UNITS || [];
+  if (!box || !all.length) return;
+  const mine = revisionYear();
+  const yearNum = (name) => Number((/(\d+)/.exec(name) || [0, 0])[1]);
+  const units = mine.show === "none" ? [] : all.filter(u => mine.show === "all" || yearNum(u.year) <= mine.show);
+  box.innerHTML = "";
+  box.hidden = !units.length;
+  if (!units.length) return;
+  box.appendChild(el("h3","unit-head", "Revision notes"));
+  box.appendChild(el("p","hint", "Notes for your year group and the years before it, each with its knowledge organiser."));
+  /* their own year first, then the years before it */
+  const years = [...new Set(units.map(u => u.year))].sort((a, b) => yearNum(b) - yearNum(a));
+  years.forEach(y => {
+    const group = el("div","rvn-year");
+    group.appendChild(el("h4","", y));
+    const grid = el("div","rvn-units");
+    units.filter(u => u.year === y).forEach(u => {
+      const a = el("a","rvn-unit");
+      a.href = "revise.html?u=" + encodeURIComponent(u.code);
+      a.style.setProperty("--tint", u.tint);
+      const art = el("div","rvn-unit-art"); art.innerHTML = (window.REVISE_ART || {})[u.art] || "";
+      a.appendChild(art);
+      const words = el("div","rvn-unit-words");
+      const name = el("b"); name.appendChild(el("span","rvn-unit-code", u.code)); name.appendChild(document.createTextNode(u.title));
+      words.appendChild(name);
+      words.appendChild(el("span","", u.sections.length + " sections"));
+      a.appendChild(words);
+      grid.appendChild(a);
+    });
+    group.appendChild(grid);
+    box.appendChild(group);
+  });
 }
 /* A card on the Revision tab: the unit at the top, then My resource and
    Knowledge Organiser to switch between, either of which may be missing.
