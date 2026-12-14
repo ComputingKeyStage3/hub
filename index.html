@@ -91,9 +91,32 @@
        then the things to practise on. The ids still say practice, because
        ?tab=practice is the address the sandbox sends them back to. -->
   <div id="view-practice" hidden>
-    <section class="rev-section" id="myRevision" hidden></section>
-    <section class="rev-section" id="reviseNotes" hidden></section>
-    <section class="rev-section">
+    <!-- Two big ways in rather than everything at once: the notes are a
+         page of their own, and what they made is a view of its own here. -->
+    <div class="rev-choose" id="revChoose">
+      <a class="rev-big" id="revNotesBtn" href="revise.html">
+        <span class="rev-big-icon" data-icon="lessons" data-size="40"></span>
+        <b>Revision notes</b>
+        <span>Notes and a knowledge organiser for every unit</span>
+      </a>
+      <button class="rev-big" id="revMineBtn" type="button">
+        <span class="rev-big-icon" data-icon="star" data-size="40"></span>
+        <b>My revision resources</b>
+        <span>The flashcards, mind maps and quizzes you have made</span>
+      </button>
+      <button class="rev-big rev-small" id="revPracticeBtn" type="button">
+        <span class="rev-big-icon" data-icon="target" data-size="26"></span>
+        <b>Practice</b>
+        <span>Extra activities to try on your own</span>
+      </button>
+    </div>
+    <div id="revMine" hidden>
+      <button class="btn-ghost rev-back" id="revMineBack" type="button"><span data-icon="back" data-size="16"></span><span>Revision</span></button>
+      <section class="rev-section" id="myRevision" hidden></section>
+      <p class="hint" id="revMineNone">Nothing here yet. Revision home learning you make will appear here.</p>
+    </div>
+    <section class="rev-section" id="revPractice" hidden>
+      <button class="btn-ghost rev-back" id="revPracticeBack" type="button"><span data-icon="back" data-size="16"></span><span>Revision</span></button>
       <h3 class="unit-head">Practice</h3>
       <p class="hint">Extra activities to practise on your own. Nothing here is marked or handed in.</p>
       <div id="practiceList"></div>
@@ -1145,6 +1168,21 @@ function loadRevisionKit(){
     .then(() => window.reviseKit ? null : add("revision.js"));
   return revisionKit;
 }
+/* The Revision tab is three buttons, and each of the two kept here opens
+   in place of them with a way back; the notes are a page of their own. */
+function showRevision(which){
+  $("revChoose").hidden = !!which;
+  $("revMine").hidden = which !== "mine";
+  $("revPractice").hidden = which !== "practice";
+  $("revMineNone").hidden = !$("myRevision").hidden;
+  window.scrollTo(0, 0);
+  /* previews drawn while this was hidden had no width to fit to */
+  if (which === "mine" && window.reviseKit) window.reviseKit.fitPreviews($("myRevision"));
+}
+on("revMineBtn", "click", () => showRevision("mine"));
+on("revPracticeBtn", "click", () => showRevision("practice"));
+on("revMineBack", "click", () => showRevision(null));
+on("revPracticeBack", "click", () => showRevision(null));
 async function paintMyRevision(){
   paintReviseNotes();
   const box = $("myRevision");
@@ -1183,8 +1221,8 @@ async function paintMyRevision(){
   });
   box.innerHTML = "";
   box.hidden = !cards.length;
+  $("revMineNone").hidden = !!cards.length;
   if (!cards.length) return;
-  box.appendChild(el("h3","unit-head", "Revision resources"));
   const grid = el("div","rev-grid");
   box.appendChild(grid);
   /* one lesson's work fetched once, however many revision tasks it holds */
@@ -1213,40 +1251,16 @@ function revisionYear(){
   if ((levelOf[best] || "KS3") !== "KS3") return { show: "none" };
   return { show: num(best) };
 }
+/* The notes page decides nothing about who is looking, so the Revision
+   tab tells it the latest year to offer, in the link. Notes are the same
+   for everyone and open to anyone, so this only keeps a Year 7 from
+   wading through Year 9: it is not a lock. */
 function paintReviseNotes(){
-  const box = $("reviseNotes");
-  const all = window.REVISE_UNITS || [];
-  if (!box || !all.length) return;
+  const btn = $("revNotesBtn");
+  if (!btn) return;
   const mine = revisionYear();
-  const yearNum = (name) => Number((/(\d+)/.exec(name) || [0, 0])[1]);
-  const units = mine.show === "none" ? [] : all.filter(u => mine.show === "all" || yearNum(u.year) <= mine.show);
-  box.innerHTML = "";
-  box.hidden = !units.length;
-  if (!units.length) return;
-  box.appendChild(el("h3","unit-head", "Revision notes"));
-  box.appendChild(el("p","hint", "Notes for your year group and the years before it, each with its knowledge organiser."));
-  /* their own year first, then the years before it */
-  const years = [...new Set(units.map(u => u.year))].sort((a, b) => yearNum(b) - yearNum(a));
-  years.forEach(y => {
-    const group = el("div","rvn-year");
-    group.appendChild(el("h4","", y));
-    const grid = el("div","rvn-units");
-    units.filter(u => u.year === y).forEach(u => {
-      const a = el("a","rvn-unit");
-      a.href = "revise.html?u=" + encodeURIComponent(u.code);
-      a.style.setProperty("--tint", u.tint);
-      const art = el("div","rvn-unit-art"); art.innerHTML = (window.REVISE_ART || {})[u.art] || "";
-      a.appendChild(art);
-      const words = el("div","rvn-unit-words");
-      const name = el("b"); name.appendChild(el("span","rvn-unit-code", u.code)); name.appendChild(document.createTextNode(u.title));
-      words.appendChild(name);
-      words.appendChild(el("span","", u.sections.length + " sections"));
-      a.appendChild(words);
-      grid.appendChild(a);
-    });
-    group.appendChild(grid);
-    box.appendChild(group);
-  });
+  btn.hidden = mine.show === "none";
+  btn.href = "revise.html" + (typeof mine.show === "number" ? "?upto=" + mine.show : "");
 }
 /* A card on the Revision tab: the unit at the top, then My resource and
    Knowledge Organiser to switch between, either of which may be missing.

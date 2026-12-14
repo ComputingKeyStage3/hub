@@ -51,9 +51,14 @@ const back = "index.html?tab=practice";
 
 if (window.initSettings) initSettings($("setBtn"));
 
-/* An old link, or one typed wrong: back to the Revision tab, where the
-   right units are. */
-if (!unit){ location.replace(back); return; }
+/* How far up the years to offer comes from the Revision tab's link, and is
+   kept for the visit so the crumbs back here still know it. */
+let upto = Number(params.get("upto")) || Number(sessionStorage.getItem("hub_revise_upto")) || 0;
+if (params.get("upto")) sessionStorage.setItem("hub_revise_upto", String(upto));
+const notesHome = "revise.html";
+
+/* With no unit, or one typed wrong: every unit, a year at a time. */
+if (!unit){ paintUnits(); return; }
 const sections = unit.sections.map(id => Object.assign({ id }, NOTES[id])).filter(s => s.title);
 const total = sections.reduce((n, s) => n + s.notes.length, 0);
 const label = unit.code + " " + unit.title;
@@ -97,7 +102,7 @@ function organiserButton(){
 
 function drawUnit(){
   document.title = label + " · Revision notes";
-  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: label }]));
+  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: "Notes", href: notesHome }, { words: label }]));
   page.appendChild(hero(unit.year, label, ["In this unit", total + " notes"], "in " + sections.length + " sections"));
   const bar = el("div","rvn-bar");
   bar.appendChild(text("p","hint", "Read a section at a time. The knowledge organiser is the whole unit on one page."));
@@ -128,7 +133,7 @@ function drawUnit(){
 function drawSection(i){
   const s = sections[i];
   document.title = s.title + " · " + label;
-  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: label, href: url() }, { words: s.title }]));
+  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: "Notes", href: notesHome }, { words: label, href: url() }, { words: s.title }]));
   page.appendChild(hero(label, s.title, ["In this section", s.notes.length + (s.notes.length === 1 ? " note" : " notes")], "Section " + (i + 1) + " of " + sections.length));
   if (s.notes.length > 1){
     const box = el("nav","rvn-contents");
@@ -160,6 +165,55 @@ function drawSection(i){
 }
 
 if (here >= 0) drawSection(here); else drawUnit();
+/* The unit list: a year at a time, switched the way Active and Past are
+   on the lessons tab, opening on the student's own year. */
+function paintUnits(){
+  document.title = "Revision notes";
+  const num = (y) => Number((/(\d+)/.exec(y) || [0, 0])[1]);
+  const years = [...new Set(UNITS.map(u => u.year))].filter(y => !upto || num(y) <= upto).sort((a, b) => num(a) - num(b));
+  const wanted = params.get("y") || sessionStorage.getItem("hub_revise_year");
+  let year = years.includes(wanted) ? wanted : years[years.length - 1];
+  page.appendChild(crumbs([{ words: "Revision", href: back }, { words: "Notes" }]));
+  const head = el("header","rvn-hero");
+  head.style.setProperty("--tint", "#6c4ce0");
+  head.appendChild(text("h1","", "Revision notes"));
+  head.appendChild(text("p","", "Pick a unit to read its notes, a section at a time. Each has a knowledge organiser: the whole unit on one page."));
+  page.appendChild(head);
+  const tabs = el("div","subtabs rvn-yeartabs");
+  tabs.setAttribute("role","tablist");
+  const grid = el("div","rvn-units");
+  years.forEach(y => {
+    const b = text("button","", y);
+    b.type = "button";
+    b.setAttribute("role","tab");
+    b.addEventListener("click", () => { year = y; paint(); });
+    tabs.appendChild(b);
+  });
+  if (years.length > 1) page.appendChild(tabs);
+  page.appendChild(grid);
+  function paint(){
+    [...tabs.children].forEach(b => { const on = b.textContent === year; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    /* kept in the address, so coming back from a unit opens the same year */
+    history.replaceState(null, "", notesHome + "?y=" + encodeURIComponent(year));
+    sessionStorage.setItem("hub_revise_year", year);
+    grid.innerHTML = "";
+    UNITS.filter(u => u.year === year).forEach(u => {
+      const a = el("a","rvn-unit");
+      a.href = "revise.html?u=" + encodeURIComponent(u.code);
+      a.style.setProperty("--tint", u.tint);
+      a.appendChild(el("div","rvn-unit-art", (window.REVISE_ART || {})[u.art] || ""));
+      const words = el("div","rvn-unit-words");
+      const name = el("b");
+      name.appendChild(text("span","rvn-unit-code", u.code));
+      name.appendChild(document.createTextNode(u.title));
+      words.appendChild(name);
+      words.appendChild(text("span","", u.sections.length + " sections"));
+      a.appendChild(words);
+      grid.appendChild(a);
+    });
+  }
+  paint();
+}
 })();
 </script>
 </body>

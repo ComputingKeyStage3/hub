@@ -118,3 +118,30 @@
   .rvn-body .rn-two, .rvn-next{grid-template-columns:1fr}
   .rvn-body .rn-table{display:block; overflow-x:auto}
 }
+
+/* ---- The Revision tab: three ways in ---- */
+.rev-choose{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:6px}
+.rev-big{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center;
+  min-height:210px; padding:24px 18px; border-radius:var(--rad-lg, 16px); border:1px solid var(--line);
+  background:var(--panel); color:inherit; text-decoration:none; font:inherit; cursor:pointer;
+  transition:transform .15s, box-shadow .15s, border-color .15s}
+.rev-big:hover{transform:translateY(-2px); border-color:var(--amber); box-shadow:0 8px 22px rgba(0,0,0,.08)}
+.rev-big:focus-visible{outline:3px solid var(--amber); outline-offset:3px}
+.rev-big b{font-family:var(--display); font-size:1.3rem}
+.rev-big > span:last-child{color:var(--muted); font-size:.92rem; max-width:30ch}
+.rev-big-icon{display:grid; place-items:center; width:78px; height:78px; border-radius:50%;
+  background:color-mix(in srgb, var(--amber) 16%, transparent); color:var(--amber); margin-bottom:4px}
+#revMineBtn .rev-big-icon{background:color-mix(in srgb, var(--mint) 18%, transparent); color:var(--mint)}
+/* Practice: quieter, one row across the bottom, a dashed edge */
+.rev-big.rev-small{grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; gap:4px 12px; min-height:0; padding:14px 18px;
+  border:2px dashed var(--line); background:transparent}
+.rev-big.rev-small:hover{transform:none; box-shadow:none; border-color:var(--muted)}
+.rev-big.rev-small b{font-size:1.05rem}
+.rev-big.rev-small .rev-big-icon{width:44px; height:44px; margin:0; background:color-mix(in srgb, var(--muted) 14%, transparent); color:var(--muted)}
+.rev-back{display:inline-flex; align-items:center; gap:6px; margin-bottom:10px}
+@media (max-width:600px){
+  .rev-choose{grid-template-columns:1fr; gap:12px}
+  .rev-big{min-height:0; padding:18px 14px}
+  .rev-big-icon{width:60px; height:60px}
+}
+.rvn-yeartabs{width:fit-content}
