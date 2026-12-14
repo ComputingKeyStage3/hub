@@ -80,13 +80,14 @@ function stamp(daysBack){
   return new Date(Date.now() - (daysBack || 0) * 864e5).toISOString().slice(0, 19).replace("T", " ");
 }
 
-/* Units are named the way the hub names them, with the unit's code first,
-   because the Revision tab offers notes for every unit up to the furthest
-   one a class has a lesson in, and reads that from the code. */
+/* Units are named without their codes and filed in no year. The Revision
+   tab offers a real class the notes for every unit up to the furthest one
+   it has a lesson in, read from those codes and years; with neither, it
+   offers every unit's notes, which is what a teacher looking round wants. */
 const UNITS = [
-  { name: "7.0 Intro & E-safety", year: "Year 7", position: 0 },
-  { name: "7.1 Programming with Scratch", year: "Year 7", position: 1 },
-  { name: "7.3 How Computers Work", year: "Year 7", position: 2 }
+  { name: "Intro & E-safety", year: "", position: 0 },
+  { name: "Programming with Scratch", year: "", position: 1 },
+  { name: "How Computers Work", year: "", position: 2 }
 ];
 const YEARS = [{ name: "Year 7", position: 0, level: "KS3" }];
 
@@ -94,17 +95,17 @@ const YEARS = [{ name: "Year 7", position: 0, level: "KS3" }];
    in the bar promises. `file` is in lessons/; `title` and `extra` are laid
    over it, so one file can stand for something it was not written as. */
 const EXAMPLES = [
-  { id: "example-open", file: "data-types", unit: "7.3 How Computers Work",
+  { id: "example-open", file: "data-types", unit: "How Computers Work",
     title: "Data types", what: "A lesson that is open, part way through" },
-  { id: "example-finished", file: "cyber-escape", unit: "7.0 Intro & E-safety",
+  { id: "example-finished", file: "cyber-escape", unit: "Intro & E-safety",
     title: "Escape the Hacker", what: "A lesson they have finished, with feedback", close: 20 },
-  { id: "example-practical", file: "scratch-driving-practical-y7", unit: "7.1 Programming with Scratch",
+  { id: "example-practical", file: "scratch-driving-practical-y7", unit: "Programming with Scratch",
     title: "7.1.5 Practical: Driving Game", what: "A practical, marked, with feedback" },
-  { id: "example-test", file: "scratch-assessment-y7", unit: "7.1 Programming with Scratch",
+  { id: "example-test", file: "scratch-assessment-y7", unit: "Programming with Scratch",
     title: "7.1.6 Assessment: Programming with Scratch", what: "An assessment, marked" },
-  { id: "example-homework", file: "python-intro", unit: "7.3 How Computers Work",
+  { id: "example-homework", file: "python-intro", unit: "How Computers Work",
     title: "Python: printing and variables", what: "Home learning still to do", extra: { homework: true } },
-  { id: "example-homework-done", file: "y9-exam-revision", unit: "7.3 How Computers Work",
+  { id: "example-homework-done", file: "y9-exam-revision", unit: "How Computers Work",
     title: "Exam revision", what: "Home learning handed in and closed", close: 6,
     extra: { homework: true, intro: "Read the knowledge organiser, then make a revision resource from it." } }
 ];
