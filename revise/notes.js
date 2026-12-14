@@ -24,6 +24,382 @@ const c = (s) => '<code>' + esc(s) + '</code>';
 
 window.REVISE_NOTES = {
 
+/* ---------------- E-safety (7.0, 8.0) ---------------- */
+"es-accounts": { title: "Your Accounts and Files", notes: [
+  { t: "Your school login", h:
+    `<p>Everyone has their own login for the school network. A username is your surname, your first initial and the year you started, such as ${c("DavisJ26")}.</p>
+     <p>Your password is yours alone. Never tell anyone it, never write it on a sticky note, and never log in as someone else.</p>
+     <div class="rn-tip">A strong password is long and easy for you to remember: three random words, such as <b>applefishpen</b>.</div>` },
+  { t: "Where your work lives", h:
+    table(["Place", "What it is for"], [
+      ["<b>Teams</b>", "Where you find each lesson's work and assignments"],
+      ["<b>OneDrive</b>", "Cloud storage: a hard drive on the internet you can reach from school or home"],
+      ["<b>Computing Lesson Hub</b>", "Lessons, assessments and your feedback"]]) +
+    `<p>Make a folder for each topic in OneDrive, so every file has a place and you can always find it.</p>` }
+]},
+
+"es-social-media": { title: "Social Media", notes: [
+  { t: "Kinds of social media", h:
+    `<p>Social media lets people share and talk online. Most platforms have a <b>minimum age of 13</b>.</p>` +
+    table(["Kind", "Examples"], [["Social networking", "Facebook, LinkedIn"], ["Sharing photos and video", "Instagram, YouTube, TikTok"], ["Messaging and interactive", "Snapchat, WhatsApp"], ["Discussion", "Reddit"]]) },
+  { t: "Risks and how to stay safe", h:
+    `<div class="rn-eg"><b>Worked example: Snapchat</b></div>` +
+    table(["Risk", "What to do"], [
+      ["Online abuse: messages vanish, so bullies think they will not be caught", "Block and report the person"],
+      ["Privacy: settings changed so strangers can see your snaps", "Keep settings to friends only"],
+      ["Snap Map shows where you are", "Turn location services off"],
+      ["Streaks put pressure on you to post every day", "It is fine to let a streak go"]]) },
+  { t: "Fake profiles", h:
+    `<p>A <b>fake profile</b> pretends to be a person or company that does not really exist. People make them to trick others, bully, scam, or win someone's trust to harm them.</p>
+     <p><b>Signs</b>: very few posts, a new account, few real friends, photos that look like a model's, and pushing to move to a private chat.</p>
+     <div class="rn-tip">Never accept a friend request just because they say they know your friend. Check with your friend in person.</div>` }
+]},
+
+"es-communicating": { title: "Communicating Online", notes: [
+  { t: "Think before you send", h:
+    `<p>Behind a screen it is easy to type something you would never say to someone's face. Your words can hurt just as much online.</p>
+     <ul><li>Keep it friendly and stick to the facts.</li><li>Be specific when giving feedback on someone's work.</li><li>Avoid sarcasm: it is hard to read the tone online.</li><li>Ask a question to start a discussion.</li></ul>` },
+  { t: "Keeping personal information private", h:
+    `<p>Never share your full name, address, phone number, school or passwords. In online games, a friend request with a friend's name might not be them: check in person first.</p>
+     <div class="rn-tip">If anything online upsets you, tell a teacher, a parent or another trusted adult.</div>` }
+]},
+
+"es-cyberbullying": { title: "Cyberbullying", notes: [
+  { t: "What it is", h:
+    `<p><b>Cyberbullying</b> is using digital devices, sites and apps to bully, intimidate, harm or upset someone. It is never acceptable.</p>
+     ${table(["Word", "Meaning"], [["Bystander", "Sees unacceptable behaviour but does nothing"], ["Upstander", "Supports and stands up for the person being hurt"]])}` },
+  { t: "Is it a crime?", h:
+    `<p>Cyberbullying is not a crime on its own in the UK, but it can break other laws, such as the <b>Protection from Harassment Act 1997</b> and the <b>Malicious Communications Act 1988</b>.</p>
+     <p><b>What to do</b>: do not reply, screenshot it, block and report the account, and tell a trusted adult. The <b>CEOP</b> website has advice for 11 to 18 year olds.</p>` }
+]},
+
+"es-scams": { title: "Online Scams", notes: [
+  { t: "Spotting a scam", h:
+    table(["Sign", "Why it is suspicious"], [
+      ["Pressurising language", "\"Your password expires in one day\" makes you panic"],
+      ["Not personalised", "\"Dear customer\": the scammer does not know your name"],
+      ["Suspicious link", "It may be a virus, or a fake login page that records what you type"],
+      ["The sender", "Check the email address: is it really from them?"],
+      ["Time zone", "Sent at an odd hour from far away?"]]) },
+  { t: "Avoiding scams", h:
+    `<ul><li>Set strong passwords.</li><li>Check your privacy settings.</li><li>Do not open suspicious emails or links.</li><li>Only download from trusted sources.</li><li>Install anti-virus software.</li></ul>
+     <p><b>Phishing</b> is a scam message pretending to be from someone trusted, like a bank or a delivery company, to get your details.</p>` }
+]},
+
+/* ---------------- Scratch (7.1) ---------------- */
+"scr-intro": { title: "Scratch Basics", notes: [
+  { t: "Sprites, the stage and backdrops", h:
+    `${table(["Word", "Meaning"], [["Sprite", "A character or object your code controls"], ["Stage", "Where the game runs"], ["Backdrop", "The picture behind the sprites, such as a maze"], ["Code area", "Where you drag blocks to build a script"]])}
+     ${pic("images/scratch/scratch-screen.svg", "The Scratch screen")}` },
+  { t: "Where is a sprite?", h:
+    `<p>A sprite's position is two numbers. <b>x</b> is how far left or right, <b>y</b> how far up or down. The middle of the stage is x: 0, y: 0.</p>
+     ${pic("images/scratch/go-to-x0-y0.svg", "go to x: 0 y: 0")}` }
+]},
+
+"scr-movement": { title: "Player Movement", notes: [
+  { t: "Starting a game", h:
+    `<p>Every script starts with an <b>Events</b> block. Under it, ${c("go to x: y:")} puts the player at the start.</p>
+     ${pic("images/scratch/when-flag-clicked.svg", "when green flag clicked")}` },
+  { t: "Moving with the keys", h:
+    `<p>${c("change x by 10")} moves right; ${c("change x by -10")} moves left. ${c("change y by")} moves up and down.</p>
+     ${pic("images/scratch/script-move-right.svg", "when right arrow pressed, change x by 10")}` }
+]},
+
+"scr-selection": { title: "Selection: if blocks", notes: [
+  { t: "Making a choice", h:
+    `<p><b>Selection</b> means the program makes a choice. An ${c("if then")} block only runs the blocks inside it when its condition is true.</p>
+     <div class="rn-eg">In a maze: <b>if</b> the sprite is touching the wall colour, <b>then</b> go back to the start.</div>
+     ${pic("images/scratch/if-touching-edge.svg", "An if touching block")}
+     <div class="rn-tip">Use the colour picker on the touching color block to pick the exact colour of your wall.</div>` }
+]},
+
+"scr-loops": { title: "Loops", notes: [
+  { t: "Iteration", h:
+    `<p><b>Iteration</b> means repeating. A ${c("forever")} block repeats the blocks inside it until the game stops. Use it to keep checking whether the sprite has hit a wall.</p>
+     <div class="rn-two">${pic("images/scratch/script-checks-once.svg", "A script that checks once", "Checks once, at the start")}${pic("images/scratch/script-keeps-checking.svg", "A script that keeps checking", "Keeps checking, forever")}</div>
+     <p>If the same blocks appear again and again in your code, a loop can usually replace them.</p>` }
+]},
+
+"scr-levels": { title: "Levels and Variables", notes: [
+  { t: "Levels with broadcast", h:
+    `<p>Draw a new <b>backdrop</b> for each level. ${c("broadcast")} sends a message, like a radio station, that any sprite or the stage can <b>receive</b>. Touching the key could broadcast "level 2", and the stage switches backdrop when it receives it.</p>
+     ${pic("images/scratch/next-backdrop.svg", "next backdrop")}
+     <p>${c("hide")} and ${c("show")} make a sprite disappear and come back.</p>` },
+  { t: "Variables", h:
+    `<p>A <b>variable</b> stores data that can change while the program runs, such as a score, a level, lives or a timer.</p>
+     <div class="rn-two">${pic("images/scratch/set-score-1.svg", "set score to 1", "Set it at the start")}${pic("images/scratch/change-score-1.svg", "change score by 1", "Change it while playing")}</div>
+     <p>Make one from <b>Variables</b>, then <b>Make a Variable</b>. It shows on the stage so the player can see it.</p>` }
+]},
+
+/* ---------------- Graphics (7.2) ---------------- */
+"gr-poster": { title: "Making a Poster", notes: [
+  { t: "Bringing it together", h:
+    `<ol><li>Put each part on its <b>own layer</b> so it can be moved or changed later.</li><li>Drag a layer below another to put it <b>behind</b>, such as a sky behind a city.</li><li>Cut pictures out with a selection tool and copy them across.</li><li>Add a title with the <b>Type tool</b> and make it stand out with <b>Blending Options</b>: stroke, drop shadow or outer glow.</li></ol>` },
+  { t: "Good design", h:
+    `<ul><li>Use <b>vector</b> shapes, which stay sharp, alongside <b>bitmap</b> photos.</li><li>Leave some <b>white space</b> so it is not cluttered.</li><li>Pick colours that go together and text that can be read from a distance.</li></ul>
+     ${table(["Keys", "Does"], [[c("Ctrl + T"), "Resize"], [c("Ctrl + D"), "Deselect"], [c("Ctrl + Alt + Z"), "Undo"], [c("Shift"), "Hold for a perfect square or circle"]])}` }
+]},
+
+/* ---------------- How computers work (7.3, 8.3) ---------------- */
+"hw-systems": { title: "Computer Systems and Hardware", notes: [
+  { t: "Computer systems", h:
+    `<p>A <b>computer system</b> takes an <b>input</b>, <b>processes</b> it and gives an <b>output</b>. Phones, games consoles, smart TVs and cash machines are all computer systems.</p>
+     <p><b>Hardware</b> is the physical parts of a computer system that you can touch.</p>` },
+  { t: "Inside a computer", h:
+    table(["Part", "What it does"], [
+      ["<b>CPU</b> (Central Processing Unit)", "The brain: processes data and carries out instructions"],
+      ["<b>Heat sink</b>", "Draws heat away from the CPU so it does not overheat"],
+      ["<b>RAM</b> (Random Access Memory)", "Holds the programs and data in use right now"],
+      ["<b>Motherboard</b>", "Connects all the parts so they can communicate"],
+      ["<b>Hard drive / SSD</b>", "Stores files permanently"],
+      ["<b>Graphics card</b>", "Makes the pictures shown on the screen"],
+      ["<b>Power supply</b>", "Gives every part the electricity it needs"],
+      ["<b>Wireless card</b>", "Connects to Wi-Fi"]]) },
+  { t: "Measuring performance", h:
+    `<p>A CPU's speed is its <b>clock speed</b>, in hertz (Hz): how many instructions it can process each second. RAM is measured by speed (Hz) and how much it holds (bytes). Hard drives by how much they hold.</p>` +
+    table(["Speed", "", "Storage", ""], [["Hz", "1", "Byte", "8 bits"], ["MHz", "1,000,000 Hz", "KB", "1,000 bytes"], ["GHz", "1,000 MHz", "MB / GB / TB", "1,000 of the one before"]]) +
+    `<div class="rn-eg">A 3.5 GHz CPU processes 3.5 billion instructions a second.</div>` }
+]},
+
+"hw-io": { title: "Input and Output Devices", notes: [
+  { t: "Inputs and outputs", h:
+    table(["", "Meaning", "Examples"], [
+      ["<b>Input device</b>", "Puts data into the computer", "Keyboard, mouse, microphone, webcam, scanner, touch screen"],
+      ["<b>Output device</b>", "Gives data or information to the user", "Monitor, printer, speakers, headphones, projector"]]) },
+  { t: "Specialist devices", h:
+    `<p><b>Specialist devices</b> help people with disabilities use computers: voice control for limited movement, a braille keyboard or screen reader for sight loss, an eye-tracker, or a large-key keyboard.</p>` }
+]},
+
+"hw-storage": { title: "Primary and Secondary Storage", notes: [
+  { t: "Primary storage", h:
+    `<p>Memory the CPU uses directly while the computer runs.</p>` +
+    table(["Type", "Stores", "Power off?"], [
+      ["<b>RAM</b>", "Programs and data in use right now", "Lost"],
+      ["<b>ROM</b> (Read Only Memory)", "Start-up instructions, the <b>BIOS</b>, which checks the hardware works", "Kept"],
+      ["<b>Cache</b>", "Data used often, inside the CPU, to speed things up", "Lost"]]) },
+  { t: "Secondary storage", h:
+    `<p>Stores data <b>permanently</b>, so nothing is lost when it is switched off. Saving your work copies it from RAM to secondary storage.</p>` +
+    table(["Type", "Examples", "Notes"], [
+      ["Magnetic", "Hard disk drive (HDD)", "Cheap, large, has moving parts"],
+      ["Optical", "CD, DVD, Blu-ray", "Read with a laser, cheap, small capacity"],
+      ["Flash / solid state", "SSD, USB stick, SD card", "Fast, no moving parts, costs more"]]) +
+    `<p>Storage is <b>internal</b> (inside the computer) or <b>external</b> (plugged in outside).</p>` }
+]},
+
+"net-networks": { title: "Networks", notes: [
+  { t: "What a network is", h:
+    `<p>A <b>network</b> is two or more computers connected so they can communicate. A computer on its own is <b>stand-alone</b>.</p>` +
+    table(["", "Covers", "Example"], [["<b>LAN</b> (Local Area Network)", "A small area", "A home or school network"], ["<b>WAN</b> (Wide Area Network)", "A large area", "The internet, the biggest WAN"]]) },
+  { t: "Benefits and drawbacks", h:
+    table(["Benefits", "Drawbacks"], [
+      ["Communicate by email, chat and video", "Complicated to manage: needs a network manager"],
+      ["Share files kept in one place", "Malware can spread across it"],
+      ["Share printers and scanners", "Extra equipment costs money"],
+      ["Log in on any computer and see your files", "More risk of hacking"],
+      ["Updates and backups done centrally", ""]]) }
+]},
+
+"bin-intro": { title: "Binary", notes: [
+  { t: "Why binary?", h:
+    `<p>A CPU has billions of tiny on/off switches called <b>transistors</b>. Two states, on and off, fit <b>binary</b>, which only uses 1 and 0. Everything on a computer, every photo, song and document, is stored as binary.</p>
+     ${table(["System", "Base", "Digits"], [["Denary (decimal)", "10", "0 to 9"], ["Binary", "2", "0 and 1"]])}
+     <p>Each 1 or 0 is a <b>bit</b> (binary digit). 4 bits are a <b>nibble</b>; 8 bits are a <b>byte</b>.</p>` },
+  { t: "Denary to binary", h:
+    `<p>Each place value is double the one to its right. Work from the left: does it go in? Write 1 and take it away. If not, write 0.</p>
+     <table class="rn-table" style="width:auto;text-align:center"><thead><tr><th>8</th><th>4</th><th>2</th><th>1</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>0</td><td>1</td></tr></tbody></table>
+     <div class="rn-eg">13: 8 goes in (5 left), 4 goes in (1 left), 2 does not, 1 goes in. <b>13 = 1101</b></div>` },
+  { t: "Binary to denary", h:
+    `<p>Add up the place values that have a 1 under them.</p><div class="rn-eg">0110 = 4 + 2 = <b>6</b></div>` }
+]},
+
+"bin-8bit": { title: "8-bit Binary", notes: [
+  { t: "Bigger numbers", h:
+    `<p>4 bits hold up to <b>15</b>. Add four more for 8 bits, which hold 0 to <b>255</b>.</p>
+     <table class="rn-table" style="text-align:center"><thead><tr><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th></tr></thead><tbody><tr><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table>
+     <div class="rn-eg">112 = 64 + 32 + 16 = <b>01110000</b></div>` }
+]},
+
+"bin-addition": { title: "Binary Addition", notes: [
+  { t: "The four rules", h:
+    table(["Sum", "Answer"], [["0 + 0", "0"], ["1 + 0", "1"], ["1 + 1", "10: write 0, carry 1"], ["1 + 1 + 1", "11: write 1, carry 1"]]) +
+    code(`   0 1 1 0   (6)\n + 0 0 1 1   (3)\n   1 1\n = 1 0 0 1   (9)`) +
+    `<p>Work from the right, carrying to the next column, just like denary.</p>` },
+  { t: "Overflow", h:
+    `<p>8 bits hold up to 255. An answer bigger than that needs a 9th bit. With no room for it, an <b>overflow</b> happens and the answer is wrong.</p>` }
+]},
+
+"logic-gates": { title: "Logic Gates", notes: [
+  { t: "Boolean logic", h:
+    `<p><b>Boolean</b> values have only two states: 1/0, true/false, on/off. <b>Logic gates</b> use them to make decisions.</p>` +
+    table(["Gate", "Output is 1 when"], [["<b>NOT</b>", "The input is 0. It flips the input"], ["<b>AND</b>", "<b>Both</b> inputs are 1"], ["<b>OR</b>", "<b>At least one</b> input is 1"]]) },
+  { t: "Truth tables", h:
+    table(["A", "B", "A AND B", "A OR B"], [["0", "0", "0", "0"], ["0", "1", "0", "1"], ["1", "0", "0", "1"], ["1", "1", "1", "1"]]) +
+    `<div class="rn-eg">Like switches and a bulb: AND is two switches one after the other, both must be on. OR is two switches side by side, either will do.</div>` }
+]},
+
+"data-images": { title: "Images in Binary", notes: [
+  { t: "Pixels and colour depth", h:
+    `<p>A bitmap image is a grid of <b>pixels</b>, and each pixel's colour is stored as a binary number.</p>` +
+    table(["Bits per pixel", "Colours"], [["1", "2"], ["2", "4"], ["3", "8"], ["8", "256"], ["24", "Over 16 million"]]) +
+    `<p>The bits per pixel is the <b>colour depth</b>. More bits give more colours, but a bigger file.</p>
+     <p><b>Resolution</b> is how many pixels there are. More pixels give more detail, and a bigger file too.</p>` }
+]},
+
+"algo-search": { title: "Searching", notes: [
+  { t: "Linear search", h:
+    `<p>Check each item one by one from the start until you find it.</p><div class="rn-eg">Find "dog" in apple, banana, dog: apple? No. Banana? No. Dog? Found.</div>
+     <p>Simple and works on any list, but slow on a big one.</p>` },
+  { t: "Binary search", h:
+    `<p>Only works on a <b>sorted</b> list. Look at the middle item. If it is not the one, throw away the half it cannot be in, and repeat.</p>
+     <div class="rn-eg">Find Mo in 11 sorted names: the middle is Lara, Mo comes after, so drop the first half. The middle of the rest is Pam, Mo comes before. Then Mo: found in 3 looks.</div>
+     <p>Much faster than linear search on a big list.</p>` }
+]},
+
+"algo-sort": { title: "Bubble Sort", notes: [
+  { t: "How it works", h:
+    `<ol><li>Compare the first two items. If they are in the wrong order, swap them.</li><li>Move along one and compare the next pair. Carry on to the end: that is one <b>pass</b>.</li><li>The largest item has bubbled to the end. Repeat until a pass makes no swaps.</li></ol>
+     <div class="rn-eg">5 3 8 1 → 3 5 8 1 → 3 5 8 1 → 3 5 1 8 (end of pass 1)</div>
+     <p>A list of 8 items needs at most 7 passes.</p>` }
+]},
+
+/* ---------------- Future computing (8.6) ---------------- */
+"fc-genai": { title: "Using Generative AI", notes: [
+  { t: "What generative AI does", h:
+    `<p><b>Generative AI</b> creates new content (text, images, music, video and code) by studying enormous amounts of data, finding patterns and generating something new from them.</p>
+     <div class="rn-tip">Your brain only learns when it does the work. Use AI to explain or quiz you, not to do your homework for you.</div>` },
+  { t: "Writing a good prompt", h:
+    `<p>A <b>prompt</b> is the instruction you give an AI. A vague prompt gets a vague answer.</p>` +
+    table(["Rule", "Means"], [["Specific", "Say exactly what you want"], ["Context", "Explain the situation"], ["Format", "Ask for a list, a table, an image, code"], ["Tone", "Formal, simple, funny, for an 11 year old"]]) +
+    `<div class="rn-eg">Weak: "Tell me about volcanoes." Better: "Explain how volcanoes erupt in 5 bullet points for a Year 8 student."</div>` },
+  { t: "AI careers", h:
+    table(["Job", "Does"], [["Machine learning engineer", "Builds and trains AI models with Python and maths"], ["Data scientist", "Finds patterns in huge datasets"], ["AI ethics officer", "Makes sure AI is fair, safe and legal"], ["Prompt engineer", "Writes the prompts that get the best from AI"]]) }
+]},
+
+"fc-automation": { title: "Automation and Robotics", notes: [
+  { t: "Definitions", h:
+    table(["Word", "Meaning"], [["<b>Automation</b>", "Machines and computers doing work without needing human control"], ["<b>Robotics</b>", "Making and using robots: machines controlled by computers that do jobs automatically"]]) },
+  { t: "Changing how we work", h:
+    `<p>Automation comes from wanting to do things more efficiently: factory robots, self-service tills, warehouse robots and self-driving vehicles. Some jobs disappear, and new ones appear designing, building and repairing the machines.</p>` }
+]},
+
+"fc-games": { title: "Video Game Development", notes: [
+  { t: "Making a game", h:
+    table(["Role", "Does"], [["Artist", "Designs the characters and worlds"], ["Programmer", "Writes the code"], ["Designer", "Plans the gameplay and rules"], ["Sound designer", "Makes the music and effects"], ["Tester", "Plays it to find bugs"]]) },
+  { t: "The future of games", h:
+    `<p>Ideas being worked on: full-body motion suits with <b>haptic</b> feedback (you feel hits), AR games played around real cities, games that react to your emotions, and AI-made characters and worlds.</p>` }
+]},
+
+"fc-vr-ar": { title: "VR and AR", notes: [
+  { t: "Virtual and augmented reality", h:
+    table(["", "Virtual Reality (VR)", "Augmented Reality (AR)"], [
+      ["What", "A computer-made 3D world you are inside", "Digital objects added to the real world"],
+      ["See the real world?", "No: the headset blocks it out", "Yes"],
+      ["Device", "A headset and controllers", "A phone, tablet or AR glasses"],
+      ["Examples", "VR games, flight and surgery training", "Pokémon GO, Snapchat filters, IKEA's furniture app"]]) },
+  { t: "Uses", h:
+    `<ul><li><b>Education</b>: visit ancient Rome or explore space.</li><li><b>Healthcare</b>: practise surgery safely.</li><li><b>Training</b>: firefighters and pilots practise without danger.</li><li><b>Fitness</b>: exercise through games.</li></ul>` }
+]},
+
+/* ---------------- Cyber security (9.0, 9.3) ---------------- */
+"mal-types": { title: "Malware", notes: [
+  { t: "What malware is", h:
+    `<p><b>Malware</b> is any malicious software made to harm or exploit a computer or network.</p>` +
+    table(["Type", "What it does"], [
+      ["<b>Virus</b>", "Copies itself and spreads by attaching to other files"],
+      ["<b>Worm</b>", "Spreads across a network by itself, eating up bandwidth"],
+      ["<b>Trojan</b>", "Looks like a normal program, then does harm once downloaded"],
+      ["<b>Ransomware</b>", "Encrypts your files and demands money to unlock them"],
+      ["<b>Spyware</b>", "Secretly tracks what you do; a key logger records your typing"],
+      ["<b>Adware</b>", "Floods you with pop-up adverts"],
+      ["<b>Bot</b>", "Lets a criminal control the computer, often in a DDoS attack"],
+      ["<b>Rootkit</b>", "Gives hidden remote access and can install more malware"]]) },
+  { t: "Impact and prevention", h:
+    `<p><b>Impacts</b>: stolen data, lost files, a slow computer, malware spreading, unauthorised access.</p>
+     <ul><li>Keep the operating system and software up to date.</li><li>Use anti-virus software.</li><li>Be careful with attachments and links.</li><li>Only download from trusted websites.</li></ul>
+     <div class="rn-eg">The ILOVEYOU email of 2000 was one of the most damaging ever: people opened a "love letter" attachment. People are often the weak point.</div>` }
+]},
+
+"cy-threats": { title: "Threats to Networks", notes: [
+  { t: "Attacks", h:
+    table(["Threat", "What happens"], [
+      ["<b>Brute force</b>", "Software tries millions of passwords until one works"],
+      ["<b>Denial of service</b>", "A server is flooded with useless requests until it stops working"],
+      ["<b>SQL injection</b>", "Code typed into a website's form tricks its database into giving data away"],
+      ["<b>Packet sniffing</b>", "Data travelling on a network is captured and read"],
+      ["<b>Phishing</b>", "Fake messages trick people into giving details"],
+      ["<b>Blagging</b>", "Making up a story to persuade someone to hand over information"],
+      ["<b>Shouldering</b>", "Watching over someone's shoulder as they type a password"]]) }
+]},
+
+"cy-defence": { title: "Protecting a Network", notes: [
+  { t: "Cyber resilience", h:
+    `<p><b>Cyber resilience</b> is an organisation's ability to prepare for, withstand and recover from a cyber attack.</p>` +
+    table(["Defence", "How it helps"], [
+      ["Penetration testing", "Ethical hackers are paid to find the weak spots first"],
+      ["Anti-malware", "Finds and removes malware"],
+      ["Firewall", "Checks data going in and out and blocks anything harmful"],
+      ["Encryption", "Scrambles data so it cannot be read if stolen"],
+      ["User access levels", "People can only open the files they need"],
+      ["Physical security", "Locks, alarms, keypads, CCTV, fingerprints"],
+      ["Strong passwords", "Upper and lower case letters, numbers and symbols"]]) }
+]},
+
+"pi-personal": { title: "Protecting Personal Information", notes: [
+  { t: "Why hackers want it", h:
+    `<p><b>Personal information</b> is anything that identifies you: your name, address, date of birth, school, photos and passwords. Hackers use it for money, revenge or just for fun, often through <b>social engineering</b>: tricking people rather than computers.</p>
+     <div class="rn-eg">One old email account, with a weak password, linked to all your gaming accounts: crack the email and every account is open.</div>` },
+  { t: "How passwords are found", h:
+    `<ul><li>Tricking someone into giving it away.</li><li>A <b>data breach</b> at a website.</li><li><b>Shouldering</b>.</li><li>Guessing from things shared online: pets, teams, birthdays.</li><li><b>Brute force</b>.</li><li>Finding it written on a sticky note.</li></ul>` },
+  { t: "Keeping accounts safe", h:
+    `<p>The <b>National Cyber Security Centre</b> (NCSC) says:</p>
+     <ol><li>Use a strong, different password for your email.</li><li>Use three random words, such as <b>applefishpen</b>.</li><li>Turn on <b>2-step verification</b> (a code sent to your phone).</li><li>Save passwords in your browser or a password manager.</li><li>Back up your data.</li><li>Update your devices.</li></ol>` }
+]},
+
+"pi-hacked": { title: "Scams and Getting Help", notes: [
+  { t: "Signs of a scam", h:
+    table(["Sign", "Example"], [
+      ["Authority", "Pretends to be a bank, doctor or the government"],
+      ["Urgency", "\"Reply within 24 hours\""],
+      ["Emotion", "Makes you panic, scared or excited"],
+      ["Scarcity", "\"Only 3 tickets left!\""],
+      ["Current events", "Uses something in the news"],
+      ["Spelling and presentation", "Odd email address, mistakes, design that feels off"],
+      ["Impersonal", "\"Dear valued customer\""],
+      ["Asks for personal details", "A real bank never asks by email"],
+      ["Too good to be true", "Designer trainers for £10"]]) },
+  { t: "Signs you have been hacked", h:
+    `<ul><li>Your contacts receive messages you did not send.</li><li>Your password stops working.</li><li>The computer slows down or anti-virus is switched off.</li><li>Pop-ups keep appearing.</li></ul>` },
+  { t: "Where to get help", h:
+    `<p>Talk to a parent, tutor or trusted member of staff. You can also contact <b>Childline</b> on 0800 1111 or at childline.org.uk.</p>` }
+]},
+
+/* ---------------- Video editing (9.6) ---------------- */
+"ve-brand": { title: "Brands and Logos", notes: [
+  { t: "Responding to a brief", h:
+    `<p>A <b>client brief</b> says what the client wants. Here: a logo and a video advert for a new UK theme park.</p>
+     <p>Start with <b>research</b>: how do existing parks such as Alton Towers or Thorpe Park promote themselves? What colours, fonts and pictures do their logos use?</p>` },
+  { t: "Making a logo", h:
+    `<p>A logo should be simple, memorable and fit the brand: for a theme park, think fun, thrills and rides. Make it in Photoshop or PowerPoint from <b>vector shapes</b> and text.</p>` +
+    table(["Tool", "Use"], [["Shape tools", "Rectangles, ellipses, polygons with 3 or more corners"], ["Marquee and Magic Wand", "Select or delete part of a picture"], ["Layers", "Name every layer so you know what you are changing"]]) }
+]},
+
+"ve-planning": { title: "Planning a Video", notes: [
+  { t: "Ways to plan", h:
+    table(["Plan", "Shows"], [["Mood board", "The look and feel: colours, pictures, fonts"], ["Storyboard", "A drawing of each scene in order"], ["Script", "The words that are said"], ["Timeline", "When each clip, sound and piece of text starts and ends"]]) },
+  { t: "Assets", h:
+    `<p><b>Assets</b> are the files that go into the advert: video clips, music, sound effects, voice-overs and the logo. Record your own voice-overs, such as "Welcome to Thrill Valley!"</p>
+     <div class="rn-tip">Only use music and clips you have permission to use.</div>` }
+]},
+
+"ve-editing": { title: "Editing the Advert", notes: [
+  { t: "Video editing", h:
+    `<p>Edit in <b>CapCut</b> or <b>Microsoft Clipchamp</b>. Drag clips onto the <b>timeline</b> in order.</p>` +
+    table(["Word", "Meaning"], [["Trim", "Cut the start or end off a clip"], ["Split", "Cut a clip into two"], ["Transition", "The change from one clip to the next, such as a fade"], ["Voice-over", "Recorded speech over the video"], ["Background music", "Music under everything, quieter than the voice"], ["Export", "Save the finished video as a file, such as MP4"]]) },
+  { t: "What makes a good advert", h:
+    `<ul><li>Background music and a voice-over.</li><li>At least 3 sound effects and 5 video clips.</li><li>Transitions between clips.</li><li>The logo and the park's name, so viewers remember it.</li></ul>` }
+]},
+
+
 /* ---------------- Web design ---------------- */
 "html-basics": { title: "HTML Basics", notes: [
   { t: "What is HTML?", h:
