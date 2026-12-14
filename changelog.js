@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.2.2", text:"Revision notes open inside the Revision tab, so moving between the notes and your own revision no longer loads a new page, and My revision resources shows it is loading rather than saying nothing has been made." },
   { v:"20.2.1", text:"The Revision tab is three buttons: Revision notes, on a page of its own with a switch for each year, My revision resources, and Practice." },
   { v:"20.2", text:"Revision notes on the Revision tab: a card for every KS3 unit in a student's year and the years before it, opening sectioned notes with examples, tables and pictures, and a one page knowledge organiser for each unit, including ten new ones." },
   { v:"20.1.2", text:"In Scratch with steps beside it, the lesson's line down the left no longer runs through the steps." },

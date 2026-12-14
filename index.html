@@ -94,7 +94,7 @@
     <!-- Two big ways in rather than everything at once: the notes are a
          page of their own, and what they made is a view of its own here. -->
     <div class="rev-choose" id="revChoose">
-      <a class="rev-big" id="revNotesBtn" href="revise.html">
+      <a class="rev-big" id="revNotesBtn" href="index.html?tab=practice&amp;rev=notes">
         <span class="rev-big-icon" data-icon="lessons" data-size="40"></span>
         <b>Revision notes</b>
         <span>Notes and a knowledge organiser for every unit</span>
@@ -115,6 +115,7 @@
       <section class="rev-section" id="myRevision" hidden></section>
       <p class="hint" id="revMineNone">Nothing here yet. Revision home learning you make will appear here.</p>
     </div>
+    <div id="revNotes" hidden><div class="rvn-page rvn-inline" id="revNotesPage"></div></div>
     <section class="rev-section" id="revPractice" hidden>
       <button class="btn-ghost rev-back" id="revPracticeBack" type="button"><span data-icon="back" data-size="16"></span><span>Revision</span></button>
       <h3 class="unit-head">Practice</h3>
@@ -1168,21 +1169,97 @@ function loadRevisionKit(){
     .then(() => window.reviseKit ? null : add("revision.js"));
   return revisionKit;
 }
-/* The Revision tab is three buttons, and each of the two kept here opens
-   in place of them with a way back; the notes are a page of their own. */
-function showRevision(which){
+/* The Revision tab is three buttons, and each opens in place of them with a
+   way back, so a student can go between the notes and what they made
+   without the page loading again. Where they are is kept in the address
+   (?tab=practice&rev=notes&u=7.1&s=scr-loops), so the browser's Back
+   button and loading the page again both land in the same place. */
+const revisionAddress = (which, w) => {
+  w = w || {};
+  let a = "index.html?tab=practice";
+  if (which) a += "&rev=" + which;
+  if (which === "notes"){
+    if (w.u) a += "&u=" + encodeURIComponent(w.u) + (w.s ? "&s=" + encodeURIComponent(w.s) : "");
+    else if (w.y) a += "&y=" + encodeURIComponent(w.y);
+  }
+  return a;
+};
+const revisionHere = () => {
+  const p = new URLSearchParams(location.search);
+  return { which: p.get("tab") === "practice" ? p.get("rev") : null, where: { u: p.get("u"), s: p.get("s"), y: p.get("y") } };
+};
+/* revise/notes.js is 70KB of notes most visits never open, so it is
+   fetched the first time they are */
+let notesKit = null;
+function loadNotesKit(){
+  const add = (src) => new Promise((done, fail) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = done; s.onerror = fail;
+    document.head.appendChild(s);
+  });
+  if (!notesKit) notesKit = Promise.all([window.REVISE_NOTES ? null : add("revise/notes.js"), window.reviseNotes ? null : add("revise/page.js")])
+    .catch(e => { notesKit = null; throw e; });
+  return notesKit;
+}
+const notesHow = {
+  get upto(){ const m = revisionYear(); return typeof m.show === "number" ? m.show : 0; },
+  href: (w) => revisionAddress("notes", w),
+  go: (w, swap) => showRevision("notes", w, swap ? "swap" : "push"),
+  top: [{ words: "Revision", href: "index.html?tab=practice", click: () => showRevision(null) }]
+};
+async function paintNotes(where){
+  const box = $("revNotesPage");
+  if (!window.reviseNotes) wait(box, "Loading the notes");
+  try{ await loadNotesKit(); }
+  catch(e){ box.innerHTML = ""; box.appendChild(el("p","hint", "The notes did not load. Check the internet connection and try again.")); return; }
+  /* pressed something else while they were loading */
+  if ($("revNotes").hidden) return;
+  window.reviseNotes.draw(box, where, notesHow);
+}
+/* history: "push" adds a step Back can return to, "swap" changes the
+   address without one (the year switch), "none" is Back itself arriving */
+function showRevision(which, where, history_){
+  which = ["mine","practice","notes"].includes(which) ? which : null;
   $("revChoose").hidden = !!which;
   $("revMine").hidden = which !== "mine";
   $("revPractice").hidden = which !== "practice";
-  $("revMineNone").hidden = !$("myRevision").hidden;
+  $("revNotes").hidden = which !== "notes";
+  const address = revisionAddress(which, where);
+  if (history_ === "swap") history.replaceState(null, "", address);
+  else if (history_ !== "none" && address !== revisionAddress(revisionHere().which, revisionHere().where)) history.pushState(null, "", address);
   window.scrollTo(0, 0);
-  /* previews drawn while this was hidden had no width to fit to */
-  if (which === "mine" && window.reviseKit) window.reviseKit.fitPreviews($("myRevision"));
+  if (which === "notes") paintNotes(where || {});
+  if (which === "mine"){
+    /* The cards come from the server. Until they have arrived it is not
+       "nothing made yet", it is still being asked. */
+    const box = $("myRevision"), token = localStorage.getItem("hub_token");
+    if (!OFFLINE && token && revisionPaintedFor !== token){
+      wait(box, "Loading your revision");
+      box.hidden = false;
+      $("revMineNone").hidden = true;
+      paintMyRevision();
+    } else $("revMineNone").hidden = !box.hidden;
+    /* previews drawn while this was hidden had no width to fit to */
+    if (window.reviseKit) window.reviseKit.fitPreviews(box);
+  }
 }
+on("revNotesBtn", "click", (e) => {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  showRevision("notes", {});
+});
 on("revMineBtn", "click", () => showRevision("mine"));
 on("revPracticeBtn", "click", () => showRevision("practice"));
 on("revMineBack", "click", () => showRevision(null));
 on("revPracticeBack", "click", () => showRevision(null));
+window.addEventListener("popstate", () => {
+  const here = revisionHere();
+  if (new URLSearchParams(location.search).get("tab") !== "practice") return;
+  if (openTab !== "practice") switchTab("practice");
+  showRevision(here.which, here.where, "none");
+});
+/* opened straight onto a place in the Revision tab */
+{ const here = revisionHere(); if (here.which) showRevision(here.which, here.where, "none"); }
 async function paintMyRevision(){
   paintReviseNotes();
   const box = $("myRevision");
@@ -1201,13 +1278,23 @@ async function paintMyRevision(){
     revisionAsking = null;
     /* signed out, or somebody else signed in, while the answer was coming */
     if (localStorage.getItem("hub_token") !== asked) return;
-    if (!found) return;                               // not reached: asked again next time
+    if (!found){                                      // not reached: asked again next time
+      box.innerHTML = "";
+      box.hidden = false;
+      box.appendChild(el("p","hint", "Your revision did not load. Check the internet connection, then press My revision resources again."));
+      $("revMineNone").hidden = true;
+      return;
+    }
     revisionFound = found;
   }
   if (revisionPaintedFor === asked) return;           // the other caller drew it
   const found = revisionFound;
   const cat = ((catalogue && catalogue.lessons) || []);
-  if (!cat.length) return;                            // drawn when the lesson list arrives
+  if (!cat.length){                                   // drawn when the lesson list arrives
+    /* unless it has arrived, and there are no lessons to have made anything for */
+    if (lessonsLoaded){ box.innerHTML = ""; box.hidden = true; $("revMineNone").hidden = false; }
+    return;
+  }
   revisionPaintedFor = asked;
   /* One card per thing they made, and one per revision home learning they
      have made nothing for yet but which has a knowledge organiser to read.
@@ -1260,7 +1347,7 @@ function paintReviseNotes(){
   if (!btn) return;
   const mine = revisionYear();
   btn.hidden = mine.show === "none";
-  btn.href = "revise.html" + (typeof mine.show === "number" ? "?upto=" + mine.show : "");
+  /* which years it offers is asked of revisionYear() as the notes are drawn */
 }
 /* A card on the Revision tab: the unit at the top, then My resource and
    Knowledge Organiser to switch between, either of which may be missing.

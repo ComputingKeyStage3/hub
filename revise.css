@@ -67,9 +67,9 @@
 .rvn-contents h2{margin:0 0 8px; font-size:var(--text-md)}
 .rvn-contents ol{margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:8px; counter-reset:rv}
 .rvn-contents li{counter-increment:rv}
-.rvn-contents a{display:inline-block; padding:5px 12px; border:1px solid var(--line-2); border-radius:var(--rad-pill); color:var(--text); text-decoration:none; font-size:var(--text-sm)}
-.rvn-contents a::before{content:counter(rv) ". "; font-weight:800; color:var(--muted)}
-.rvn-contents a:hover{border-color:var(--amber)}
+.rvn-contents .rvn-jump{display:inline-block; padding:5px 12px; border:1px solid var(--line-2); border-radius:var(--rad-pill); color:var(--text); text-decoration:none; font-size:var(--text-sm)}
+.rvn-contents .rvn-jump::before{content:counter(rv) ". "; font-weight:800; color:var(--muted)}
+.rvn-contents .rvn-jump:hover{border-color:var(--amber)}
 
 .rvn-note{margin:18px 0; padding:20px 24px; background:var(--panel); border:1px solid var(--line); border-radius:var(--rad-md); scroll-margin-top:16px}
 .rvn-note > h2{margin:0 0 12px; font-family:var(--display); font-size:var(--text-xl)}
@@ -145,3 +145,8 @@
   .rev-big-icon{width:60px; height:60px}
 }
 .rvn-yeartabs{width:fit-content}
+/* Contents scroll to their note rather than linking with #, which would
+   change the home page's address, so they are buttons dressed as chips */
+.rvn-contents .rvn-jump{font:inherit; font-size:var(--text-sm); background:none; cursor:pointer; min-height:0}
+.rvn-jump:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+.rvn-note{scroll-margin-top:72px}
