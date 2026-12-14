@@ -28,6 +28,8 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.2.5", text:"Revision notes opened straight after signing in wait for the lesson list, so they only show the units the class has reached." },
+  { v:"20.2.4", text:"Opening Assessments straight after signing in no longer lists them under Other by their codes: it waits for the lesson list first. Work from a student who has just signed out can no longer show for the next one." },
   { v:"20.2.3", text:"Revision notes only show the units a class has reached: every unit up to the furthest one with a lesson opened for them." },
   { v:"20.2.2", text:"Revision notes open inside the Revision tab, so moving between the notes and your own revision no longer loads a new page, and My revision resources shows it is loading rather than saying nothing has been made." },
   { v:"20.2.1", text:"The Revision tab is three buttons: Revision notes, on a page of its own with a switch for each year, My revision resources, and Practice." },

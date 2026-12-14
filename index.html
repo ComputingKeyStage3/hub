@@ -719,13 +719,18 @@ function staleSession(r, asked){
   if (pw) pw.focus();
   return true;
 }
+/* The lesson list while it is on its way, so anything that needs it can
+   wait for it rather than draw without it (see fetchResults). */
+let lessonsArriving = null;
 async function loadLessons(force){
   if (OFFLINE) return;              // no list to browse, only the code box
   if (lessonsLoaded && !force){ paintLessons(lastById); return; }
   /* Only count it as loaded once lessons have actually arrived. Marking it
      loaded after a fetch that returned early, or failed, left the list empty
      for the rest of the visit. */
-  const got = await fetchLessons();
+  const coming = lessonsArriving = fetchLessons();
+  const got = await coming;
+  if (lessonsArriving === coming) lessonsArriving = null;
   lessonsLoaded = !!got;
 }
 let lastById = {};
@@ -758,8 +763,14 @@ async function fetchLessons(){
     ? fetch(API + "/api/work?done=1", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
         .then(r => staleSession(r, token) ? null : r.json()).catch(() => null)
     : Promise.resolve(null);
+  /* Signed out, or someone else signed in, while this was on its way: what
+     came back is the last student's, and must not be put in front of the
+     next one. The same check after every wait below. */
+  const stillThem = () => localStorage.getItem("hub_token") === token;
   try{
-    catalogue = await catalogueComing;
+    const cameBack = await catalogueComing;
+    if (!stillThem()) return false;
+    catalogue = cameBack;
     /* The lessons and the results are both grouped under units in this
        list's order, so it is put in number order before either is drawn. */
     if (catalogue && window.lessonOrder) window.lessonOrder.sortUnits(catalogue.units);
@@ -774,8 +785,9 @@ async function fetchLessons(){
        would be thrown away here */
     try{ pruneStorage(Object.keys(byId)); }catch(e){}
 
-    lockedLessons = new Set();
     const rel = await lockedComing;
+    if (!stillThem()) return false;
+    lockedLessons = new Set();
     markingLessons = new Set();
     if (rel) (rel.rows || []).forEach(r => {
       if (r.lessonLocked) lockedLessons.add(r.lesson);
@@ -787,11 +799,20 @@ async function fetchLessons(){
       try{ const w = JSON.parse(localStorage.getItem("hub_work_" + id) || "null"); if (w && w.__done) doneLessons.add(id); }catch(e){}
     });
     const fin = await doneComing;             // and the authoritative one
+    if (!stillThem()) return false;
     if (fin) (fin.done || []).forEach(id => doneLessons.add(id));
     lastById = byId;
     loadedOk = true;
     paintLessons(byId);
     markAssessmentsTab();
+    /* Results drawn before this arrived could only guess at units and
+       titles. The fix in fetchResults means that should not happen, but a
+       list fetched again (refresh) can change both, so they are drawn again
+       from what is already here. */
+    if (myResults) paintResults($("resultList"), { results: myResults.results }, myResults.feedback);
+    /* the same for the notes and their button, which offer units by it */
+    paintReviseNotes();
+    if (!$("revNotes").hidden){ const here = revisionHere(); paintNotes(here.where); }
     /* Practice opened before the list had arrived could not name anything. */
     if (openTab === "practice") paintMyRevision();
     /* A GCSE or A Level student gets the sectioned home page, drawn from
@@ -1209,7 +1230,12 @@ const notesHow = {
 };
 async function paintNotes(where){
   const box = $("revNotesPage");
-  if (!window.reviseNotes) wait(box, "Loading the notes");
+  /* Which units are offered comes from the lesson list (offersNotes).
+     Pressed before that list had arrived, there was nothing to go on and
+     every unit was shown, so the dots stay up until it is here. */
+  const waiting = !lessonsLoaded && lessonsArriving;
+  if (!window.reviseNotes || waiting) wait(box, "Loading the notes");
+  if (waiting){ try{ await lessonsArriving; }catch(e){} }
   try{ await loadNotesKit(); }
   catch(e){ box.innerHTML = ""; box.appendChild(el("p","hint", "The notes did not load. Check the internet connection and try again.")); return; }
   /* pressed something else while they were loading */
@@ -2136,6 +2162,14 @@ async function fetchResults(){
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Could not load results.");
     const fb = await fbComing;
+    /* Every result is placed by the lesson list: its unit, its title,
+       whether it is an assessment at all. Pressed before that list had
+       arrived, each one looked like a lesson no longer published and went
+       under "Other" by its id, and stayed there, since this tab is only
+       loaded once. So the dots stay up until the list is here. */
+    if (!lessonsLoaded && lessonsArriving) await lessonsArriving;
+    /* signed out, or somebody else signed in, while this was on its way */
+    if (localStorage.getItem("hub_token") !== token) return;
     resultsLoaded = true;
     myResults = { results: d.results || [], feedback: (fb && fb.feedback) || [] };
     markAssessmentsTab();
@@ -2217,6 +2251,8 @@ async function openProfile(){
   if (!myResults && ready && !OFFLINE){
     try{ await fetchResults(); }catch(e){}
   }
+  /* the latest feedback is named from the lesson list */
+  if (!lessonsLoaded && lessonsArriving){ try{ await lessonsArriving; }catch(e){} }
   const res = (myResults && myResults.results) || [];
   markedNum.textContent = String(res.filter(r => typeof r.score === "number" || r.grade).length);
   const fbRows = ((myResults && myResults.feedback) || [])
