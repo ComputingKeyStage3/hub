@@ -1202,7 +1202,7 @@ function loadNotesKit(){
   return notesKit;
 }
 const notesHow = {
-  get upto(){ const m = revisionYear(); return typeof m.show === "number" ? m.show : 0; },
+  offers: (u) => offersNotes(u),
   href: (w) => revisionAddress("notes", w),
   go: (w, swap) => showRevision("notes", w, swap ? "swap" : "push"),
   top: [{ words: "Revision", href: "index.html?tab=practice", click: () => showRevision(null) }]
@@ -1317,9 +1317,43 @@ async function paintMyRevision(){
   const workOf = (id) => works[id] || (works[id] = window.practice.workFor(id));
   cards.forEach(({ c, r }) => grid.appendChild(revisionCard(c, r, workOf, asked)));
 }
-/* Revision notes (revise.html), one card per unit, for the student's own
-   year group and the years before it: a Year 9 exam covers Year 7 and 8
-   too, and nothing ahead of them is shown. KS3 only for now. */
+/* Which revision notes a student is offered: every unit up to the
+   furthest one their class has reached, which is any unit with a lesson
+   open to them, started or not. A class that has opened 9.2 gets all of
+   Year 7 and 8 and 9.0 to 9.2; one on 8.0 gets Year 7 and 8.0, and nothing
+   ahead of where they have been taught. KS3 only: a GCSE or A Level class
+   gets none.
+
+   A unit is placed by the number its name starts with ("9.2 Animation &
+   Modelling"). Where no lesson's unit has one, the old rule stands in:
+   their year group's units and the years before it. */
+const unitCode = (name) => { const m = /^\s*(\d+)\.(\d+)/.exec(name || ""); return m ? [Number(m[1]), Number(m[2])] : null; };
+const codeBefore = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]);
+function revisionReach(){
+  const cat = catalogue || {};
+  const yearOf = {}; (cat.units || []).forEach(u => { yearOf[u.name] = u.year; });
+  const levelOf = {}; (cat.years || []).forEach(y => { levelOf[y.name] = y.level || "KS3"; });
+  const mine = revisionYear();
+  if (mine.show === "none") return { show: "none" };
+  let furthest = null;
+  (cat.lessons || []).forEach(l => {
+    const code = unitCode(l.unit);
+    /* a unit filed under a GCSE or A Level year says nothing about KS3 */
+    if (!code || (levelOf[yearOf[l.unit]] || "KS3") !== "KS3") return;
+    if (!furthest || !codeBefore(code, furthest)) furthest = code;
+  });
+  return furthest ? { show: "upto", furthest } : mine;
+}
+function offersNotes(u){
+  const reach = revisionReach();
+  if (reach.show === "none") return false;
+  if (reach.show === "upto"){ const code = unitCode(u.code); return !!code && codeBefore(code, reach.furthest); }
+  if (reach.show === "all") return true;
+  return Number((/(\d+)/.exec(u.year) || [0, 0])[1]) <= reach.show;
+}
+/* The year group a student is in, by the latest year among the units their
+   lessons are filed in: the fallback above, and how a GCSE or A Level class
+   is told apart. */
 function revisionYear(){
   const cat = catalogue || {};
   const units = cat.units || [], years = cat.years || [];
@@ -1345,9 +1379,8 @@ function revisionYear(){
 function paintReviseNotes(){
   const btn = $("revNotesBtn");
   if (!btn) return;
-  const mine = revisionYear();
-  btn.hidden = mine.show === "none";
-  /* which years it offers is asked of revisionYear() as the notes are drawn */
+  /* which units it offers is asked of offersNotes() as the notes are drawn */
+  btn.hidden = !(window.REVISE_UNITS || []).some(offersNotes);
 }
 /* A card on the Revision tab: the unit at the top, then My resource and
    Knowledge Organiser to switch between, either of which may be missing.

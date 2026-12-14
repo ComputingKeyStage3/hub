@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.2.3", text:"Revision notes only show the units a class has reached: every unit up to the furthest one with a lesson opened for them." },
   { v:"20.2.2", text:"Revision notes open inside the Revision tab, so moving between the notes and your own revision no longer loads a new page, and My revision resources shows it is loading rather than saying nothing has been made." },
   { v:"20.2.1", text:"The Revision tab is three buttons: Revision notes, on a page of its own with a switch for each year, My revision resources, and Practice." },
   { v:"20.2", text:"Revision notes on the Revision tab: a card for every KS3 unit in a student's year and the years before it, opening sectioned notes with examples, tables and pictures, and a one page knowledge organiser for each unit, including ten new ones." },

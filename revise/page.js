@@ -10,7 +10,7 @@
 
    reviseNotes.draw(root, where, how)
      where  { u: unit code, s: section id, y: year shown in the list }
-     how    { upto: latest year number to offer (0 for all),
+     how    { offers(unit): whether to offer a unit (left out, every unit),
               href(where): the address a link should show,
               go(where): move there (draw again, change the address),
               top: [{ words, href, click }] crumbs before "Notes" } */
@@ -77,10 +77,9 @@ function organiserButton(unit){
   return a;
 }
 
+const offered = (how) => (window.REVISE_UNITS || []).filter(u => !how.offers || how.offers(u));
 function years(how){
-  return [...new Set((window.REVISE_UNITS || []).map(u => u.year))]
-    .filter(y => !how.upto || num(y) <= how.upto)
-    .sort((a, b) => num(a) - num(b));
+  return [...new Set(offered(how).map(u => u.year))].sort((a, b) => num(a) - num(b));
 }
 
 /* The unit list: a year at a time, switched the way Active and Past are
@@ -110,8 +109,9 @@ function drawUnits(root, where, how){
     });
     root.appendChild(tabs);
   }
+  if (!all.length) root.appendChild(text("p","hint", "There are no revision notes for your class yet."));
   const grid = el("div","rvn-units");
-  (window.REVISE_UNITS || []).filter(u => u.year === year).forEach(u => {
+  offered(how).filter(u => u.year === year).forEach(u => {
     const a = link(how, { u: u.code }, "rvn-unit");
     a.style.setProperty("--tint", u.tint);
     a.appendChild(el("div","rvn-unit-art", (window.REVISE_ART || {})[u.art] || ""));
@@ -205,7 +205,7 @@ function draw(root, where, how){
   root.innerHTML = "";
   where = where || {};
   const NOTES = window.REVISE_NOTES || {};
-  const unit = (window.REVISE_UNITS || []).find(u => u.code === where.u && (!how.upto || num(u.year) <= how.upto));
+  const unit = offered(how).find(u => u.code === where.u);
   if (!unit) return drawUnits(root, where, how);
   const sections = unit.sections.map(id => Object.assign({ id }, NOTES[id])).filter(s => s.title);
   const here = sections.findIndex(s => s.id === where.s);
