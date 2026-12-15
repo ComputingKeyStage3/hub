@@ -6904,6 +6904,12 @@ body.has-rail #pwBtn, body.has-rail #keepBtn, body.has-rail #logBtn{display:none
 .consoleback{display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 12px 6px 9px; font-weight:700}
 .consoleback .hi{flex:none}
 @media (max-width:700px){ .consoleback{padding:6px 8px} .consoleback-words{display:none} }
+/* The same way back in the one page trial, as the site's logo (teacher.js). */
+.homebar .tp-menu{flex:none}
+.homebar .tp-brand{display:inline-flex; align-items:center; flex:none; padding:4px; border:0;
+  border-radius:var(--rad-md); background:none; box-shadow:none; cursor:pointer}
+.homebar .tp-brand:hover{background:var(--panel-2)}
+.homebar .tp-menu[hidden], .homebar .tp-brand[hidden]{display:none}
 .brandtitle{display:inline-flex; align-items:center; gap:10px; white-space:nowrap}
 .brandlogo{flex:none; width:28px; height:28px; display:block}
 .rail-brand{display:flex; align-items:center; gap:10px; margin:-4px 0 12px; padding:6px 8px 14px;

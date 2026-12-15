@@ -1,21 +1,24 @@
-/* One page for teachers (trial). The console stays loaded, and the lesson
-   builder and the marking page open inside it rather than in its place. Off
+/* One page for teachers (trial). The console stays loaded, and the pages a
+   teacher goes to from it open inside it rather than in its place. Off
    unless this browser has hub_onepage_teacher set, which only five presses
    on the version number in the Changelog pop-up does.
 
-   Every way into the builder or marking already goes through consoleNav.go
+   Every way out of the console already goes through consoleNav.go
    (teacher.js), so that is the one place that asks whether to open in here.
-   The two pages go in frames rather than being merged into admin.html: each
-   is thousands of lines of script that owns its window, with names in common.
+   The pages go in a frame rather than being merged into admin.html: each is
+   thousands of lines of script that owns its window, with names in common.
 
-   One of each is kept, so a teacher can go between the lesson being built
-   and the marking and find both as they were left. They are listed in the
-   side menu while they are open. Three things a page load used to do for
-   free have to be done here:
+   The side menu stays where it is, except over marking and the builder,
+   which need the width: there it is a drawer, behind the three lines in that
+   page's own bar, and the logo beside them leads back to the console.
 
-     Unsaved work  a page is never thrown away while it holds any, without
-                   asking (teacherPageState in author.html and work.html)
-     Fresh lists   once something has been saved in a frame, the console
+   There is one frame, and it is thrown away on leaving, so nothing is ever
+   left open out of sight. Three things a page load used to do for free have
+   to be done here:
+
+     Unsaved work  leaving a page that holds any asks first
+                   (teacherPageState in author.html and work.html)
+     Fresh lists   once something has been saved in the frame, the console
                    reads its lists again on the way back (saved, refresh)
      Back          each opening is a step in the history, marked with tp, so
                    Back and a refresh both land where they should
@@ -28,72 +31,33 @@
   /* Offline there is no side menu and no marking, so there is nothing to try. */
   const offline = () => !!(window.HUB && window.HUB.OFFLINE);
   const on = () => { try{ return !offline() && localStorage.getItem(KEY) === "1"; }catch(e){ return false; } };
-  const paintSwitch = () => {
-    if (on()) document.documentElement.dataset.teacherone = "on";
-    else delete document.documentElement.dataset.teacherone;
-  };
-  paintSwitch();
 
-  const KINDS = {
-    "author.html": { kind:"builder", label:"Lesson builder", icon:"lessons" },
-    "work.html":   { kind:"marking", label:"Marking",        icon:"clipboard" }
+  /* full: the page takes the whole width and the side menu folds away. */
+  const PAGES = {
+    "author.html":        { label:"Lesson builder", full:true },
+    "work.html":          { label:"Marking",        full:true },
+    "lessonpreview.html": { label:"Preview",        full:false },
+    "studentview.html":   { label:"Student view",   full:false }
   };
-  const pageOf = (url) => KINDS[String(url).split(/[?#]/)[0]] || null;
-  const open = {};            // builder and marking, each { kind, label, icon, url, frame }
-  let showing = null;         // the one on screen, or null for the console
-  let savedSince = false;     // something was saved in a frame since the lists were read
-  let holder = null;
+  const pageOf = (url) => PAGES[String(url).split(/[?#]/)[0]] || null;
+  let showing = null;         // { url, label, full, frame, layer }, or null for the console
+  let savedSince = false;     // something was saved in the frame since the lists were read
   let consoleTitle = "";
   let managing = "";          // the lesson whose Manage was open on the way in
 
-  function stateOf(entry){
+  function state(){
     let s = null;
-    try{ s = entry.frame.contentWindow.teacherPageState(); }catch(e){}
+    /* Still loading, so nobody has typed anything: the builder counts itself
+       changed while it lays a lesson out. */
+    if (!showing.layer.classList.contains("on")) return { unsaved:false, name:"" };
+    try{ s = showing.frame.contentWindow.teacherPageState(); }catch(e){}
     return s || { unsaved:false, name:"" };
-  }
-
-  /* ---------- the frames ---------- */
-  function make(url){
-    const page = pageOf(url);
-    if (!holder){
-      holder = el("div");
-      holder.id = "tpHolder";
-      const dots = el("div","load-dots");
-      for (let i = 0; i < 3; i++) dots.appendChild(el("span"));
-      holder.appendChild(dots);
-      document.body.appendChild(holder);
-    }
-    const frame = document.createElement("iframe");
-    frame.className = "tp-frame";
-    frame.title = page.label;
-    frame.setAttribute("allow", "fullscreen");
-    const entry = { kind: page.kind, label: page.label, icon: page.icon, url: url, frame: frame };
-    /* Both pages name themselves once their lesson has arrived. */
-    frame.addEventListener("load", () => {
-      try{
-        const doc = frame.contentDocument;
-        const copy = () => { if (showing === entry) document.title = doc.title; };
-        new MutationObserver(copy).observe(doc.head, { subtree:true, childList:true, characterData:true });
-        copy();
-      }catch(e){}
-      if (showing === entry) focusFrame();
-    });
-    frame.src = url;
-    holder.appendChild(frame);
-    open[page.kind] = entry;
-    return entry;
-  }
-  function drop(entry){
-    if (!entry) return;
-    entry.frame.remove();
-    if (open[entry.kind] === entry) delete open[entry.kind];
   }
   function focusFrame(){
     if (!showing) return false;
     try{ showing.frame.contentWindow.focus(); }catch(e){}
     return true;
   }
-
   function viewNow(){ return VIEWS.find(v => $(v) && !$(v).hidden) || ""; }
   function step(extra){
     const was = Object.assign({}, history.state || { view: viewNow() });
@@ -101,73 +65,145 @@
     try{ history.pushState(Object.assign(was, extra), "", location.pathname + location.search); }catch(e){}
   }
 
-  function reveal(entry, fromHistory){
-    if (!showing) consoleTitle = document.title;
-    const same = showing === entry;
-    showing = entry;
-    Object.keys(open).forEach(k => {
-      open[k].frame.classList.toggle("on", open[k] === entry);
-      open[k].frame.inert = open[k] !== entry;
-    });
-    document.body.classList.add("tp-in");
-    try{ document.title = entry.frame.contentDocument.title || entry.label; }catch(e){}
-    if (!fromHistory && !same) step({ tp: entry.url });
-    focusFrame();
+  /* ---------- putting a page up and taking it away ----------
+     The console stays on screen while the page loads out of sight above it,
+     with a line along the top to say something is happening, and the page
+     fades in once it has been drawn. Shown as it loaded, it was a blank
+     sheet, then the page's own dots, then the page: the flash this trial
+     exists to be rid of.
+
+     The fades are element.animate, because style.css stops every CSS
+     transition for reduced motion and every school machine asks for that. */
+  const FADE_MS = 180;
+  const WAIT_MS = 6000;       // then it is shown as it is, its own dots and all
+  const TELL_MS = 150;        // a page quicker than this needs no line
+  function fade(node, from, to, then){
+    try{ node.animate([{ opacity: from }, { opacity: to }], { duration: FADE_MS, easing: "ease-out", fill: "both" }); }catch(e){}
+    /* a timer, not the animation's own finish, which a hidden tab never gets */
+    setTimeout(then, FADE_MS + 20);
   }
-  function hide(){
-    showing = null;
-    document.body.classList.remove("tp-in");
-    Object.keys(open).forEach(k => { open[k].frame.classList.remove("on"); open[k].frame.inert = true; });
-    document.title = consoleTitle;
+  /* Has this page finished drawing, the lesson in any frame of its own
+     included? */
+  const WAITING = ".loadscreen:not([hidden]), #loadPane:not([hidden]), .lpv-wait:not([hidden])";
+  function drawn(frame, deep){
+    try{
+      const doc = frame.contentDocument, win = frame.contentWindow;
+      if (!doc || doc.readyState !== "complete" || doc.URL === "about:blank") return false;
+      if (Array.from(doc.querySelectorAll(WAITING)).some(n => n.getClientRects().length)) return false;
+      if (deep >= 3) return true;
+      return Array.from(doc.querySelectorAll("iframe[src]:not(.spare)")).every(f =>
+        !f.getClientRects().length || win.getComputedStyle(f).visibility === "hidden" || drawn(f, deep + 1));
+    }catch(e){ return true; }      // somebody else's page in a frame: not ours to wait for
   }
 
-  /* ---------- going in ---------- */
-  /* The same lesson, or the same class's work, as the page already open? */
-  function sameAs(entry, url){
-    if (entry.url === url) return true;
-    const q = new URL(url, location.href).searchParams;
-    return entry.kind === "builder" && !!q.get("edit") && !q.get("version") && q.get("edit") === stateOf(entry).id;
-  }
-  async function go(url){
+  function put(url, fromHistory){
     const page = pageOf(url);
+    const last = showing;
+    if (!last) consoleTitle = document.title;
+    const layer = el("div","tp-layer" + (page.full ? " full" : ""));
+    const frame = document.createElement("iframe");
+    frame.className = "tp-frame";
+    frame.title = page.label;
+    frame.setAttribute("allow", "fullscreen");
+    const entry = showing = { url: url, label: page.label, full: page.full, frame: frame, layer: layer, last: last };
+    layer.appendChild(frame);
+    document.body.appendChild(layer);
+    frame.src = url;
+    document.body.classList.add("tp-wait");
+    const began = Date.now();
+    entry.timer = setInterval(() => {
+      const waited = Date.now() - began;
+      if (waited > TELL_MS && !entry.line) entry.line = loadingLine();
+      if (drawn(frame, 0) || waited > WAIT_MS) reveal(entry);
+    }, 50);
+    if (!fromHistory) step({ tp: url });
+  }
+  function loadingLine(){
+    const line = el("div","tp-line");
+    line.setAttribute("role", "status");
+    line.appendChild(el("span","sr-only","Loading"));
+    const run = el("i","");
+    line.appendChild(run);
+    document.body.appendChild(line);
+    try{
+      run.animate([{ transform:"translateX(-100%)" }, { transform:"translateX(350%)" }],
+                  { duration: 1100, iterations: Infinity, easing: "ease-in-out" });
+    }catch(e){}
+    return line;
+  }
+  function stopWaiting(entry){
+    clearInterval(entry.timer);
+    if (entry.line) entry.line.remove();
+    document.body.classList.remove("tp-wait");
+  }
+  function reveal(entry){
+    stopWaiting(entry);
+    if (showing !== entry) return;
+    entry.layer.classList.add("on");
+    document.body.classList.toggle("tp-full", entry.full);
+    fade(entry.layer, 0, 1, () => {
+      if (entry.last){ entry.last.layer.remove(); entry.last = null; }
+      /* only now is the console out of sight behind it */
+      if (showing === entry) document.body.classList.add("tp-in");
+    });
+    /* Each page names itself, and may again as another version is picked. */
+    try{
+      const doc = entry.frame.contentDocument;
+      const copy = () => { if (showing === entry) document.title = doc.title || entry.label; };
+      new MutationObserver(copy).observe(doc.head, { subtree:true, childList:true, characterData:true });
+      copy();
+    }catch(e){}
+    focusFrame();
+  }
+  function takeAway(){
+    const entry = showing;
+    if (!entry) return;
+    showing = null;
+    stopWaiting(entry);
+    if (window.consoleMenu) window.consoleMenu.close();
+    document.body.classList.remove("tp-in", "tp-full");
+    document.title = consoleTitle;
+    [entry.last, entry].forEach(x => {
+      if (!x) return;
+      if (!x.layer.classList.contains("on")){ x.layer.remove(); return; }
+      x.layer.classList.add("going");
+      fade(x.layer, 1, 0, () => x.layer.remove());
+    });
+  }
+
+  /* Everything that leaves a page comes through here. */
+  function leaving(then){
+    if (!showing || !state().unsaved){ then(); return; }
+    if (window.consoleMenu) window.consoleMenu.close();
+    openModal(box => {
+      box.appendChild(el("h2","","That is not saved yet"));
+      box.appendChild(el("p","modal-text", "“" + (state().name || showing.label) +
+        "” has changes that have not been saved. Stay to save them, or leave and lose them."));
+      const stay = el("button","btn-primary modal-cta","Stay here");
+      stay.addEventListener("click", async () => { await closeModal(); focusFrame(); });
+      const lose = el("button","btn-ghost modal-stay","Leave and lose the changes");
+      lose.addEventListener("click", async () => { await closeModal(); then(); });
+      box.appendChild(stay); box.appendChild(lose);
+    });
+  }
+
+  async function go(url){
     if (showing && showing.url === url) return;
     /* A pop-up has its own step in the history, and closing one is only over
        when that step has been stepped off. */
     const from = lastManaged();
     if (!$("tmodal").hidden) await closeModal();
     if (!showing) managing = from;
-    const kept = open[page.kind];
-    if (kept){
-      if (stateOf(kept).unsaved){
-        if (sameAs(kept, url)){ reveal(kept); return; }
-        askFirst(kept, "Open the other one", () => { drop(kept); reveal(make(url)); });
-        return;
-      }
-      /* Nothing to lose, so it is loaded again: a class's work moves on, and
-         a lesson may have been changed somewhere else since. */
-      drop(kept);
-    }
-    reveal(make(url));
+    leaving(() => put(url));
   }
-  function askFirst(entry, label, then){
-    openModal(box => {
-      box.appendChild(el("h2","","That is not saved yet"));
-      box.appendChild(el("p","modal-text", "“" + (stateOf(entry).name || entry.label) +
-        "” has changes that have not been saved. Go back to it to save them, or carry on and lose them."));
-      const back = el("button","btn-primary modal-cta","Go back to it");
-      back.addEventListener("click", async () => { await closeModal(); reveal(entry); });
-      const lose = el("button","btn-ghost modal-stay", label + " and lose the changes");
-      lose.addEventListener("click", async () => { await closeModal(); then(); });
-      box.appendChild(back); box.appendChild(lose);
-    });
-  }
-
-  /* ---------- coming back ---------- */
+  /* Back to whichever console screen the page was opened from. */
   function home(){
-    if (!showing) return;
-    hide();
-    step({});
-    backToManage(refresh());
+    leaving(() => {
+      if (!showing) return;
+      takeAway();
+      step({});
+      backToManage(refresh());
+    });
   }
   /* On a narrow screen Manage is a pop-up, which closed as the page opened
      from it, so it is put back. On a wider one it is a panel that has stayed
@@ -196,20 +232,28 @@
     return true;
   }
 
-  /* The console's side menu is the way out to anywhere else. Caught before
-     the item's own handler, which then shows its screen as it always does.
-     The step added is an empty one, because show() fills an empty step in
-     rather than adding another after it. Changelog and Settings are pop-ups
-     and open over whatever is on screen. */
+  /* The side menu leads to the rest of the console. Caught before the item's
+     own handler, which then shows its screen as it always does. The step
+     added is an empty one, because show() fills an empty step in rather than
+     adding another after it. Changelog and Settings are pop-ups and open over
+     whatever is on screen. */
   document.addEventListener("click", (e) => {
     if (!showing || !e.target.closest) return;
     const item = e.target.closest("#rail .rail-item[data-go], #rail .rail-brand");
     if (!item || item.dataset.go === "log" || item.dataset.go === "settings") return;
-    hide();
+    if (state().unsaved){
+      e.preventDefault(); e.stopPropagation();
+      leaving(() => { out(); item.click(); });
+      return;
+    }
+    out();
+  }, true);
+  function out(){
+    takeAway();
     managing = "";
     try{ history.pushState(null, "", location.pathname + location.search); }catch(err){}
     setTimeout(refresh, 0);
-  }, true);
+  }
 
   window.addEventListener("popstate", (e) => {
     if (!on()) return;
@@ -217,60 +261,24 @@
     if (pendingBacks.length || !$("tmodal").hidden) return;
     const st = e.state;
     if (!st || !st.view) return;
-    const page = st.tp && pageOf(st.tp);
-    if (!page){ if (showing){ hide(); backToManage(refresh()); } return; }
-    const kept = open[page.kind];
-    if (kept && (kept.url === st.tp || stateOf(kept).unsaved)){ reveal(kept, true); return; }
-    drop(kept);
-    reveal(make(st.tp), true);
-  });
-
-  /* ---------- the menu ---------- */
-  function paintOpen(){
-    const rail = $("rail");
-    if (!rail) return;
-    let box = $("tpOpen");
-    if (!box){
-      box = el("div","tp-open");
-      box.id = "tpOpen";
-      rail.insertBefore(box, rail.querySelector(".rail-sep"));
+    const next = st.tp && pageOf(st.tp) ? st.tp : "";
+    if (showing && showing.url === next) return;
+    if (showing && state().unsaved){
+      /* Back has already happened by the time it is heard about. The page's
+         own step goes back on, and is stepped off for good only if they
+         choose to leave. */
+      step({ tp: showing.url });
+      /* Asked once the console's own Back handler has had its turn: that
+         takes away whatever pop-up it finds, this one included. */
+      setTimeout(() => leaving(() => {
+        if (next){ put(next); return; }
+        takeAway(); step({}); backToManage(refresh());
+      }), 0);
+      return;
     }
-    box.innerHTML = "";
-    const list = Object.keys(open).map(k => open[k]);
-    box.hidden = !list.length;
-    if (list.length) box.appendChild(el("p","tp-open-head","Open now"));
-    list.forEach(entry => {
-      const s = stateOf(entry);
-      const row = el("div","tp-open-row");
-      const b = el("button","rail-item");
-      b.type = "button";
-      b.innerHTML = window.hubUI.icon(entry.icon, 20);
-      const words = el("span","rail-words");
-      words.appendChild(el("b","", s.name || entry.label));
-      words.appendChild(el("small", s.unsaved ? "unsaved" : "", entry.label + (s.unsaved ? " · Not saved" : "")));
-      b.appendChild(words);
-      b.title = s.name || entry.label;
-      b.addEventListener("click", () => reveal(entry));
-      const x = el("button","btn-ghost iconbtn tp-open-x");
-      x.type = "button";
-      x.innerHTML = window.hubUI.icon("close", 14);
-      x.title = "Close";
-      x.setAttribute("aria-label", "Close " + (s.name || entry.label));
-      x.addEventListener("click", () => {
-        const shut = () => { if (showing === entry) home(); drop(entry); paintOpen(); };
-        if (!stateOf(entry).unsaved){ shut(); return; }
-        window.consoleMenu.close();
-        askFirst(entry, "Close it", shut);
-      });
-      row.appendChild(b); row.appendChild(x);
-      box.appendChild(row);
-      if (showing === entry){
-        rail.querySelectorAll(".rail-item.on").forEach(o => { o.classList.remove("on"); o.removeAttribute("aria-current"); });
-        b.classList.add("on"); b.setAttribute("aria-current", "page");
-      }
-    });
-    if (!showing && window.consoleUI) window.consoleUI.paintRail(viewNow());
-  }
+    if (next){ put(next, true); return; }
+    if (showing){ takeAway(); backToManage(refresh()); }
+  });
 
   /* ---------- the switch ---------- */
   let presses = [];
@@ -283,22 +291,16 @@
     flip();
   });
   function flip(){
-    const say = (w, o) => window.hubUI.toast(w, o);
-    if (offline()){ say("The one page trial needs the server."); return; }
+    const tell = (w, o) => window.hubUI.toast(w, o);
+    if (offline()){ tell("The one page trial needs the server."); return; }
     const now = !on();
-    if (!now){
-      const held = Object.keys(open).map(k => open[k]).find(x => stateOf(x).unsaved);
-      if (held){ say("Save “" + (stateOf(held).name || held.label) + "” first, then switch the trial off.", { kind:"error" }); return; }
+    if (!now && showing && state().unsaved){
+      tell("Save “" + (state().name || showing.label) + "” first, then switch the trial off.", { kind:"error" });
+      return;
     }
     try{ now ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY); }catch(e){}
-    if (!now){
-      if (showing) hide();
-      Object.keys(open).forEach(k => drop(open[k]));
-      paintOpen();
-    }
-    if (window.consoleMenu) window.consoleMenu.close();
-    paintSwitch();
-    say(now ? "One page trial is on" : "One page trial is off");
+    if (!now) takeAway();
+    tell(now ? "One page trial is on" : "One page trial is off");
   }
 
   /* ---------- a refresh with a page open ----------
@@ -312,7 +314,7 @@
       const v = window.consoleReady && window.consoleMenu ? viewNow() : "";
       if (!v || v === "keyView" || v === "whoView" || !$("loadScreen").hidden) return;
       clearInterval(timer);
-      if (!showing && history.state && history.state.tp === want) reveal(make(want), true);
+      if (!showing && history.state && history.state.tp === want) put(want, true);
     }, 80);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reopen);
@@ -323,12 +325,10 @@
     takes: (url) => on() && !!pageOf(url),
     open: go,
     home: home,
-    menu: () => { paintOpen(); window.consoleMenu.open(); },
+    menu: () => window.consoleMenu.open(),
+    /* Is the side menu on screen beside the page, logo and name included? */
+    beside: () => !!showing && !showing.full && matchMedia("(min-width:901px)").matches,
     saved: () => { if (showing) savedSince = true; },
     focusFrame: focusFrame
   };
-  /* The console's own menu button opens the same menu. */
-  document.addEventListener("click", (e) => {
-    if (on() && e.target.closest && e.target.closest("#railToggle")) paintOpen();
-  }, true);
 })();

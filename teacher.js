@@ -234,8 +234,8 @@ window.teacherAuth = { headers, json, have, forget, signIn, form, rejected, keep
    behind it to step back to, or whether it was opened some other way (a
    bookmark, a link in an email) and has to load the console fresh. */
 const FROM = "hub_from_console";
-/* The one page trial (onepage-teacher.js): the builder and marking open in a
-   frame inside the console. On the console itself that is window.teacherPage;
+/* The one page trial (onepage-teacher.js): the builder, marking and the
+   previews open in a frame inside the console. On the console itself that is window.teacherPage;
    from a page inside it, the parent's. Only for the frame the console made
    for it, not a preview somewhere deeper. */
 function onePage(){
@@ -285,20 +285,31 @@ function addConsoleButtons(){
   const page = onePage();
   if (window.self !== window.top && !page) return;
   document.querySelectorAll("[data-console-back]").forEach(bar => {
-    if (bar.querySelector(".consoleback")) return;
-    bar.insertBefore(consoleButton(), bar.firstChild);
-    /* The console's own top bar is out of sight behind this page, so its
-       menu button is here instead, in the same corner. */
-    if (page){
-      const m = document.createElement("button");
-      m.type = "button";
-      m.className = "btn-ghost iconbtn tp-menu no-print";
-      m.title = "Menu";
-      m.setAttribute("aria-label", "Menu");
-      m.innerHTML = window.hubUI ? window.hubUI.icon("menu", 20) : "\u2630";
-      m.addEventListener("click", () => page.menu());
-      bar.insertBefore(m, bar.firstChild);
-    }
+    if (bar.querySelector(".consoleback, .tp-brand")) return;
+    if (!page){ bar.insertBefore(consoleButton(), bar.firstChild); return; }
+    /* Inside the console the site's logo leads back to it, with the
+       menu's three lines before them for going anywhere else. Neither is
+       wanted where the side menu is on screen beside the page, which has
+       both. */
+    const menu = document.createElement("button");
+    menu.type = "button";
+    menu.className = "btn-ghost iconbtn tp-menu no-print";
+    menu.title = "Menu";
+    menu.setAttribute("aria-label", "Menu");
+    menu.innerHTML = window.hubIcons ? window.hubIcons.icon("menu", 20) : "\u2630";
+    menu.addEventListener("click", () => page.menu());
+    const brand = document.createElement("button");
+    brand.type = "button";
+    brand.className = "tp-brand no-print";
+    brand.title = "Back to the teacher console";
+    brand.setAttribute("aria-label", "Back to the teacher console");
+    brand.innerHTML = '<img class="brandlogo" src="images/logo.svg" alt="" width="28" height="28">';
+    brand.addEventListener("click", backToConsole);
+    bar.insertBefore(brand, bar.firstChild);
+    bar.insertBefore(menu, brand);
+    const fit = () => { menu.hidden = brand.hidden = page.beside(); };
+    fit();
+    window.addEventListener("resize", fit);
   });
 }
 /* A link to the console, such as the one on a page that could not load. */

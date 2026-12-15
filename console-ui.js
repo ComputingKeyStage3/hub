@@ -125,10 +125,10 @@
       bar.insertBefore(toggle, bar.firstChild);
       const scrim = el("div","rail-scrim no-print");
       document.body.appendChild(scrim);
-      /* A drawer on a narrow screen, and at any width in the one page trial
-         (onepage-teacher.js). */
+      /* A drawer on a narrow screen, and at any width over marking and the
+         builder in the one page trial (onepage-teacher.js). */
       const small = () => matchMedia("(max-width:900px)").matches ||
-                          document.documentElement.dataset.teacherone === "on";
+                          document.body.classList.contains("tp-full");
       const setOpen = (open) => {
         document.body.classList.toggle("rail-open", open);
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
