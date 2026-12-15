@@ -3,9 +3,7 @@
 
    Loaded after the console's own script and built on top of it: the
    functions here wrap the console's own (show, wait, say, lessonCards and
-   so on) rather than replacing the file they live in. Most of it can be
-   switched off under Settings > Console layout, and switched off it hands
-   straight back to what was there before.
+   so on) rather than replacing the file they live in.
 
      Every screen   one header: the title on the left, its buttons on the
                     right, and Refresh always last in that row
@@ -27,7 +25,6 @@
   "use strict";
   const UI = window.hubUI;
   if (!UI) return;
-  const on = (n) => UI.pref(n);
   const ic = (name, size) => UI.icon(name, size);
 
   /* ================= every screen: one header ================= */
@@ -128,7 +125,10 @@
       bar.insertBefore(toggle, bar.firstChild);
       const scrim = el("div","rail-scrim no-print");
       document.body.appendChild(scrim);
-      const small = () => matchMedia("(max-width:900px)").matches;
+      /* A drawer on a narrow screen, and at any width in the one page trial
+         (onepage-teacher.js). */
+      const small = () => matchMedia("(max-width:900px)").matches ||
+                          document.documentElement.dataset.teacherone === "on";
       const setOpen = (open) => {
         document.body.classList.toggle("rail-open", open);
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
@@ -145,8 +145,13 @@
         if (small() && e.target.closest(".rail-item, .rail-brand")) setOpen(false);
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && document.body.classList.contains("rail-open")){ setOpen(false); toggle.focus(); }
+        if (e.key === "Escape" && document.body.classList.contains("rail-open")){
+          setOpen(false);
+          /* back to the page inside the console, when the menu was opened over one */
+          if (!(window.teacherPage && window.teacherPage.focusFrame())) toggle.focus();
+        }
       });
+      window.consoleMenu = { open: () => setOpen(true), close: () => setOpen(false) };
       matchMedia("(max-width:900px)").addEventListener("change", () => setOpen(false));
     }
     /* the count of waiting password requests follows the one in the top bar */
@@ -167,7 +172,7 @@
     const bar = $("topbar");
     /* Behind the sign-in and the teacher picker as well, since those are
        pop-ups over Home now: the console looks the same all the way in. */
-    const want = on("sidebar") && bar && !bar.hidden;
+    const want = bar && !bar.hidden;
     rail.hidden = !want;
     if (view === "keyView" || view === "whoView") rail.setAttribute("inert", ""); else rail.removeAttribute("inert");
     document.body.classList.toggle("has-rail", !!want);
@@ -198,17 +203,13 @@
   };
 
   /* ================= loading shapes ================= */
-  const baseWaiting = waiting;
   window.waiting = function(what, middle){
-    if (!on("skeletons")) return baseWaiting.apply(this, arguments);
     const d = el("div","skelwrap");
     d.appendChild(UI.skeleton("lines", 4));
     d.appendChild(el("span","sr-only", what || "Loading"));
     return d;
   };
-  const baseWait = wait;
   window.wait = function(box, what, middle){
-    if (!on("skeletons")) return baseWait.apply(this, arguments);
     const b = typeof box === "string" ? $(box) : box;
     if (!b) return null;
     b.innerHTML = "";
@@ -365,9 +366,7 @@
      They could once be dragged into a teacher's own order, kept in that
      browser alone, which put them out of number order for that teacher and
      nobody else. */
-  const baseLessonCards = lessonCards;
   window.lessonCards = function(list, box, opts){
-    if (!on("richCards")) return baseLessonCards.apply(this, arguments);
     opts = opts || {};
     box.innerHTML = "";
     if (!list.length){ box.appendChild(el("p","hint","No lessons here yet, press “+ Build new”.")); return; }
@@ -1030,10 +1029,12 @@
     else box.insertBefore(wrap, box.firstChild);
   };
 
-  /* ================= switching the layout choices ================= */
-  window.addEventListener("hubui", () => {
-    paintRail(current);
-    repaint();
+  /* Something was saved in a builder or marking page shown inside the
+     console, which no longer reloads on the way back, so what a lesson's
+     card says about it is asked for again. */
+  window.addEventListener("hubsaved", () => {
+    stats.clear();
+    try{ Object.keys(sessionStorage).filter(k => k.indexOf("hub_lstat:") === 0).forEach(k => sessionStorage.removeItem(k)); }catch(e){}
   });
   /* the catalogue drawn from this tab's copy has been replaced by the real one */
   window.addEventListener("hubcatalogue", () => {
@@ -1049,6 +1050,10 @@
       else if (v === "hubView") paintYears();
       else if (v === "hubUnitsView") paintHubUnits();
       else if (v === "hubLessonsView") paintHub();
+      else if (v === "hubCompView") paintComponents();
+      else if (v === "hubPointView"){ if (hubStrand) paintPoints(); else paintStrands(); }
+      else if (v === "hubPointLessonsView") paintPointLessons();
+      else if (v === "partsView") paintParts();
       else if (v === "lessonsView") paintLessonGrid();
       else if (v === "studentsView") paintStudents();
       else if (v === "classView") openClass(cls);

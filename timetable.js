@@ -1059,7 +1059,7 @@
     const h = new Date().getHours();
     return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   }
-  function dashOn(){ return !OFFLINE && (!UI || UI.pref("homeDash")); }
+  function dashOn(){ return !OFFLINE; }
   function clearHome(){
     const v = $("homeView");
     if (v) v.classList.remove("homedash");
@@ -1591,9 +1591,6 @@
     if (view === "homeView" || view === "keyView" || view === "whoView") paintHome();
     return out;
   };
-  window.addEventListener("hubui", (e) => {
-    if (e.detail && e.detail.name === "homeDash"){ const d = $("homeDash"); if (d) delete d.dataset.painted; paintHome(); }
-  });
   /* Whatever is on screen already, since the sign-in may have gone up first. */
   if ($("homeView") && !$("homeView").hidden) paintHome();
 

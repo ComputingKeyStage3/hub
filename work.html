@@ -3740,6 +3740,15 @@ window.addEventListener("beforeunload", (e) => {
   e.returnValue = "";
 });
 
+/* Asked by the console when this page is open inside it (onepage-teacher.js):
+   what is open, and whether closing it would lose anything. Marking typed
+   and not saved counts, whichever student it was for. */
+window.teacherPageState = () => {
+  let typed = false;
+  try{ stashDraft(); typed = Object.keys(drafts).length > 0; }catch(e){}
+  return { unsaved: typed || savesQueued.length > 0, name: $("barTitle").textContent };
+};
+
 /* Save on its own waits and says so; Save and next does not wait at all. */
 async function saveFeedback(andNext){
   if ((roster[idx] || {}).guest) return;      // nowhere for it to go

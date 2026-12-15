@@ -30,6 +30,8 @@
 <script src="ui.js"></script>
 <script src="settings.js?v=19.9.3"></script>
 <script src="changelog.js"></script>
+<link rel="stylesheet" href="onepage-teacher.css">
+<script src="onepage-teacher.js"></script>
 </head>
 <body class="console">
 
@@ -1242,60 +1244,8 @@ async function enterConsole(){
     { try{ await loadCatalogue(); }catch(e){} manageLesson(managing); }   // the catalogue has its title
   else forgetManaging();
   nudgeBackup();           // the once-a-week reminder to take a backup
-  whatsNew();
 }
 
-/* ---------- What's new ----------
-   Once per release, and only here, after the key has been accepted and the
-   teacher chosen: over the key box it would be one more thing between a
-   teacher and their class. Noted as seen the moment it is shown, so a
-   refresh, or a second tab, does not bring it back. What goes in it is
-   window.HIGHLIGHTS in changelog.js. */
-const NEWS_SEEN = "hub_news_seen";
-function whatsNew(){
-  const news = window.HIGHLIGHTS;
-  if (OFFLINE || !news || !news.v || !(news.items || []).length) return;
-  try{
-    if (localStorage.getItem(NEWS_SEEN) === news.v) return;
-    localStorage.setItem(NEWS_SEEN, news.v);
-  }catch(e){ return; }   // nowhere to remember it: better never than every time
-  const back = el("div","modal-back");
-  const box = el("div","modal narrow whatsnew");
-  box.setAttribute("role","dialog");
-  box.setAttribute("aria-modal","true");
-  box.setAttribute("aria-labelledby","whatsNewTitle");
-  const head = el("div","whatsnew-head");
-  const title = el("h2","","What's new");
-  title.id = "whatsNewTitle";
-  head.appendChild(title);
-  head.appendChild(el("span","whatsnew-v", "Version " + news.v));
-  box.appendChild(head);
-  const list = el("ul","whatsnew-list");
-  news.items.forEach(it => {
-    const li = el("li","");
-    const ic = el("span","whatsnew-ic");
-    ic.innerHTML = window.hubUI ? window.hubUI.icon(it.icon, 20) : "";
-    li.appendChild(ic);
-    li.appendChild(el("span","", it.text));
-    list.appendChild(li);
-  });
-  box.appendChild(list);
-  const acts = el("div","whatsnew-acts");
-  const more = el("button","btn-ghost","Everything that changed");
-  const ok = el("button","btn-primary","Got it");
-  const close = () => { back.remove(); document.removeEventListener("keydown", onKey); };
-  const onKey = (e) => { if (e.key === "Escape") close(); };
-  ok.addEventListener("click", close);
-  more.addEventListener("click", () => { close(); if ($("logBtn")) $("logBtn").click(); });
-  acts.appendChild(more);
-  acts.appendChild(ok);
-  box.appendChild(acts);
-  back.appendChild(box);
-  back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
-  document.addEventListener("keydown", onKey);
-  document.body.appendChild(back);
-  setTimeout(() => ok.focus(), 30);
-}
 on("whoGo", "click", async () => {
   whoCancel = false;
   meCode = $("whoAmI").value || "";
@@ -1799,9 +1749,14 @@ on("logBtn", "click", () => {
   openModal(box => {
     box.classList.add("changes");
     box.appendChild(el("h2","","What has changed"));
-    box.appendChild(el("p","hint", list.length
-      ? "This console is on v" + list[0].v + "."
-      : "The list of changes could not be loaded."));
+    const onNow = el("p","hint", list.length ? "This console is on " : "The list of changes could not be loaded.");
+    if (list.length){
+      /* Five presses on this number switch the one page trial
+         (onepage-teacher.js) */
+      onNow.appendChild(el("span","changesnow","v" + list[0].v));
+      onNow.appendChild(document.createTextNode("."));
+    }
+    box.appendChild(onNow);
     const wrap = el("div","changelog");
     list.forEach(item => {
       const row = el("div","changerow");

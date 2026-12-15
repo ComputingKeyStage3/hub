@@ -13,7 +13,7 @@
 (function(){
   let on = false;
   try{ on = sessionStorage.getItem("hub_canvas") === "1"; }catch(e){}
-  if (!on || window.parent === window || window.top === window.parent) return;
+  if (!on || window.parent === window || window.parent.parent === window.parent) return;
   if (new URLSearchParams(location.search).get("builder") === null) return;
 
   const up = (data) => {
@@ -209,7 +209,7 @@
      written in, floating above it rather than pushing the page down.
 
      A picture pasted in is uploaded by the builder, which is this frame's
-     top window and holds the sign-in; it is the same function the panel's
+     builder, two pages up (preview.html is between), and holds the sign-in; it is the same function the panel's
      box calls. */
   function makeRich(prose){
     if (prose.__cv) return;
@@ -221,7 +221,7 @@
   function makeRichAt(node, id, field, html, o){
     if (node.__cv || typeof window.richText !== "function") return null;
     node.__cv = true;
-    const top = window.top;
+    const top = window.parent.parent;
     const ed = window.richText(html || "", (out) => {
       remember(id, field, out);
       up({ hubEdit: { id, field, value: out } });
@@ -799,7 +799,7 @@
           said.className = "cv-hint";
           file.addEventListener("change", () => {
             const f = file.files && file.files[0];
-            const top = window.top;
+            const top = window.parent.parent;
             if (!f || !top || typeof top.uploadPicture !== "function") return;
             said.textContent = "Uploading…";
             /* the builder's own upload, which shrinks it and holds the sign-in */

@@ -9,25 +9,8 @@
    wants to know whether the thing they noticed is meant to be there, not a
    full account of the work. */
 
-/* The few things worth telling a teacher about the first time they sign in
-   after a release, shown once in the console's What's new pop-up. A handful
-   of words each: the changelog below is where the detail lives. Change `v`
-   when there is something new to show, and every teacher sees it once more;
-   leave it alone for a fix and nobody is interrupted. `icon` is a name from
-   icons.js. */
-window.HIGHLIGHTS = {
-  v: "15.4",
-  items: [
-    { icon:"calendar", text:"Your timetable on Home" },
-    { icon:"search",   text:"Jump to anything with / or Ctrl+K" },
-    { icon:"open",     text:"Slides and Word documents in lessons" },
-    { icon:"edit",     text:"Photoshop work and Photoshop help tasks" },
-    { icon:"work",     text:"Block coding with Scratch" },
-    { icon:"eye",      text:"A clearer look and a dyslexia friendly font" }
-  ]
-};
-
 window.CHANGES = [
+  { v:"20.4", text:"The console always has its side menu: the old view without it, and the setting that switched to it, have gone. The What's new pop-up no longer appears. A hidden trial opens the lesson builder and marking inside the console, with the side menu behind a three line button." },
   { v:"20.3.4", text:"One page trial: the tabs sit centred in the lesson's own top bar, the page title moves to a line under it, and the move is slower and smoother." },
   { v:"20.3.3", text:"A hidden trial: lessons can open inside the home page, with the tabs moving to the top, for testing before it is switched on for everyone." },
   { v:"20.3.2", text:"The student view opens straight on the student's home page, with no pop-up first, and is moved round by the home page's own tabs." },

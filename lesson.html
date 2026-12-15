@@ -1980,7 +1980,8 @@ const handedOver = handedLesson();
          back instead: the console is already right there underneath. */
       backBit.addEventListener("click", () => {
         try{
-          if (window.top !== window && typeof window.top.mgFullShut === "function"){ window.top.mgFullShut(false); return; }
+          if (window.parent !== window && typeof window.parent.mgFullShut === "function" &&
+              window.frameElement && window.frameElement.closest(".mg-frame")){ window.parent.mgFullShut(false); return; }
         }catch(e){}
         if (window.consoleNav) window.consoleNav.back(); else location.href = "admin.html";
       });
@@ -3320,7 +3321,7 @@ function highlightBlock(id){
    opens it in the builder. Only ever talks to the page it is framed by,
    which is preview.html, passing both ways. preview.html on its own in a tab
    is not in the builder, so that one is left out the way the tab always was. */
-if (builderParam !== null && window.parent && window.parent !== window && window.top !== window.parent){
+if (builderParam !== null && window.parent && window.parent !== window && window.parent.parent !== window.parent){
   document.documentElement.classList.add("inbuilder");
   window.addEventListener("message", (e) => {
     if (e.source !== window.parent) return;
@@ -7665,14 +7666,15 @@ function teacherHere(){
   if (!spectate) return false;
   /* The builder's own preview is the person building the lesson, whatever
      their sign-in looks like from in here. It is in the builder's panel,
-     with author.html at the top (preview.html sits between the two), or it
+     with author.html two pages up (preview.html sits between the two, and
+     the console may be above them both in the one page trial), or it
      has been popped out into a tab of its own, with preview.html at the
      top. That tab is opened with noopener, so it starts with no sign-in of
      its own: asked for one, a teacher who had signed in with a code from
      their authenticator, which keeps no key in the browser, got a preview
      with no teacher view at all. */
   if (builderParam !== null){
-    try{ if (window.top !== window && /(author|preview)\.html$/i.test(window.top.location.pathname)) return true; }
+    try{ if (window.parent !== window && /(author|preview)\.html$/i.test(window.parent.parent.location.pathname)) return true; }
     catch(e){}
   }
   try{

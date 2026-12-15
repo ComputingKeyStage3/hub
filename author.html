@@ -784,6 +784,11 @@ try{
     return "";
   });
 }catch(e){}
+/* Asked by the console when the builder is open inside it (onepage-teacher.js):
+   what is open, and whether closing it would lose anything. Compared with
+   the lesson as it was opened, the way the words beside Save are, because
+   dirty is also set by a lesson being tidied as it opens. */
+window.teacherPageState = () => ({ unsaved: savedJson === null ? dirty : lessonJson() !== savedJson, id: lesson.savedAs || "", name: lesson.title || "New lesson" });
 /* clear any draft left by an older version */
 try{ localStorage.removeItem("hub_builder"); }catch(e){}
 /* Older drafts kept tasks loose at the top level, and quizzes had a single
