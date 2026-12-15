@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.3.3", text:"A hidden trial: lessons can open inside the home page, with the tabs moving to the top, for testing before it is switched on for everyone." },
   { v:"20.3.2", text:"The student view opens straight on the student's home page, with no pop-up first, and is moved round by the home page's own tabs." },
   { v:"20.3.1", text:"The student view shows every unit's revision notes, Years 7 to 9, rather than only the ones its example lessons had reached." },
   { v:"20.3", text:"See the site as a student: the two arrows button in the top bar opens a pretend student with an open lesson, a finished one, a marked practical and test, home learning to do and handed in, and the Revision tab. Opening the Revision tab straight from a link no longer stops the home page loading properly." },

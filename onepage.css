@@ -1,0 +1,47 @@
+/* One page (trial): see onepage.js. Every rule starts from body.op-in or an
+   op- class, so with the trial off none of this matches anything, and it
+   sits in its own file so nothing appended to style.css later can beat it
+   by accident. The tab bar is matched by its id, which outranks every
+   .tabs rule in style.css whatever order they load in. */
+
+:root{ --op-bar: 52px; }
+
+body.op-in{ overflow:hidden; }
+
+body.op-in #tabs{
+  position:fixed; top:0; left:0; right:0; z-index:60;
+  margin:0; height:var(--op-bar); box-sizing:border-box;
+  padding:6px 12px; gap:6px;
+  background:var(--panel); border-bottom:1px solid var(--line);
+  flex-wrap:nowrap; overflow-x:auto; align-items:center;
+}
+body.op-in #tabs button{ font-size:var(--text-sm, 14px); padding:6px 12px; white-space:nowrap; flex:none; }
+/* On a phone the four words do not fit in one strip above a lesson, so the
+   icons stand for them there. The words are kept for screen readers. */
+@media (max-width:640px){
+  :root{ --op-bar: 58px; }
+  body.op-in #tabs{ padding:6px 8px; }
+  body.op-in #tabs button:not(#refTab){ flex:1 1 0; flex-direction:row; justify-content:center; min-height:44px; }
+  body.op-in #tabs button span:not([data-icon]){
+    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+  }
+}
+/* Nothing to check for while a lesson is open: the list is out of sight. */
+body.op-in #tabs #refTab{ display:none; }
+
+#opHolder{ display:none; }
+body.op-in #opHolder{
+  display:block; position:fixed; left:0; right:0; z-index:50;
+  top:var(--op-bar);
+  height:calc(100vh - var(--op-bar));
+  height:calc(100dvh - var(--op-bar));
+  background:var(--bg);
+}
+.op-frame{ display:none; width:100%; height:100%; border:0; }
+.op-frame.on{ display:block; }
+
+.op-note{
+  position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%);
+  z-index:100; padding:10px 16px; border-radius:var(--rad-sm, 8px);
+  background:var(--panel-2); color:var(--text); border:1px solid var(--amber);
+}
