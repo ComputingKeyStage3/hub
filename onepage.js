@@ -12,9 +12,10 @@
    lesson to last week's feedback and back finds today's lesson exactly where
    it was left, typing and scroll included.
 
-   Home stays on screen while a lesson loads out of sight over it, with a
-   line along the top to say something is happening. Once the lesson has been
-   drawn it fades in and the tabs travel up to its bar, both at once. */
+   Home stays on screen while a lesson loads out of sight over it, and the
+   card that was pressed fills up meanwhile. Once the lesson has been drawn
+   the card grows into it as the tabs travel up to its bar, both at once, and
+   going home shrinks it back (onepage-grow.js). */
 (function(){
   "use strict";
   const KEY = "hub_onepage";
@@ -56,15 +57,14 @@
     return holder;
   }
 
-  /* The fades are element.animate for the same reason the tabs' move is. */
-  const FADE_MS = 260;
   const WAIT_MS = 6000;     // then it is shown as it is, its own dots and all
-  const TELL_MS = 150;      // a lesson quicker than this needs no line
-  function fade(node, from, to, then){
-    try{ node.animate([{ opacity: from }, { opacity: to }], { duration: FADE_MS, easing: "ease-out", fill: "both" })
-           .onfinish = function(){ this.cancel(); }; }catch(e){}
-    /* a timer, not the animation's own finish, which a hidden tab never gets */
-    setTimeout(then, FADE_MS - 20);
+  const TELL_MS = 150;      // a lesson quicker than this needs no fill
+  const SHADE_Z = 49;       // under the lessons (onepage.css)
+  /* The card a lesson was opened from, looked for again each time because
+     the list is drawn afresh as often as not. */
+  function cardOf(entry){
+    return Array.from(document.querySelectorAll("a[href]")).find(a =>
+      a.getAttribute("href") === entry.url && a.getClientRects().length) || null;
   }
   function drawn(frame){
     try{
@@ -148,6 +148,7 @@
   function stopWaiting(entry){
     clearInterval(entry.timer);
     if (entry.line){ entry.line.remove(); entry.line = null; }
+    if (entry.fill){ entry.fill.drop(); entry.fill = null; }
     document.body.classList.remove("op-wait");
     pending = null;
   }
@@ -173,11 +174,19 @@
     const began = Date.now();
     entry.timer = setInterval(() => {
       const waited = Date.now() - began;
-      if (waited > TELL_MS && !entry.line) entry.line = loadingLine();
+      /* the line is for a lesson with no card in sight: a refresh, or Forward */
+      if (waited > TELL_MS && !entry.line && !entry.fill){
+        entry.fill = showing ? null : window.pageGrow.fill(cardOf(entry));
+        if (!entry.fill) entry.line = loadingLine();
+      }
       if (!drawn(entry.frame) && waited < WAIT_MS) return;
-      stopWaiting(entry);
-      watch(entry);
-      reveal(entry);
+      clearInterval(entry.timer);
+      if (entry.fill) entry.fill.finish();
+      entry.timer = window.pageGrow.ready(entry.frame, () => {
+        stopWaiting(entry);
+        watch(entry);
+        reveal(entry);
+      });
     }, 50);
   }
   /* The lesson page can name itself after it is drawn, and its bar changes
@@ -202,7 +211,7 @@
     entry.frame.classList.add("on");
     if (was) fitBar(entry);
     else moveBar(() => { leaveGap(true); document.body.classList.add("op-in"); fitBar(entry); });
-    fade(entry.frame, 0, 1, () => {
+    window.pageGrow.open(entry.frame, was ? null : cardOf(entry), SHADE_Z, () => {
       if (was && showing === entry) was.frame.classList.remove("on");
     });
     try{ document.title = entry.frame.contentDocument.title || document.title; }catch(e){}
@@ -245,13 +254,30 @@
     const was = showing;
     showing = null;
     was.frame.inert = true;
-    fade(was.frame, 1, 0, () => { if (showing !== was) was.frame.classList.remove("on"); });
     moveBar(() => { document.body.classList.remove("op-in"); leaveGap(false); });
+    /* After the tab that was pressed has changed the list, so the lesson does
+       not shrink towards a card on its way out. */
+    setTimeout(() => {
+      if (showing === was) return;
+      window.pageGrow.shut(was.frame, cardOf(was), SHADE_Z, () => {
+        if (showing !== was) was.frame.classList.remove("on");
+        if (!showing && !pending) lookAgain();
+      });
+    }, 0);
     document.title = homeTitle;
     if (!fromHistory) history.pushState({ op: null }, "", tab ? "index.html?tab=" + tab : "index.html");
     if (tab) pickTab(tab);
-    /* A lesson just finished may have moved to Past, so look again, quietly. */
-    try{ const r = document.getElementById("refTab"); if (r && !r.hidden) r.click(); }catch(e){}
+    /* A lesson just finished may have moved to Past, so look again, quietly,
+       once the lesson is back in its card: the list being drawn afresh under
+       it took that card away. */
+    function lookAgain(){
+      try{
+        const r = document.getElementById("refTab");
+        window.hubOnePage.quiet = true;
+        if (r && !r.hidden) r.click();
+      }catch(e){}
+      window.hubOnePage.quiet = false;
+    }
   }
   function pickTab(tab){
     const id = { lessons:"tabLessons", results:"tabResults", homework:"tabHome", practice:"tabPractice" }[tab];

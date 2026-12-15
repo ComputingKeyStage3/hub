@@ -66,22 +66,14 @@
   }
 
   /* ---------- putting a page up and taking it away ----------
-     The console stays on screen while the page loads out of sight above it,
-     with a line along the top to say something is happening, and the page
-     fades in once it has been drawn. Shown as it loaded, it was a blank
-     sheet, then the page's own dots, then the page: the flash this trial
-     exists to be rid of.
-
-     The fades are element.animate, because style.css stops every CSS
-     transition for reduced motion and every school machine asks for that. */
-  const FADE_MS = 180;
+     The console stays on screen while the page loads out of sight above it.
+     The card or row that was pressed fills up meanwhile and then grows into
+     the page (onepage-grow.js). Shown as it loaded, it was a blank sheet,
+     then the page's own dots, then the page: the flash this trial exists to
+     be rid of. */
+  const SHADE_Z = 69;         // under the page (onepage-teacher.css)
   const WAIT_MS = 6000;       // then it is shown as it is, its own dots and all
-  const TELL_MS = 150;        // a page quicker than this needs no line
-  function fade(node, from, to, then){
-    try{ node.animate([{ opacity: from }, { opacity: to }], { duration: FADE_MS, easing: "ease-out", fill: "both" }); }catch(e){}
-    /* a timer, not the animation's own finish, which a hidden tab never gets */
-    setTimeout(then, FADE_MS + 20);
-  }
+  const TELL_MS = 150;        // a page quicker than this needs no fill
   /* Has this page finished drawing, the lesson in any frame of its own
      included? */
   const WAITING = ".loadscreen:not([hidden]), #loadPane:not([hidden]), .lpv-wait:not([hidden])";
@@ -99,7 +91,7 @@
     }catch(e){ return true; }
   }
 
-  function put(url, fromHistory){
+  function put(url, fromHistory, card){
     const page = pageOf(url);
     const last = showing;
     if (!last) consoleTitle = document.title;
@@ -108,7 +100,10 @@
     frame.className = "tp-frame";
     frame.title = page.label;
     frame.setAttribute("allow", "fullscreen");
-    const entry = showing = { url: url, label: page.label, full: page.full, frame: frame, layer: layer, last: last };
+    const entry = showing = { url: url, label: page.label, full: page.full, frame: frame, layer: layer, last: last,
+      /* the card this page goes back to: one opened from another page goes
+         back to the card that one came from */
+      card: last ? last.card : card || null };
     layer.appendChild(frame);
     document.body.appendChild(layer);
     frame.src = url;
@@ -116,8 +111,14 @@
     const began = Date.now();
     entry.timer = setInterval(() => {
       const waited = Date.now() - began;
-      if (waited > TELL_MS && !entry.line) entry.line = loadingLine();
-      if (drawn(frame, 0) || waited > WAIT_MS) reveal(entry);
+      if (waited > TELL_MS && !entry.line && !entry.fill){
+        entry.fill = last ? null : window.pageGrow.fill(entry.card);
+        if (!entry.fill) entry.line = loadingLine();
+      }
+      if (!drawn(frame, 0) && waited < WAIT_MS) return;
+      clearInterval(entry.timer);
+      if (entry.fill) entry.fill.finish();
+      entry.timer = window.pageGrow.ready(layer, () => reveal(entry));
     }, 50);
     if (!fromHistory) step({ tp: url });
   }
@@ -137,6 +138,7 @@
   function stopWaiting(entry){
     clearInterval(entry.timer);
     if (entry.line) entry.line.remove();
+    if (entry.fill) entry.fill.drop();
     document.body.classList.remove("tp-wait");
   }
   function reveal(entry){
@@ -144,7 +146,7 @@
     if (showing !== entry) return;
     entry.layer.classList.add("on");
     document.body.classList.toggle("tp-full", entry.full);
-    fade(entry.layer, 0, 1, () => {
+    window.pageGrow.open(entry.layer, entry.last ? null : entry.card, SHADE_Z, () => {
       if (entry.last){ entry.last.layer.remove(); entry.last = null; }
       /* only now is the console out of sight behind it */
       if (showing === entry) document.body.classList.add("tp-in");
@@ -170,7 +172,7 @@
       if (!x) return;
       if (!x.layer.classList.contains("on")){ x.layer.remove(); return; }
       x.layer.classList.add("going");
-      fade(x.layer, 1, 0, () => x.layer.remove());
+      window.pageGrow.shut(x.layer, x.card, SHADE_Z, () => x.layer.remove());
     });
   }
 
@@ -192,12 +194,13 @@
 
   async function go(url){
     if (showing && showing.url === url) return;
+    const card = window.pageGrow.pressed();      // asked before anything else is pressed
     /* A pop-up has its own step in the history, and closing one is only over
        when that step has been stepped off. */
     const from = lastManaged();
     if (!$("tmodal").hidden) await closeModal();
     if (!showing) managing = from;
-    leaving(() => put(url));
+    leaving(() => put(url, false, card));
   }
   /* Back to whichever console screen the page was opened from. */
   function home(){

@@ -24,6 +24,7 @@
 <script src="revise/units.js"></script>
 <script src="gcse-home.js"></script>
 <link rel="stylesheet" href="onepage.css">
+<script src="onepage-grow.js"></script>
 <script src="onepage.js"></script>
 </head>
 <body>
@@ -279,6 +280,9 @@ function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.c
 function wait(box, what){
   const b = typeof box === "string" ? $(box) : box;
   if (!b) return null;
+  /* Looked at again behind a student's back (onepage.js): what is there
+     stays until there is something to put in its place. */
+  if (window.hubOnePage && window.hubOnePage.quiet && b.children.length) return b;
   b.innerHTML = "";
   const d = el("div","loading mid");
   const dots = el("div","load-dots");

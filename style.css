@@ -6904,6 +6904,14 @@ body.has-rail #pwBtn, body.has-rail #keepBtn, body.has-rail #logBtn{display:none
 .consoleback{display:inline-flex; align-items:center; gap:6px; flex:none; padding:6px 12px 6px 9px; font-weight:700}
 .consoleback .hi{flex:none}
 @media (max-width:700px){ .consoleback{padding:6px 8px} .consoleback-words{display:none} }
+/* The card that was pressed, filling while its page loads, and the shade
+   behind a page growing out of it (onepage-grow.js, the one page trials).
+   No arriving fade on either: they are put straight into body. */
+.pg-fill{position:fixed; z-index:48; overflow:hidden; pointer-events:none}
+.pg-fill i{position:absolute; left:0; right:0; bottom:0; height:4px; background:var(--amber); transform:scaleX(0); transform-origin:left}
+.pg-fill.light i{background:#fff}
+.pg-shade{position:fixed; inset:0; pointer-events:none; background:rgba(16, 24, 40, .22)}
+body > .pg-fill, body > .pg-shade{animation:none !important}
 /* The same way back in the one page trial, as the site's logo (teacher.js). */
 .homebar .tp-menu{flex:none}
 .homebar .tp-brand{display:inline-flex; align-items:center; flex:none; padding:4px; border:0;
