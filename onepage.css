@@ -1,47 +1,83 @@
-/* One page (trial): see onepage.js. Every rule starts from body.op-in or an
-   op- class, so with the trial off none of this matches anything, and it
-   sits in its own file so nothing appended to style.css later can beat it
-   by accident. The tab bar is matched by its id, which outranks every
-   .tabs rule in style.css whatever order they load in. */
+/* One page (trial): see onepage.js. Loaded by both pages. Every rule starts
+   from body.op-in (the home page with a lesson open) or html.in-shell (the
+   lesson page inside it), so with the trial off none of this matches
+   anything. The tab bar is matched by its id, which outranks every .tabs
+   rule in style.css whatever order they load in.
 
-:root{ --op-bar: 52px; }
+   There is one bar on screen, not two. The home page's tabs are laid over
+   the middle of the lesson's own top bar, which keeps that middle empty for
+   them (--op-tabs-w, set by onepage.js from the tabs' real width). The page
+   title and subtitle that used to sit there move to a line of their own
+   under it, inside the same bar. */
 
+/* ---- the home page, with a lesson open ---- */
 body.op-in{ overflow:hidden; }
 
 body.op-in #tabs{
-  position:fixed; top:0; left:0; right:0; z-index:60;
-  margin:0; height:var(--op-bar); box-sizing:border-box;
-  padding:6px 12px; gap:6px;
-  background:var(--panel); border-bottom:1px solid var(--line);
-  flex-wrap:nowrap; overflow-x:auto; align-items:center;
+  position:fixed; z-index:60; margin:0 auto;
+  left:0; right:0; width:max-content; max-width:100%;
+  top:var(--op-tabs-top, 8px);
+  background:none; border:0; padding:0;
+  flex-wrap:nowrap; align-items:center;
 }
-body.op-in #tabs button{ font-size:var(--text-sm, 14px); padding:6px 12px; white-space:nowrap; flex:none; }
-/* On a phone the four words do not fit in one strip above a lesson, so the
-   icons stand for them there. The words are kept for screen readers. */
-@media (max-width:640px){
-  :root{ --op-bar: 58px; }
-  body.op-in #tabs{ padding:6px 8px; }
-  body.op-in #tabs button:not(#refTab){ flex:1 1 0; flex-direction:row; justify-content:center; min-height:44px; }
-  body.op-in #tabs button span:not([data-icon]){
-    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
-  }
-}
+body.op-in #tabs{ gap:4px; }
+body.op-in #tabs button{ white-space:nowrap; flex:none; font-size:var(--text-sm); padding:6px 12px; }
+/* The time the work was saved gives way to the tabs before the lesson's
+   name does: Save already says Saved. */
+@media (max-width:1279px){ html.in-shell .topbar .savetime{ display:none; } }
 /* Nothing to check for while a lesson is open: the list is out of sight. */
 body.op-in #tabs #refTab{ display:none; }
 
 #opHolder{ display:none; }
 body.op-in #opHolder{
-  display:block; position:fixed; left:0; right:0; z-index:50;
-  top:var(--op-bar);
-  height:calc(100vh - var(--op-bar));
-  height:calc(100dvh - var(--op-bar));
+  display:block; position:fixed; inset:0; z-index:50;
+  height:100vh; height:100dvh;
   background:var(--bg);
 }
-.op-frame{ display:none; width:100%; height:100%; border:0; }
+/* A bar where the lesson's will be, while the lesson is still loading, so
+   the tabs land on something. The frame covers it once it is drawn. */
+body.op-in #opHolder::before{
+  content:""; position:absolute; top:0; left:0; right:0; height:62px; z-index:-1;
+  background:var(--bar, var(--panel)); border-bottom:1px solid var(--line);
+}
+@media (max-width:640px){ body.op-in #opHolder::before{ height:112px; } }
+.op-frame{ position:relative; display:none; width:100%; height:100%; border:0; }
 .op-frame.on{ display:block; }
 
 .op-note{
   position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%);
   z-index:100; padding:10px 16px; border-radius:var(--rad-sm, 8px);
   background:var(--panel-2); color:var(--text); border:1px solid var(--amber);
+}
+
+/* ---- the lesson page, inside the home page ---- */
+/* The Lessons tab is the way home now, so Home shrinks to the logo. It
+   still goes home: the logo is the button. */
+html.in-shell .topbar .home > span,
+html.in-shell .topbar .bar-start > .sep{ display:none; }
+
+@media (min-width:641px){
+  html.in-shell .topbar{ flex-wrap:wrap; row-gap:0; }
+  html.in-shell .topbar > .bar-start{ order:0; }
+  html.in-shell .topbar::before{ content:""; order:1; flex:0 0 var(--op-tabs-w, 420px); height:46px; }
+  html.in-shell .topbar > .bar-finish{ order:2; }
+  html.in-shell .topbar > #brief{
+    order:3; flex:1 0 100%; max-width:none; text-align:center;
+    padding:0 0 6px; display:flex; background:none; border:0; box-shadow:none; border-radius:0; justify-content:center; align-items:baseline; gap:10px;
+  }
+  html.in-shell .topbar > #brief[hidden]{ display:none; }
+  html.in-shell .topbar > #brief h2{ font-size:var(--text-sm); }
+  html.in-shell .topbar > #brief p{ font-size:var(--text-sm); color:var(--muted); margin:0; }
+}
+
+/* A phone has no room for tabs beside Save, so the tabs take the bar's first
+   row and the lesson's own row sits under them, still one bar. The words go
+   and the icons stand for them; screen readers still hear the words. */
+@media (max-width:640px){
+  body.op-in #tabs{ left:0; right:0; width:auto; justify-content:center; gap:6px; padding:0 8px; }
+  body.op-in #tabs button:not(#refTab){ flex:1 1 0; max-width:72px; justify-content:center; min-height:44px; flex-direction:row; }
+  body.op-in #tabs button span:not([data-icon]){
+    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+  }
+  html.in-shell .topbar{ padding-top:56px; }
 }

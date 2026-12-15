@@ -54,21 +54,46 @@
      strip. Measured before and after the class changes and played with
      element.animate, because style.css stops every CSS transition for
      reduced motion and every school machine asks for reduced motion. */
+  /* Each tab is moved on its own from where it was to where it lands, so the
+     row stays centred all the way rather than sliding in from the left.
+     Transforms only: they run off the main thread, which matters because a
+     lesson page starting up is the busiest thing this site does. */
+  const MOVE_MS = 560;
   function moveBar(change){
     const bar = document.getElementById("tabs");
     if (!bar || bar.hidden){ change(); return; }
-    const before = bar.getBoundingClientRect();
+    const buttons = [...bar.querySelectorAll("button")];
+    const before = buttons.map(b => b.getBoundingClientRect());
     change();
-    const after = bar.getBoundingClientRect();
-    const dx = before.left - after.left, dy = before.top - after.top;
-    const sx = before.width / (after.width || 1);
+    buttons.forEach((b, i) => {
+      const a = b.getBoundingClientRect(), was = before[i];
+      if (!a.width || !was.width) return;
+      const dx = was.left + was.width / 2 - (a.left + a.width / 2);
+      const dy = was.top + was.height / 2 - (a.top + a.height / 2);
+      try{
+        b.animate([
+          { transform: `translate(${dx}px,${dy}px) scale(${was.width / a.width},${was.height / a.height})` },
+          { transform: "none" }
+        ], { duration: MOVE_MS, delay: i * 25, easing: "cubic-bezier(.45,0,.2,1)", fill: "backwards" });
+      }catch(e){}
+    });
+  }
+  /* The lesson's bar keeps its middle free for the tabs, as wide as they
+     really are, and the tabs sit on the middle of its first row. */
+  function fitBar(entry){
+    const bar = document.getElementById("tabs");
     try{
-      bar.animate([
-        { transform: `translate(${dx}px,${dy}px) scale(${sx},1)`, transformOrigin: "0 0" },
-        { transform: "none", transformOrigin: "0 0" }
-      ], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" });
+      const doc = entry.frame.contentDocument;
+      if (!bar || !doc || !doc.documentElement.classList.contains("in-shell")) return;
+      doc.documentElement.style.setProperty("--op-tabs-w", (bar.offsetWidth + 24) + "px");
+      if (innerWidth <= 640){ document.body.style.removeProperty("--op-tabs-top"); return; }
+      const start = doc.querySelector(".topbar > .bar-start");
+      if (!start) return;
+      const r = start.getBoundingClientRect();
+      document.body.style.setProperty("--op-tabs-top", Math.round(r.top + r.height / 2 - bar.offsetHeight / 2) + "px");
     }catch(e){}
   }
+  window.addEventListener("resize", () => { if (showing) fitBar(showing); });
 
   function lessonIdOf(url){
     try{ return new URL(url, location.href).searchParams.get("id"); }catch(e){ return null; }
@@ -80,8 +105,11 @@
       const frame = document.createElement("iframe");
       frame.className = "op-frame";
       frame.title = "Lesson";
-      frame.src = url;
       entry = { url, frame };
+      /* The lesson starts loading once the tabs have finished moving. A
+         lesson page starting up in the same moment is what made the first
+         move stutter. */
+      setTimeout(() => { frame.src = url; }, showing ? 0 : MOVE_MS + 40);
       makeHolder().appendChild(frame);
       /* The lesson page names itself once its lesson has arrived, after its
          load event, so the title is watched rather than read once. */
@@ -91,6 +119,9 @@
           const copy = () => { if (showing === entry) document.title = doc.title; };
           new MutationObserver(copy).observe(doc.head, { subtree: true, childList: true, characterData: true });
           copy();
+          fitBar(entry);
+          new ResizeObserver(() => { if (showing === entry) fitBar(entry); }).observe(doc.querySelector(".topbar") || doc.body);
+          frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
         }catch(e){}
       });
       while (frames.length >= KEEP){
@@ -106,7 +137,11 @@
     frames.forEach(f => f.frame.classList.toggle("on", f === entry));
     const was = showing;
     showing = entry;
-    if (!was) moveBar(() => document.body.classList.add("op-in"));
+    if (!was){
+      moveBar(() => document.body.classList.add("op-in"));
+      try{ holder.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE_MS * 0.6 }); }catch(e){}
+    }
+    if (entry.frame.src) fitBar(entry);
     try{ document.title = entry.frame.contentDocument.title || document.title; }catch(e){}
     if (!fromHistory){
       const id = lessonIdOf(url);

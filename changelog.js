@@ -28,6 +28,7 @@ window.HIGHLIGHTS = {
 };
 
 window.CHANGES = [
+  { v:"20.3.4", text:"One page trial: the tabs sit centred in the lesson's own top bar, the page title moves to a line under it, and the move is slower and smoother." },
   { v:"20.3.3", text:"A hidden trial: lessons can open inside the home page, with the tabs moving to the top, for testing before it is switched on for everyone." },
   { v:"20.3.2", text:"The student view opens straight on the student's home page, with no pop-up first, and is moved round by the home page's own tabs." },
   { v:"20.3.1", text:"The student view shows every unit's revision notes, Years 7 to 9, rather than only the ones its example lessons had reached." },
