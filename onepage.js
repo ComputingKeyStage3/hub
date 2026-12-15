@@ -10,7 +10,11 @@
 
    Frames are kept once opened, up to KEEP of them, so going from today's
    lesson to last week's feedback and back finds today's lesson exactly where
-   it was left, typing and scroll included. */
+   it was left, typing and scroll included.
+
+   Home stays on screen while a lesson loads out of sight over it, with a
+   line along the top to say something is happening. Once the lesson has been
+   drawn it fades in and the tabs travel up to its bar, both at once. */
 (function(){
   "use strict";
   const KEY = "hub_onepage";
@@ -24,6 +28,7 @@
     const now = !on();
     try{ now ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY); }catch(e){}
     note(now ? "One page trial is on" : "One page trial is off");
+    if (!now) dropAll();
   }
   function note(text){
     const n = document.createElement("div");
@@ -40,6 +45,7 @@
 
   const frames = [];        // { url, frame }, most recently used last
   let showing = null;       // the entry on screen, or null for home
+  let pending = null;       // the entry still loading, with whatever was there still on screen
   let holder = null;
 
   function makeHolder(){
@@ -48,6 +54,37 @@
     holder.id = "opHolder";
     document.body.appendChild(holder);
     return holder;
+  }
+
+  /* The fades are element.animate for the same reason the tabs' move is. */
+  const FADE_MS = 260;
+  const WAIT_MS = 6000;     // then it is shown as it is, its own dots and all
+  const TELL_MS = 150;      // a lesson quicker than this needs no line
+  function fade(node, from, to, then){
+    try{ node.animate([{ opacity: from }, { opacity: to }], { duration: FADE_MS, easing: "ease-out", fill: "both" })
+           .onfinish = function(){ this.cancel(); }; }catch(e){}
+    /* a timer, not the animation's own finish, which a hidden tab never gets */
+    setTimeout(then, FADE_MS - 20);
+  }
+  function drawn(frame){
+    try{
+      const doc = frame.contentDocument;
+      if (!doc || doc.readyState === "loading" || doc.URL === "about:blank") return false;
+      const wait = doc.getElementById("loadScreen");
+      return !!doc.getElementById("stage") && !!wait && wait.hidden;
+    }catch(e){ return true; }
+  }
+  function loadingLine(){
+    const line = document.createElement("div");
+    line.className = "op-line";
+    line.setAttribute("role", "status");
+    line.innerHTML = '<span class="sr-only">Loading</span><i></i>';
+    document.body.appendChild(line);
+    try{
+      line.querySelector("i").animate([{ transform:"translateX(-100%)" }, { transform:"translateX(350%)" }],
+        { duration: 1100, iterations: Infinity, easing: "ease-in-out" });
+    }catch(e){}
+    return line;
   }
 
   /* The tab bar travels from where it sits on the home page to the top
@@ -99,62 +136,117 @@
     try{ return new URL(url, location.href).searchParams.get("id"); }catch(e){ return null; }
   }
 
+  function make(url){
+    const frame = document.createElement("iframe");
+    frame.className = "op-frame";
+    frame.title = "Lesson";
+    const entry = { url, frame };
+    frame.src = url;
+    makeHolder().appendChild(frame);
+    return entry;
+  }
+  function stopWaiting(entry){
+    clearInterval(entry.timer);
+    if (entry.line){ entry.line.remove(); entry.line = null; }
+    document.body.classList.remove("op-wait");
+    pending = null;
+  }
+  function giveUp(){
+    if (!pending) return;
+    const entry = pending;
+    stopWaiting(entry);
+    entry.frame.remove();
+  }
+
   function open(url, fromHistory){
-    let entry = frames.find(f => f.url === url);
-    if (!entry){
-      const frame = document.createElement("iframe");
-      frame.className = "op-frame";
-      frame.title = "Lesson";
-      entry = { url, frame };
-      /* The lesson starts loading once the tabs have finished moving. A
-         lesson page starting up in the same moment is what made the first
-         move stutter. */
-      setTimeout(() => { frame.src = url; }, showing ? 0 : MOVE_MS + 40);
-      makeHolder().appendChild(frame);
-      /* The lesson page names itself once its lesson has arrived, after its
-         load event, so the title is watched rather than read once. */
-      frame.addEventListener("load", () => {
-        try{
-          const doc = frame.contentDocument;
-          const copy = () => { if (showing === entry) document.title = doc.title; };
-          new MutationObserver(copy).observe(doc.head, { subtree: true, childList: true, characterData: true });
-          copy();
-          fitBar(entry);
-          new ResizeObserver(() => { if (showing === entry) fitBar(entry); }).observe(doc.querySelector(".topbar") || doc.body);
-          frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
-        }catch(e){}
-      });
-      while (frames.length >= KEEP){
-        /* The oldest goes, never the one on screen. Taking the frame out
-           of the page unloads it, which is when the lesson page saves on
-           its own way out. */
-        const i = frames.findIndex(f => f !== showing);
-        if (i < 0) break;
-        frames.splice(i, 1)[0].frame.remove();
-      }
-    } else frames.splice(frames.indexOf(entry), 1);
-    frames.push(entry);
-    frames.forEach(f => f.frame.classList.toggle("on", f === entry));
-    const was = showing;
-    showing = entry;
-    if (!was){
-      moveBar(() => document.body.classList.add("op-in"));
-      try{ holder.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOVE_MS * 0.6 }); }catch(e){}
-    }
-    if (entry.frame.src) fitBar(entry);
-    try{ document.title = entry.frame.contentDocument.title || document.title; }catch(e){}
+    if (pending && pending.url === url) return;
+    giveUp();
+    if (showing && showing.url === url) return;
     if (!fromHistory){
       const id = lessonIdOf(url);
       history.pushState({ op: url }, "", "index.html?lesson=" + encodeURIComponent(id || ""));
     }
+    const kept = frames.find(f => f.url === url);
+    if (kept){ reveal(kept); return; }
+    const entry = pending = make(url);
+    document.body.classList.add("op-wait");
+    const began = Date.now();
+    entry.timer = setInterval(() => {
+      const waited = Date.now() - began;
+      if (waited > TELL_MS && !entry.line) entry.line = loadingLine();
+      if (!drawn(entry.frame) && waited < WAIT_MS) return;
+      stopWaiting(entry);
+      watch(entry);
+      reveal(entry);
+    }, 50);
+  }
+  /* The lesson page can name itself after it is drawn, and its bar changes
+     height from page to page, so both are watched rather than read once. */
+  function watch(entry){
+    try{
+      const doc = entry.frame.contentDocument;
+      new MutationObserver(() => { if (showing === entry) document.title = doc.title; })
+        .observe(doc.head, { subtree: true, childList: true, characterData: true });
+      new ResizeObserver(() => { if (showing === entry) fitBar(entry); }).observe(doc.querySelector(".topbar") || doc.body);
+    }catch(e){}
+  }
+  function reveal(entry){
+    const was = showing;
+    showing = entry;
+    const at = frames.indexOf(entry);
+    if (at >= 0) frames.splice(at, 1);
+    frames.push(entry);
+    /* Last in the holder is on top, but moving a frame in the page would
+       load it again, so the one arriving is lifted instead. */
+    frames.forEach(f => { f.frame.style.zIndex = f === entry ? 2 : 1; f.frame.inert = f !== entry; });
+    entry.frame.classList.add("on");
+    if (was) fitBar(entry);
+    else moveBar(() => { leaveGap(true); document.body.classList.add("op-in"); fitBar(entry); });
+    fade(entry.frame, 0, 1, () => {
+      if (was && showing === entry) was.frame.classList.remove("on");
+    });
+    try{ document.title = entry.frame.contentDocument.title || document.title; }catch(e){}
     try{ entry.frame.focus(); }catch(e){}
+    while (frames.length > KEEP){
+      /* The oldest goes. Taking the frame out of the page unloads it, which
+         is when the lesson page saves on its own way out. */
+      const i = frames.findIndex(f => f !== showing && f !== was);
+      if (i < 0) break;
+      frames.splice(i, 1)[0].frame.remove();
+    }
+  }
+  /* The tabs leaving for the top would let everything under them jump up,
+     and the scroll bar going would shift it sideways, both seen through the
+     fade. Their room is kept for them until they are back. */
+  function leaveGap(out){
+    const bar = document.getElementById("tabs");
+    const old = document.getElementById("opGap");
+    if (old) old.remove();
+    document.body.style.paddingRight = "";
+    if (!out || !bar || bar.hidden) return;
+    const look = getComputedStyle(bar);
+    const gap = document.createElement("div");
+    gap.id = "opGap";
+    gap.style.height = bar.offsetHeight + "px";
+    gap.style.margin = look.marginTop + " 0 " + look.marginBottom;
+    const scroll = innerWidth - document.documentElement.clientWidth;
+    if (scroll > 0) document.body.style.paddingRight = scroll + "px";
+    bar.parentNode.insertBefore(gap, bar);
   }
 
   function home(fromHistory, tab){
-    if (!showing){ if (tab) pickTab(tab); return; }
+    const waiting = !!pending;
+    giveUp();
+    if (!showing){
+      if (waiting && !fromHistory) history.pushState({ op: null }, "", tab ? "index.html?tab=" + tab : "index.html");
+      if (tab) pickTab(tab);
+      return;
+    }
+    const was = showing;
     showing = null;
-    frames.forEach(f => f.frame.classList.remove("on"));
-    moveBar(() => document.body.classList.remove("op-in"));
+    was.frame.inert = true;
+    fade(was.frame, 1, 0, () => { if (showing !== was) was.frame.classList.remove("on"); });
+    moveBar(() => { document.body.classList.remove("op-in"); leaveGap(false); });
     document.title = homeTitle;
     if (!fromHistory) history.pushState({ op: null }, "", tab ? "index.html?tab=" + tab : "index.html");
     if (tab) pickTab(tab);
@@ -170,6 +262,12 @@
   /* Sign-out has to take every lesson frame with it, or the next student
      at this computer could press Back into the last one's lesson. */
   function dropAll(){
+    giveUp();
+    leaveGap(false);
+    if (showing){
+      document.title = homeTitle;
+      history.replaceState({ op: null }, "", "index.html");
+    }
     frames.splice(0).forEach(f => f.frame.remove());
     showing = null;
     document.body.classList.remove("op-in");
@@ -194,7 +292,7 @@
   /* A tab pressed while a lesson is showing brings home back first; the
      tab's own handler then runs as it always has. */
   document.addEventListener("click", (e) => {
-    if (!showing) return;
+    if (!showing && !pending) return;
     const b = e.target.closest && e.target.closest("#tabs button");
     if (b && b.id !== "refTab") home(false);
   }, true);
@@ -227,6 +325,9 @@
 
   function start(){
     wrapForget();
+    /* the tabs can arrive, or change width, with a lesson already up */
+    const bar = document.getElementById("tabs");
+    if (bar && "ResizeObserver" in window) new ResizeObserver(() => { if (showing) fitBar(showing); }).observe(bar);
     if (!on()) return;
     /* Arriving at index.html?lesson= (a refresh inside a lesson, or Back
        from somewhere else) opens that lesson again. */

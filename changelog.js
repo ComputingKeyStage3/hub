@@ -10,6 +10,7 @@
    full account of the work. */
 
 window.CHANGES = [
+  { v:"20.4.2", text:"Student one page trial: the home page stays on screen until a lesson is ready, then the lesson fades in as the tabs move up, so nothing flashes white." },
   { v:"20.4.1", text:"Teacher one page trial: the side menu stays on screen and only folds away in marking and the builder, the site's logo leads back to the console in place of the Console button, and previews open inside the console too. The console stays on screen until the next page is ready, so nothing flashes white." },
   { v:"20.4", text:"The console always has its side menu: the old view without it, and the setting that switched to it, have gone. The What's new pop-up no longer appears. A hidden trial opens the lesson builder and marking inside the console, with the side menu behind a three line button." },
   { v:"20.3.4", text:"One page trial: the tabs sit centred in the lesson's own top bar, the page title moves to a line under it, and the move is slower and smoother." },

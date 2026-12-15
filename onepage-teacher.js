@@ -88,12 +88,15 @@
   function drawn(frame, deep){
     try{
       const doc = frame.contentDocument, win = frame.contentWindow;
-      if (!doc || doc.readyState !== "complete" || doc.URL === "about:blank") return false;
+      if (!doc) return true;       // somebody else's page in a frame: not ours to wait for
+      if (doc.readyState !== "complete" || doc.URL === "about:blank") return false;
       if (Array.from(doc.querySelectorAll(WAITING)).some(n => n.getClientRects().length)) return false;
       if (deep >= 3) return true;
-      return Array.from(doc.querySelectorAll("iframe[src]:not(.spare)")).every(f =>
+      /* only the site's own pages shown inside this one: the work being
+         marked (given its address without a src) and the previews */
+      return Array.from(doc.querySelectorAll('#workFrame, iframe[src*="preview.html"], iframe[src*="lesson.html"], iframe[src*="index.html"]')).every(f =>
         !f.getClientRects().length || win.getComputedStyle(f).visibility === "hidden" || drawn(f, deep + 1));
-    }catch(e){ return true; }      // somebody else's page in a frame: not ours to wait for
+    }catch(e){ return true; }
   }
 
   function put(url, fromHistory){
