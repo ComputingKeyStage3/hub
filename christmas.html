@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en-GB" data-look="new">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="icon" href="images/logo-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="images/logo-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Code Challenges</title>
+<meta name="robots" content="noindex">
+<!-- The site's own stylesheets, for the editor and the checklist only: they
+     are the same editor a lesson has, so they look the way a lesson's do.
+     Everything festive is in the <style> below, after them, so it wins. -->
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="motion.css">
+<script src="pyhub.js"></script>
+<script src="pyedit.js"></script>
+<script src="autograder.js"></script>
+<style>
+:root {
+  --xm-green: #0f3d2e;
+  --xm-green-2: #17573f;
+  --xm-red: #c62f3b;
+  --xm-red-dark: #9b1f2a;
+  --xm-gold: #f2c14e;
+  --xm-gold-dark: #b8860b;
+  --xm-snow: #fbf7f0;
+  --xm-ink: #1f2a24;
+  --xm-muted: #5d6b63;
+  --xm-card: #ffffff;
+  --xm-line: #e6dccb;
+}
+/* The site's own colours, turned festive at the source: Run, the pop-up's
+   buttons and the focus rings all read these, and look.css's background
+   rule outranks a plain body selector. */
+body.xmas {
+  --amber: var(--xm-red);
+  --amber-dark: var(--xm-red-dark);
+  --brand: var(--xm-green-2);
+}
+html[data-look="new"] body.xmas {
+  background: var(--xm-snow);
+  color: var(--xm-ink);
+  margin: 0;
+}
+/* Everything is in the site's own font, headings included. */
+
+/* ---------- the header ---------- */
+.xm-hero {
+  position: relative; overflow: hidden;
+  background: var(--xm-green);
+  color: #fff;
+  padding: 30px 16px 20px;
+}
+.xm-hero-inner { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; }
+.xm-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.xm-top h1 { margin: 0 auto 0 0; font-weight: 800; font-size: clamp(28px, 4.6vw, 46px); line-height: 1.1; letter-spacing: -.01em; }
+
+/* A string of fairy lights along the top edge: a wire, and a bulb hanging
+   off it every so often, alternately higher and lower so it droops. */
+.xm-lights {
+  position: absolute; top: 0; left: 0; right: 0; height: 26px; z-index: 1;
+  display: flex; justify-content: space-around; overflow: hidden; pointer-events: none;
+  border-top: 2px solid #2a4a3b;
+}
+.xm-bulb {
+  position: relative; width: 10px; height: 15px; margin-top: 5px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--c); box-shadow: 0 0 10px 2px var(--c);
+  animation: xm-twinkle 2.4s ease-in-out infinite;
+}
+.xm-bulb::before {
+  content: ""; position: absolute; top: -4px; left: 2px; width: 6px; height: 5px;
+  border-radius: 1px; background: #2a4a3b;
+}
+.xm-bulb:nth-child(4n+1) { --c: #ff5a5a; }
+.xm-bulb:nth-child(4n+2) { --c: #ffd75e; margin-top: 9px; animation-delay: -.6s; }
+.xm-bulb:nth-child(4n+3) { --c: #6fe08f; animation-delay: -1.2s; }
+.xm-bulb:nth-child(4n+4) { --c: #6cc4ff; margin-top: 9px; animation-delay: -1.8s; }
+@keyframes xm-twinkle { 50% { opacity: .45; box-shadow: none; } }
+.xm-saved { font-size: 14px; opacity: .8; margin: 4px 0 0; }
+
+.xm-btn {
+  font: inherit; font-weight: 800; font-size: 16px;
+  border: 0; border-radius: 12px; padding: 9px 18px; cursor: pointer;
+  background: var(--xm-gold); color: #3a2a00;
+  box-shadow: 0 4px 0 var(--xm-gold-dark);
+}
+.xm-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--xm-gold-dark); }
+.xm-btn.red { background: var(--xm-red); color: #fff; box-shadow: 0 4px 0 var(--xm-red-dark); }
+.xm-btn.red:active { box-shadow: 0 2px 0 var(--xm-red-dark); }
+.xm-btn[disabled] { opacity: .6; cursor: default; }
+
+/* Snow that drifts down behind the header. Made of a few dozen dots drawn
+   by the script, and still for anyone who asks for less movement. */
+.xm-snow { position: absolute; inset: 0; pointer-events: none; }
+.xm-flake {
+  position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .7;
+  animation: xm-fall linear infinite;
+}
+@keyframes xm-fall { to { transform: translate(var(--drift, 20px), 260px); } }
+@media (prefers-reduced-motion: reduce) {
+  .xm-flake, .xm-bulb { animation: none; }
+}
+
+/* ---------- the doors: one per challenge, like an advent calendar ---------- */
+.xm-doors {
+  display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 8px;
+  margin-top: 16px;
+}
+.xm-door {
+  position: relative;
+  font-weight: 800; font-size: 22px; line-height: 1;
+  aspect-ratio: 1; min-height: 0; padding: 0; border-radius: 6px; cursor: pointer;
+  border: 0; color: #fff9ec; background: var(--xm-red);
+  /* the cut line of a little door in the calendar */
+  box-shadow: inset 0 0 0 3px var(--xm-red), inset 0 0 0 4.5px rgba(255,249,236,.55);
+  transition: transform .15s ease;
+}
+.xm-door:nth-child(even) { background: var(--xm-green-2); box-shadow: inset 0 0 0 3px var(--xm-green-2), inset 0 0 0 4.5px rgba(255,249,236,.55); }
+.xm-door:hover { transform: translateY(-2px); }
+.xm-door[aria-current="true"] { outline: 3px solid #fff9ec; outline-offset: 3px; }
+.xm-door.done, .xm-door.done:nth-child(even) {
+  background: var(--xm-gold); color: #3a2a00;
+  box-shadow: inset 0 0 0 3px var(--xm-gold), inset 0 0 0 4.5px rgba(58,42,0,.35);
+}
+.xm-door.done::after {
+  content: "\2605"; position: absolute; top: -10px; right: -7px; font-size: 18px;
+  color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45);
+}
+
+/* ---------- the challenge ---------- */
+.xm-main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 40px; }
+.xm-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+.xm-kicker { font-weight: 800; font-size: 14px; color: var(--xm-muted); display: flex; gap: 8px; align-items: center; }
+.xm-level { border-radius: 999px; padding: 1px 10px; font-size: 13px; color: #fff; background: var(--xm-green-2); }
+.xm-level.lvl-2 { background: var(--xm-gold-dark); }
+.xm-level.lvl-3 { background: var(--xm-red); }
+.xm-icon { flex: none; width: 56px; height: 56px; }
+.xm-icon svg, .xm-holly svg { width: 100%; height: 100%; display: block; }
+.xm-holly { display: inline-block; width: .9em; height: .9em; vertical-align: -.08em; margin-right: .3em; }
+.xmas .checklist-head b { display: inline-flex; align-items: center; gap: 6px; }
+.xmas .checklist-head b svg { width: 22px; height: 22px; }
+.xm-head h2 { margin: 2px 0 4px; font-size: 32px; font-weight: 800; color: var(--xm-green); }
+.xm-task { margin: 0; font-size: 18px; line-height: 1.5; max-width: 900px; }
+.xm-task code, .xm-done code {
+  font-family: var(--mono, ui-monospace, monospace); font-size: .9em;
+  background: #f1e9da; border-radius: 6px; padding: 1px 6px;
+}
+
+/* The editor's frame picks up the festive colours; inside it is the editor
+   every lesson has. */
+/* A candy-cane frame round the code and the console. The stripes are the
+   frame's own background showing round the two boxes. */
+.xmas .ide-wrap {
+  padding: 8px; border-radius: 18px;
+  background: repeating-linear-gradient(45deg, var(--xm-red) 0 12px, #fff9ec 12px 24px);
+}
+.xmas .ide-pane, .xmas .ide-side { border: 0; border-radius: 12px; }
+/* Side by side, the two boxes are the same height and the code grows to
+   fill its one, or the shorter box leaves a block of stripes under it. */
+.xmas .ide-wrap { align-items: stretch; }
+.xmas .ide-pane { display: flex; flex-direction: column; }
+.xmas .ide-pane > .ide-editor { flex: 1 1 auto; }
+/* Red along the top of the code, green along the top of the console. */
+.xmas .ide-pane > .ide-bar { background: var(--xm-red); border-bottom: 0; }
+.xmas .ide-pane > .ide-bar .ide-file { color: #fff9ec; }
+.xmas .ide-pane > .ide-bar .ide-small { color: #fff9ec; border-color: rgba(255,249,236,.5); opacity: 1; }
+.xmas .ide-pane > .ide-bar .ide-small:hover { background: rgba(255,255,255,.12); color: #fff; border-color: #fff; }
+/* Run is gold on the red, or it would vanish into it. */
+html[data-look="new"] .xmas .ide-run {
+  background: var(--xm-gold); color: #3a2a00; border-color: var(--xm-gold);
+  box-shadow: 0 3px 0 var(--xm-gold-dark);
+}
+.xmas .ide-outbar { background: var(--xm-green-2); border-bottom: 0; }
+.xmas .ide-outbar .ide-tab { color: rgba(255,249,236,.8); }
+.xmas .ide-outbar .ide-tab.on { background: var(--ed-bg); color: var(--ed-fg); }
+.xmas .ide-outbar .ide-small { color: #fff9ec; border-color: rgba(255,249,236,.5); }
+/* The light editor, which is where everyone starts, on warm paper rather
+   than white, with the console a shade warmer still. Dark and high
+   contrast are left as they are: those are chosen for being easy to read. */
+.xmas .ide[data-idetheme=light] { --ed-bg: #fffdf7; --ed-line: #eadfca; --ed-gut: #b49f7d; }
+.xmas .ide[data-idetheme=light] .ide-side { --ed-bg: #fbf1dc; --ed-fg: #3b2a1a; }
+.xmas .ide:not([data-idetheme]) .ide-side, .xmas .ide[data-idetheme=dark] .ide-side { --ed-bg: #13281f; }
+
+/* ---------- the checklist, as Santa's list ---------- */
+.xmas .checklist {
+  background: #fffdf8; border: 2px solid var(--xm-red);
+  background-image: repeating-linear-gradient(135deg, transparent 0 14px, rgba(198,47,59,.04) 14px 28px);
+}
+.xmas .checklist-head b {
+  font-weight: 800; text-transform: none; letter-spacing: 0;
+  font-size: 18px; color: var(--xm-red);
+}
+/* Each circle is a bauble: red with a little gold cap until it is done,
+   then gold. */
+.xmas .check-mark {
+  position: relative; width: 24px; height: 24px; margin-top: 4px;
+  background: var(--xm-red); border: 0; color: #fff; font-weight: 800; font-size: 13px;
+}
+.xmas .check-mark::before {
+  content: ""; position: absolute; top: -5px; left: 50%; width: 8px; height: 5px;
+  transform: translateX(-50%); border-radius: 2px 2px 0 0; background: var(--xm-gold-dark);
+}
+.xmas .check[data-state=no] .check-mark { background: var(--xm-red); color: #fff; }
+.xmas .check[data-state=yes] .check-mark { background: var(--xm-gold); color: #3a2a00; }
+.xmas .check[data-state=yes] .check-text { color: var(--xm-muted); }
+.xmas .checklist-dot { border-color: var(--xm-red); color: var(--xm-red); }
+.xmas .checklist-dot[data-state=yes] { background: var(--xm-gold); border-color: var(--xm-gold); color: #3a2a00; }
+.xmas .checklist-dot.on { border-color: var(--xm-green); color: var(--xm-green); }
+.xmas .checklist-dot.on[data-state=yes] { border: 3px solid var(--xm-green); color: #3a2a00; }
+
+/* ---------- finished ---------- */
+.xm-done {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 12px; padding: 12px 16px; border-radius: 14px;
+  background: var(--xm-green); color: #fff; font-weight: 800; font-size: 18px;
+  animation: xm-pop .4s cubic-bezier(.2,1.4,.4,1);
+}
+.xm-done[hidden] { display: none; }
+.xm-done .star { font-size: 28px; color: var(--xm-gold); }
+.xm-done .xm-btn { margin-left: auto; }
+@keyframes xm-pop { from { transform: scale(.9); opacity: 0; } }
+
+/* ---------- the PDF pop-up ---------- */
+.xm-dialog {
+  border: 0; border-radius: 18px; padding: 0; width: min(420px, calc(100vw - 32px));
+  box-shadow: 0 20px 60px rgba(0,0,0,.35); color: var(--xm-ink);
+}
+.xm-dialog::backdrop { background: rgba(10, 30, 22, .6); }
+.xm-dialog form { padding: 18px; display: grid; gap: 12px; }
+.xm-dialog h2 { margin: 0; color: var(--xm-green); }
+.xm-dialog label { font-weight: 800; display: grid; gap: 4px; }
+.xm-dialog input {
+  font: inherit; font-size: 17px; padding: 9px 12px; border-radius: 10px;
+  border: 2px solid var(--xm-line);
+}
+.xm-dialog input:focus { outline: none; border-color: var(--xm-green-2); }
+.xm-dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.xm-dialog .plain { background: #eee6d8; color: var(--xm-ink); box-shadow: 0 4px 0 #cdbfa6; }
+.xm-oops { color: var(--xm-red); font-weight: 800; margin: 0; }
+.xm-oops:empty { display: none; }
+
+@media (max-width: 900px) {
+  .xm-doors { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .xm-doors { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .xm-door { font-size: 17px; }
+  .xm-icon { flex: none; width: 56px; height: 56px; }
+.xm-icon svg, .xm-holly svg { width: 100%; height: 100%; display: block; }
+.xm-holly { display: inline-block; width: .9em; height: .9em; vertical-align: -.08em; margin-right: .3em; }
+.xmas .checklist-head b { display: inline-flex; align-items: center; gap: 6px; }
+.xmas .checklist-head b svg { width: 22px; height: 22px; }
+.xm-head h2 { font-size: 24px; }
+  .xm-task { font-size: 16px; }
+  .xm-done .xm-btn { margin-left: 0; }
+}
+/* A door is a square, so the 44px floor a finger gets on a touch screen
+   would turn the smaller ones into tall ovals. They are already that big. */
+@media (pointer: coarse) { .xm-door { min-height: 0; } }
+</style>
+</head>
+<body class="xmas">
+<header class="xm-hero">
+  <div class="xm-snow" id="snow" aria-hidden="true"></div>
+  <div class="xm-lights" id="lights" aria-hidden="true"></div>
+  <div class="xm-hero-inner">
+    <div class="xm-top">
+      <h1><span class="xm-holly" id="holly"></span>Christmas Code Challenges</h1>
+      <button class="xm-btn" id="pdfBtn" type="button">Save PDF</button>
+    </div>
+    <p class="xm-saved">Your work is saved on this device.</p>
+    <nav class="xm-doors" id="doors" aria-label="Challenges"></nav>
+  </div>
+</header>
+
+<main class="xm-main">
+  <div class="xm-head">
+    <div class="xm-icon" id="icon"></div>
+    <div>
+      <div class="xm-kicker"><span id="number"></span><span class="xm-level" id="level"></span></div>
+      <h2 id="title"></h2>
+      <p class="xm-task" id="task"></p>
+    </div>
+  </div>
+  <div class="xm-done" id="done" hidden>
+    <span class="star" aria-hidden="true">★</span>
+    <span id="doneWords">Challenge complete!</span>
+    <button class="xm-btn" id="nextBtn" type="button">Next challenge</button>
+  </div>
+  <div id="holder"></div>
+</main>
+
+<dialog class="xm-dialog" id="pdfDialog">
+  <form method="dialog" id="pdfForm">
+    <h2>Save your work as a PDF</h2>
+    <label>Your name
+      <input id="pdfName" autocomplete="name" maxlength="60">
+    </label>
+    <p class="xm-oops" id="pdfOops"></p>
+    <div class="row">
+      <button class="xm-btn plain" value="cancel" type="button" id="pdfCancel">Cancel</button>
+      <button class="xm-btn red" type="submit" id="pdfGo">Save PDF</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+
+/* ======================================================================
+   THE CHALLENGES
+   Easy to moderate, in order. `level` is 1, 2 or 3 and only colours the
+   door and the label. Code in `task` and in a hint goes between backticks
+   and is shown in the code font, the same as the lesson checklist does.
+
+   Every check is something the program does. Nothing asks them to press
+   Run or write a comment: Run is how they find out whether it works, not
+   a job in itself.
+   ====================================================================== */
+const CHALLENGES = [
+  { id: "hohoho", level: 1, title: "Ho Ho Ho!",
+    task: "Santa has more to say. Make him say Merry Christmas! on the next line, then one more thing of your own.",
+    starter: 'print("Ho Ho Ho!")\n',
+    checks: [
+      { kind: "outputHas", value: "Merry Christmas!", label: "Santa says Merry Christmas!",
+        hint: 'Add a new line: `print("Merry Christmas!")`' },
+      { kind: "usesCount", value: "print", count: 3, label: "Santa says three things",
+        hint: "Each `print` puts one more line on the screen." }
+    ] },
+
+  { id: "tree", level: 1, title: "Star Tree",
+    task: "Finish the tree. Each print is one row, and each row has two more stars than the one above it. Finish it off with a trunk made from `|`.",
+    starter: 'print("    *")\n',
+    checks: [
+      { kind: "outputHas", value: "*\n***", label: "Row 2 has 3 stars",
+        hint: 'Put fewer spaces in front so it stays in the middle: `print("   ***")`' },
+      { kind: "outputHas", value: "***\n*****", label: "Row 3 has 5 stars" },
+      { kind: "outputHas", value: "|", label: "The tree has a trunk",
+        hint: 'Spaces then a `|`: `print("    |")`' }
+    ] },
+
+  { id: "tag", level: 1, title: "Gift Tag",
+    task: "Make a variable called `from_name` holding your name. Then print who the present is from and what is inside, using the variables.",
+    starter: 'to_name = "Rudolph"\ngift = "a shiny red nose"\nprint("To:", to_name)\n',
+    checks: [
+      { kind: "codeHas", value: "from_name =", label: "There is a from_name variable",
+        hint: '`from_name = "Your name"`' },
+      { kind: "uses", value: "print", label: "The tag says who it is from",
+        more: [{ kind: "codeHas", value: "from_name", scope: "match" }],
+        hint: '`print("From:", from_name)`' },
+      { kind: "uses", value: "print", label: "The tag says what is inside",
+        more: [{ kind: "codeHas", value: ", gift", scope: "match" }],
+        hint: '`print("Inside:", gift)`' }
+    ] },
+
+  { id: "elf", level: 1, title: "Elf Name Badge",
+    task: "A new elf has arrived. Ask for their name and their favourite job in the workshop, then print a welcome that uses both answers.",
+    starter: 'name = input("What is your name? ")\n',
+    checks: [
+      { kind: "usesCount", value: "input", count: 2, label: "Ask for their favourite job",
+        hint: '`job = input("What is your favourite job? ")`' },
+      { kind: "outputHas", value: "Welcome", label: "The badge says Welcome",
+        hint: '`print("Welcome to the workshop,", name)`' },
+      { kind: "uses", value: "print", label: "The welcome uses their job as well",
+        more: [{ kind: "usesCount", value: "variable", count: 2, scope: "match" }],
+        hint: 'Put both variables in one print: `print("Welcome,", name, "the", job, "elf!")`' }
+    ] },
+
+  { id: "sleeps", level: 1, title: "Sleeps Till Christmas",
+    task: "Work out how many sleeps are left until the 25th and print it. Then work out how many hours that is.",
+    starter: 'day = int(input("What date in December is it? "))\n',
+    checks: [
+      { kind: "codeHas", value: "25 - day", label: "Take the date away from 25",
+        hint: "`sleeps = 25 - day`" },
+      { kind: "outputHas", value: "sleeps", label: "Say how many sleeps are left",
+        hint: '`print("Only", sleeps, "sleeps to go!")`' },
+      { kind: "codeHas", value: "* 24", label: "Work out the hours too",
+        more: [{ kind: "codeHas", value: "24 *", join: "or" }],
+        hint: "There are 24 hours in a day: `hours = sleeps * 24`" }
+    ] },
+
+  { id: "cookies", level: 2, title: "Cookie Share",
+    task: "Share the cookies out equally between Santa's 9 reindeer. Print how many each reindeer gets, and how many are left over for Santa.",
+    starter: 'cookies = int(input("How many cookies are on the plate? "))\nreindeer = 9\n',
+    checks: [
+      { kind: "codeHas", value: "//", label: "Work out how many each reindeer gets",
+        hint: "`//` divides and gives a whole number: `each = cookies // reindeer`" },
+      { kind: "codeHas", value: "%", label: "Work out how many are left over",
+        hint: "`%` gives what is left after dividing: `spare = cookies % reindeer`" },
+      { kind: "usesCount", value: "print", count: 2, label: "Print both answers" }
+    ] },
+
+  { id: "isit", level: 2, title: "Is It Christmas?",
+    task: "If it is the 25th, print It's Christmas! On the 24th, say something about Christmas Eve. On any other day, print Not yet!",
+    starter: 'day = int(input("What date in December is it? "))\n',
+    checks: [
+      { kind: "uses", value: "if", label: "Check whether it is the 25th",
+        more: [{ kind: "codeHas", value: "== 25", scope: "match" }],
+        hint: "`if day == 25:` and the print underneath, pushed in" },
+      { kind: "uses", value: "elif", label: "Check for Christmas Eve",
+        more: [{ kind: "codeHas", value: "24", scope: "match" }],
+        hint: "`elif day == 24:`" },
+      { kind: "uses", value: "else", label: "Say Not yet! on any other day",
+        hint: "`else:` catches everything the if and elif did not." }
+    ] },
+
+  { id: "nice", level: 2, title: "Naughty or Nice",
+    task: "Santa wants two answers: good deeds this year, and times you tidied your room. You are on the Nice list only if there were 10 or more of both. Otherwise it is the Naughty list.",
+    starter: 'deeds = int(input("How many good deeds this year? "))\n',
+    checks: [
+      { kind: "usesCount", value: "input", count: 2, label: "Ask how many times they tidied their room",
+        hint: '`tidies = int(input("How many times did you tidy your room? "))`' },
+      { kind: "uses", value: "if", label: "One if checks both numbers",
+        more: [{ kind: "codeHas", value: " and ", scope: "match" }],
+        hint: "`if deeds >= 10 and tidies >= 10:`" },
+      { kind: "uses", value: "else", label: "Everyone else goes on the Naughty list" }
+    ] },
+
+  { id: "twelve", level: 2, title: "Twelve Days",
+    task: "This loop stops at day 3. Make it go all the way to day 12, then print Happy Christmas! once, after the loop has finished.",
+    starter: 'for day in range(1, 4):\n    print("On day", day, "of Christmas")\n',
+    checks: [
+      { kind: "outputHas", value: "On day 12 of Christmas", label: "The loop reaches day 12",
+        hint: "`range(1, 13)` counts 1 to 12. It stops before the last number." },
+      { kind: "outputHas", value: "On day 11 of Christmas\nOn day 12 of Christmas\nHappy Christmas!",
+        label: "Happy Christmas! comes once, at the end",
+        hint: "Take the spaces off the front of that print, so it is not inside the loop." }
+    ] },
+
+  { id: "star", level: 2, title: "Gold Star",
+    task: "Draw a gold star for the top of the tree. A star is 5 lines, with a turn of 144 degrees after each one. Use a loop rather than writing it out 5 times.",
+    starter: 'import turtle\nt = turtle.Turtle()\nt.color("gold")\n',
+    checks: [
+      { kind: "uses", value: "for loop", label: "A loop that goes round 5 times",
+        more: [{ kind: "codeHas", value: "range(5)", scope: "match" }],
+        hint: "`for i in range(5):`" },
+      { kind: "uses", value: "for loop", label: "Draw a line inside the loop",
+        more: [{ kind: "codeHas", value: "forward(", scope: "block" }],
+        hint: "Pushed in under the loop: `t.forward(150)`" },
+      { kind: "codeHas", value: "right(144)", label: "Turn 144 degrees each time",
+        more: [{ kind: "codeHas", value: "left(144)", join: "or" }],
+        hint: "`t.right(144)`, pushed in under the loop as well" }
+    ] },
+
+  { id: "snow", level: 2, title: "Let It Snow",
+    task: 'Print 10 rows of snow. Each row has a random number of flakes between 1 and 20: `"*" * flakes` makes that many stars.',
+    starter: "import random\n",
+    checks: [
+      { kind: "uses", value: "for loop", label: "A loop for the 10 rows",
+        more: [{ kind: "codeHas", value: "range(10)", scope: "match" },
+               { kind: "codeHas", value: "range(1, 11)", scope: "match", join: "or" }],
+        hint: "`for row in range(10):`" },
+      { kind: "codeHas", value: "randint(1, 20)", label: "Pick a random number of flakes",
+        hint: "Inside the loop: `flakes = random.randint(1, 20)`" },
+      { kind: "uses", value: "print", label: "Print that many flakes",
+        more: [{ kind: "codeHas", value: "*", scope: "match" },
+               { kind: "uses", value: "variable", scope: "match" }],
+        hint: '`print("*" * flakes)`' }
+    ] },
+
+  { id: "list", level: 3, title: "Santa's List",
+    task: "Add two more names to the list with `append`. Then use a loop to print every name with gets a present after it, and finish by printing how many names there are.",
+    starter: 'nice_list = ["Amira", "Ben", "Chloe"]\n',
+    checks: [
+      { kind: "codeCount", value: ".append(", count: 2, label: "Add two more names",
+        hint: '`nice_list.append("Dan")`' },
+      { kind: "uses", value: "for loop", label: "Loop through the list",
+        more: [{ kind: "codeHas", value: "in nice_list", scope: "match" }],
+        hint: "`for name in nice_list:`" },
+      { kind: "outputHas", value: "gets a present", label: "Every name gets a present",
+        hint: 'Inside the loop: `print(name, "gets a present")`' },
+      { kind: "codeHas", value: "len(nice_list)", label: "Say how many names are on the list",
+        hint: "`len(nice_list)` is how many things are in the list." }
+    ] },
+
+  { id: "door", level: 3, title: "Workshop Door",
+    task: "The workshop door only opens for the password tinsel. Keep asking until it is right, then print Door open! Count the tries and say how many it took.",
+    starter: 'password = input("Elf password: ")\n',
+    checks: [
+      { kind: "uses", value: "while loop", label: "Keep going while the password is wrong",
+        more: [{ kind: "codeHas", value: "!=", scope: "match" }],
+        hint: '`while password != "tinsel":`' },
+      { kind: "uses", value: "while loop", label: "Ask again inside the loop",
+        more: [{ kind: "uses", value: "input", scope: "block" }],
+        hint: 'Pushed in under the while: `password = input("Try again: ")`' },
+      { kind: "outputHas", value: "Door open", label: "Print Door open! when it is right" },
+      { kind: "codeHas", value: "+= 1", label: "Count the tries",
+        more: [{ kind: "codeHas", value: "+ 1", join: "or" }],
+        hint: "Start with `tries = 1` and add one each time round: `tries += 1`" }
+    ] },
+
+  { id: "secret", level: 3, title: "Secret Santa",
+    task: "Keep picking a random friend, printing their name and taking them off the list, until everyone has been picked.",
+    starter: 'import random\nfriends = ["Ali", "Bea", "Cal", "Dev", "Eve"]\n',
+    checks: [
+      { kind: "codeHas", value: "choice(friends)", label: "Pick a random friend",
+        hint: "`pick = random.choice(friends)`" },
+      { kind: "codeHas", value: ".remove(", label: "Take them off the list",
+        hint: "`friends.remove(pick)`" },
+      { kind: "uses", value: "while loop", label: "Keep going until the list is empty",
+        hint: "`while len(friends) > 0:`" }
+    ] },
+
+  { id: "budget", level: 3, title: "Christmas Shopping",
+    task: "Write a function called `total` that adds up a list of prices with a loop and returns the answer. Print the total, then say whether it fits a £25 budget.",
+    /* Prices a computer can add exactly, so the total prints as 26.5 and
+       not 26.500000000000004, which is a lesson for another day. */
+    starter: "prices = [4.50, 12.25, 6.75, 3.00]\n",
+    checks: [
+      { kind: "defines", value: "total", label: "A function called total",
+        hint: "`def total(prices):`" },
+      { kind: "uses", value: "for loop", label: "Add each price on, in a loop",
+        more: [{ kind: "codeHas", value: "+=", scope: "block" },
+               { kind: "codeHas", value: "+", scope: "block", join: "or" }],
+        hint: "Start at `amount = 0`, then `for price in prices:` and `amount += price`" },
+      { kind: "codeHas", value: "return", label: "The function returns the total",
+        hint: "`return amount`, back in line with the for" },
+      { kind: "uses", value: "if", label: "Check it against the £25 budget",
+        more: [{ kind: "codeHas", value: "25", scope: "match" }],
+        hint: "`if total(prices) <= 25:`" }
+    ] }
+];
+const ICONS = {
+  hohoho: '<path d="M8 36 C10 18 22 8 34 10 C40 11 42 18 40 22 L36 20 C34 30 34 34 34 36 Z" fill="#c62f3b"/><circle cx="40" cy="22" r="5" fill="#fff" stroke="#e6dccb"/><rect x="5" y="34" width="32" height="8" rx="4" fill="#fff" stroke="#e6dccb"/>',
+  tree: '<path d="M24 8 L36 22 H30 L38 32 H10 L18 22 H12 Z" fill="#17573f"/><rect x="21" y="32" width="6" height="8" fill="#8a5a2b"/><path d="M24 2 l2 4 4 .5-3 3 .8 4.3-3.8-2-3.8 2 .8-4.3-3-3 4-.5z" fill="#f2c14e"/><circle cx="20" cy="26" r="1.8" fill="#c62f3b"/><circle cx="29" cy="28" r="1.8" fill="#f2c14e"/><circle cx="25" cy="17" r="1.8" fill="#c62f3b"/>',
+  tag: '<rect x="8" y="18" width="32" height="24" rx="2" fill="#c62f3b"/><rect x="6" y="13" width="36" height="7" rx="2" fill="#9b1f2a"/><rect x="21" y="13" width="6" height="29" fill="#f2c14e"/><path d="M24 13 C18 4 10 8 15 12 Z M24 13 C30 4 38 8 33 12 Z" fill="#f2c14e"/>',
+  elf: '<path d="M10 34 C14 20 22 10 38 6 C32 14 32 24 34 34 Z" fill="#17573f"/><rect x="7" y="32" width="30" height="7" rx="3.5" fill="#c62f3b"/><circle cx="38" cy="6" r="4" fill="#f2c14e"/><path d="M14 39 l4 4 4-4 4 4 4-4 4 4" stroke="#17573f" stroke-width="2" fill="none"/>',
+  sleeps: '<path d="M30 6 A16 16 0 1 0 42 30 A13 13 0 1 1 30 6 Z" fill="#f2c14e"/><text x="30" y="22" font-family="sans-serif" font-size="9" font-weight="700" fill="#17573f">z</text><text x="36" y="15" font-family="sans-serif" font-size="7" font-weight="700" fill="#17573f">z</text><circle cx="10" cy="10" r="1.5" fill="#c62f3b"/><circle cx="40" cy="40" r="1.5" fill="#c62f3b"/>',
+  cookies: '<circle cx="24" cy="24" r="17" fill="#d8a25e"/><circle cx="24" cy="24" r="17" fill="none" stroke="#b57d3c" stroke-width="2"/><circle cx="17" cy="18" r="2.6" fill="#5a3518"/><circle cx="29" cy="16" r="2.2" fill="#5a3518"/><circle cx="30" cy="29" r="2.6" fill="#5a3518"/><circle cx="18" cy="31" r="2.2" fill="#5a3518"/><circle cx="24" cy="24" r="1.8" fill="#5a3518"/>',
+  isit: '<rect x="8" y="10" width="32" height="32" rx="4" fill="#fff" stroke="#e6dccb" stroke-width="2"/><path d="M8 14 a4 4 0 0 1 4-4 h24 a4 4 0 0 1 4 4 v6 H8 Z" fill="#c62f3b"/><rect x="15" y="6" width="3" height="8" rx="1.5" fill="#17573f"/><rect x="30" y="6" width="3" height="8" rx="1.5" fill="#17573f"/><text x="24" y="37" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#17573f">25</text>',
+  nice: '<ellipse cx="24" cy="10" rx="12" ry="4" fill="none" stroke="#f2c14e" stroke-width="3"/><path d="M24 44 C8 34 6 26 10 20 C14 15 21 16 24 22 C27 16 34 15 38 20 C42 26 40 34 24 44 Z" fill="#c62f3b"/>',
+  twelve: '<path d="M24 6 C14 6 13 16 13 24 C13 30 10 33 8 35 H40 C38 33 35 30 35 24 C35 16 34 6 24 6 Z" fill="#f2c14e"/><rect x="8" y="34" width="32" height="4" rx="2" fill="#b8860b"/><circle cx="24" cy="41" r="3.5" fill="#c62f3b"/><path d="M18 6 C20 2 28 2 30 6" stroke="#17573f" stroke-width="3" fill="none"/>',
+  star: '<path d="M24 4 l5.9 12.4 13.6 1.7-10 9.4 2.6 13.5L24 34.4 11.9 41l2.6-13.5-10-9.4 13.6-1.7z" fill="#f2c14e" stroke="#b8860b" stroke-width="1.5" stroke-linejoin="round"/>',
+  snow: '<g stroke="#4d9fd6" stroke-width="3" stroke-linecap="round"><path d="M24 4 V44 M6.7 14 L41.3 34 M6.7 34 L41.3 14"/><path d="M19 8 l5 5 5-5 M19 40 l5-5 5 5 M8 21 l6 -1 -2 -6 M40 27 l-6 1 2 6 M8 27 l6 1 -2 6 M40 21 l-6 -1 2 -6" fill="none"/></g>',
+  list: '<path d="M12 6 H36 V40 a4 4 0 0 1 -4 4 H8 a4 4 0 0 0 4-4 Z" fill="#fff9ec" stroke="#b8860b" stroke-width="2"/><g stroke="#17573f" stroke-width="2.4" stroke-linecap="round"><path d="M17 14 H31 M17 21 H31 M17 28 H27"/></g><path d="M26 36 l3 3 7-7" stroke="#c62f3b" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  door: '<path d="M15 22 V15 a9 9 0 0 1 18 0 V22" stroke="#7d8a83" stroke-width="4" fill="none"/><rect x="9" y="21" width="30" height="22" rx="4" fill="#f2c14e" stroke="#b8860b" stroke-width="2"/><circle cx="24" cy="30" r="3" fill="#5a3518"/><rect x="22.6" y="31" width="2.8" height="6" rx="1" fill="#5a3518"/>',
+  secret: '<rect x="5" y="20" width="22" height="20" rx="2" fill="#17573f"/><rect x="14" y="20" width="4" height="20" fill="#c62f3b"/><rect x="22" y="10" width="21" height="17" rx="2" fill="#c62f3b"/><rect x="30.5" y="10" width="4" height="17" fill="#f2c14e"/><text x="16" y="17" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#c62f3b">?</text>',
+  budget: '<path d="M9 16 H39 L36 43 H12 Z" fill="#17573f"/><path d="M17 18 V12 a7 7 0 0 1 14 0 V18" stroke="#c62f3b" stroke-width="3" fill="none"/><text x="24" y="36" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#f2c14e">£</text>',
+  holly: '<path d="M22 22 C14 12 6 18 2 14 C6 22 4 28 12 30 C14 26 18 24 22 22 Z" fill="#17573f"/><path d="M26 22 C34 12 42 18 46 14 C42 22 44 28 36 30 C34 26 30 24 26 22 Z" fill="#1f6b4c"/><circle cx="20" cy="26" r="4" fill="#c62f3b"/><circle cx="28" cy="26" r="4" fill="#c62f3b"/><circle cx="24" cy="20" r="4" fill="#d9414d"/>',
+  bauble: '<rect x="20" y="4" width="8" height="6" rx="1" fill="#b8860b"/><circle cx="24" cy="28" r="17" fill="#c62f3b"/><path d="M9 25 C16 30 32 30 39 25" stroke="#f2c14e" stroke-width="3" fill="none"/><circle cx="18" cy="20" r="4" fill="#fff" opacity=".35"/>'
+};
+/* One picture, drawn in the page's own colours. */
+const icon = (name) => '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + (ICONS[name] || "") + "</svg>";
+const LEVELS = { 1: "Easy", 2: "Medium", 3: "Tricky" };
+/* Need a hint? waits for one Run, so it is something to reach for after
+   having a go rather than the first thing read. */
+CHALLENGES.forEach(ch => ch.checks.forEach(c => { if (c.hint && c.hintAfter == null) c.hintAfter = 1; }));
+
+/* ======================================================================
+   SAVING
+   In this browser only. There is no sign-in on this page, so there is no
+   one to save it against anywhere else.
+   ====================================================================== */
+const KEY = "hub_christmas_code";
+let saved = { at: 0, name: "", work: {} };
+try{
+  const got = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (got && typeof got === "object") saved = Object.assign(saved, got);
+  if (!saved.work || typeof saved.work !== "object") saved.work = {};
+}catch(e){}
+let saveTimer = null;
+function save(now){
+  clearTimeout(saveTimer);
+  const write = () => { try{ localStorage.setItem(KEY, JSON.stringify(saved)); }catch(e){} };
+  if (now) write(); else saveTimer = setTimeout(write, 400);
+}
+window.addEventListener("pagehide", () => save(true));
+function workFor(ch){
+  if (!saved.work[ch.id]) saved.work[ch.id] = { code: ch.starter, out: "", runs: 0, done: false };
+  return saved.work[ch.id];
+}
+/* The output is kept because the lines about what the program printed are
+   judged on it, and a reload would otherwise untick them. Capped, because
+   a loop that printed thousands of lines would fill the browser's room. */
+const OUT_CAP = 4000;
+
+/* ---------- small helpers ---------- */
+const $ = (id) => document.getElementById(id);
+function make(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+/* Code between backticks, drawn in the code font. */
+function withCode(box, words){
+  box.textContent = "";
+  String(words || "").split("`").forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) box.appendChild(make("code", "", part));
+    else box.appendChild(document.createTextNode(part));
+  });
+}
+
+/* ---------- snow in the header ---------- */
+(function snow(){
+  const box = $("snow");
+  for (let i = 0; i < 40; i++){
+    const f = make("span", "xm-flake");
+    const size = 2 + Math.random() * 4;
+    f.style.width = f.style.height = size + "px";
+    f.style.left = (Math.random() * 100) + "%";
+    f.style.animationDuration = (6 + Math.random() * 8) + "s";
+    f.style.animationDelay = (-Math.random() * 14) + "s";
+    f.style.setProperty("--drift", (Math.random() * 60 - 30) + "px");
+    box.appendChild(f);
+  }
+  $("holly").innerHTML = icon("holly");
+  const lights = $("lights");
+  for (let i = 0; i < 40; i++) lights.appendChild(make("span", "xm-bulb"));
+})();
+
+/* ---------- the doors ---------- */
+function paintDoors(){
+  const nav = $("doors");
+  nav.innerHTML = "";
+  CHALLENGES.forEach((ch, i) => {
+    const w = saved.work[ch.id];
+    const d = make("button", "xm-door lvl-" + ch.level + (w && w.done ? " done" : ""), String(i + 1));
+    d.type = "button";
+    d.title = ch.title + (w && w.done ? ", done" : "");
+    d.setAttribute("aria-label", "Challenge " + (i + 1) + ": " + d.title);
+    d.setAttribute("aria-current", i === saved.at ? "true" : "false");
+    d.addEventListener("click", () => openChallenge(i));
+    nav.appendChild(d);
+  });
+}
+
+/* ======================================================================
+   ONE CHALLENGE
+   The Helpful IDE, built the way a lesson builds it: mistakes are looked
+   for when Run is pressed and explained one at a time, in the console,
+   which is where they are looking when it happens.
+   ====================================================================== */
+let current = null;      // the open challenge's own tidy-up, before another opens
+
+function openChallenge(i){
+  if (current) current();
+  current = null;
+  saved.at = Math.max(0, Math.min(CHALLENGES.length - 1, i));
+  save();
+  const ch = CHALLENGES[saved.at];
+  const work = workFor(ch);
+  paintDoors();
+  $("icon").innerHTML = icon(ch.id);
+  $("number").textContent = "Challenge " + (saved.at + 1) + " of " + CHALLENGES.length;
+  $("level").textContent = LEVELS[ch.level];
+  $("level").className = "xm-level lvl-" + ch.level;
+  $("title").textContent = ch.title;
+  withCode($("task"), ch.task);
+  $("done").hidden = true;
+  current = buildIDE(ch, work);
+}
+
+function buildIDE(ch, work){
+  const holder = $("holder");
+  holder.innerHTML = "";
+  const s = make("section", "ide");
+  const wrap = make("div", "ide-wrap");
+  const pane = make("div", "ide-pane");
+  const bar = make("div", "ide-bar");
+  bar.appendChild(make("span", "ide-file", "main.py"));
+  const gearBtn = make("button", "ide-small", "⚙");
+  gearBtn.type = "button"; gearBtn.title = "Editor settings";
+  const resetBtn = make("button", "ide-small", "Reset");
+  resetBtn.type = "button"; resetBtn.title = "Put this challenge's code back how it started";
+  const runBtn = make("button", "btn-primary ide-run", "▶ Run");
+  runBtn.type = "button";
+  bar.appendChild(gearBtn); bar.appendChild(resetBtn); bar.appendChild(runBtn);
+  pane.appendChild(bar);
+  const ideSet = window.pyEdit.idePanel(s);
+  pane.appendChild(ideSet.panel);
+  gearBtn.addEventListener("click", ideSet.toggle);
+
+  const ed = window.pyEdit.attach({
+    value: work.code,
+    help: window.pyEdit.PY_HELP,
+    /* the click-a-word bubble lives on the lesson page; the Help tab beside
+       the console does that job here, as it does in the practice sandbox */
+    tips: false,
+    helpful: true,
+    checkOnRun: true,
+    onInput: () => { work.code = ed.ta.value; save(); typed(); }
+  });
+  const ta = ed.ta;
+  /* Starts two lines taller than the starter, as a lesson's does, so there
+     is always room to carry on. */
+  const rows = String(work.code || "").split("\n").length;
+  ed.editor.style.setProperty("--ed-rows", "calc(" + (Math.max(rows, 6) + 2) + " * var(--ed-row) + var(--ed-pad))");
+  pane.appendChild(ed.editor);
+  wrap.appendChild(pane);
+
+  /* --- the output side --- */
+  const side = make("div", "ide-side");
+  const cwrap = make("div", "ide-canvaswrap");
+  const canvas = make("canvas", "ide-canvas");
+  canvas.width = 480; canvas.height = 360;
+  cwrap.appendChild(canvas);
+  side.appendChild(cwrap);
+  const drawsThings = () => /^\s*(import\s+turtle|from\s+turtle\s+import)/m.test(ta.value);
+  cwrap.hidden = !drawsThings();
+
+  const outBar = make("div", "ide-bar ide-outbar");
+  const tabConsole = make("button", "ide-tab on", "Console");
+  const tabHelp = make("button", "ide-tab", "Help");
+  tabConsole.type = tabHelp.type = "button";
+  outBar.appendChild(tabConsole); outBar.appendChild(tabHelp);
+  outBar.appendChild(make("span", "ide-file", ""));     // pushes Clear to the right
+  const clearBtn = make("button", "ide-small", "Clear");
+  clearBtn.type = "button";
+  outBar.appendChild(clearBtn);
+  side.appendChild(outBar);
+
+  const consoleBox = make("div", "ide-console");
+  const out = make("pre", "ide-out"); out.setAttribute("aria-live", "polite");
+  const askRow = make("div", "ide-ask"); askRow.hidden = true;
+  const askText = make("span", "ide-askprompt");
+  const askIn = make("input", "ide-askin");
+  askIn.type = "text"; askIn.autocomplete = "off"; askIn.spellcheck = false;
+  askRow.appendChild(askText); askRow.appendChild(askIn);
+  consoleBox.appendChild(out); consoleBox.appendChild(askRow);
+  ed.probs.classList.add("in-console");
+  consoleBox.appendChild(ed.probs);
+  side.appendChild(consoleBox);
+
+  const helpBox = make("div", "ide-help"); helpBox.hidden = true;
+  const helpSearch = make("input", "ide-helpsearch");
+  helpSearch.type = "search"; helpSearch.placeholder = "Search for a word or what it does…";
+  const helpList = make("div", "ide-helplist");
+  helpBox.appendChild(helpSearch); helpBox.appendChild(helpList);
+  function paintHelp(){
+    const term = (helpSearch.value || "").trim().toLowerCase();
+    const dict = window.pyEdit.PY_HELP;
+    helpList.innerHTML = "";
+    const words = Object.keys(dict).sort().filter(w =>
+      !term || w.toLowerCase().includes(term) || String(dict[w]).toLowerCase().includes(term));
+    if (!words.length){ helpList.appendChild(make("p", "ide-helplead", "Nothing matches that word.")); return; }
+    words.forEach(w => {
+      const row = make("div", "ide-helprow");
+      row.appendChild(make("code", "ide-helpword", w + (window.pyEdit.PY_FN.has(w) ? "()" : "")));
+      row.appendChild(make("span", "ide-helptext", dict[w]));
+      helpList.appendChild(row);
+    });
+  }
+  helpSearch.addEventListener("input", paintHelp);
+  paintHelp();
+  side.appendChild(helpBox);
+  function showTab(which){
+    const help = which === "help";
+    consoleBox.hidden = help; helpBox.hidden = !help;
+    tabConsole.classList.toggle("on", !help);
+    tabHelp.classList.toggle("on", help);
+  }
+  tabConsole.addEventListener("click", () => showTab("console"));
+  tabHelp.addEventListener("click", () => showTab("help"));
+  wrap.appendChild(side);
+  s.appendChild(wrap);
+  const note = make("p", "ide-note"); note.hidden = true;
+  s.appendChild(note);
+  holder.appendChild(s);
+
+  /* --- Santa's checklist ---
+     The lesson's checklist, ticked by the lesson's own checks. A line that
+     a mistake is being pointed out over is not ticked: code that does not
+     run has not done the thing yet, however much of the right text is in it. */
+  const list = window.buildChecklist(ch.checks, {});
+  const heading = list.querySelector(".checklist-head b");
+  if (heading) heading.innerHTML = icon("bauble") + "Santa's checklist";
+  const listWrap = make("div", "checklist-wrap");
+  listWrap.appendChild(list);
+  s.insertBefore(listWrap, s.firstChild);
+
+  let runFailed = false;
+  const results = () => {
+    const r = window.runPythonChecks(ch.checks, ta.value, work.out, work.runs);
+    if (!runFailed && !(ed.flagged && ed.flagged())) return r;
+    const had = list.ticked();
+    return r.map((x, i) => (x && x.ok && !had[i]) ? Object.assign({}, x, { ok: false }) : x);
+  };
+  /* Ticks the list and points at anything newly ticked. Finishing the last
+     line is the only thing that says anything, and it waits for nobody. */
+  function refresh(point){
+    const before = list.ticked();
+    let r;
+    try{ r = results(); }catch(e){ return; }
+    const all = list.show(r);
+    if (point) r.forEach((x, i) => { if (x && x.ok && !x.broken && !before[i]) list.point(i); });
+    if (all){
+      const first = !work.done;
+      work.done = true;
+      save();
+      paintDoors();
+      showDone(first && point);
+    }
+  }
+  let typing = null;
+  function typed(){
+    clearTimeout(typing);
+    typing = setTimeout(() => refresh(true), 700);
+  }
+  refresh(false);
+
+  /* --- running, the same playback a lesson's coding task has ---
+     Python runs at full speed and hands back what happened in order; the
+     waits are played out here, where the browser is free to paint. */
+  let answers = [], shownSteps = 0, playRun = 0;
+  const pause = (secs) => new Promise(go => setTimeout(go, Math.max(0, secs) * 1000));
+  async function playback(events){
+    const mine = ++playRun;
+    const evs = events || [];
+    out.textContent = "";
+    for (let i = 0; i < evs.length; i++){
+      const ev = evs[i];
+      if (ev[0] === "out") out.appendChild(document.createTextNode(ev[1]));
+      else if (ev[0] === "wait"){
+        out.scrollTop = out.scrollHeight;
+        if (i >= shownSteps) await pause(ev[1]);
+      } else if (ev[0] === "draw"){
+        if (window.hubDraw) window.hubDraw.apply(null, [ev[1]].concat(ev[2] || []));
+      } else if (ev[0] === "clear"){
+        if (window.hubTurtleClear) window.hubTurtleClear();
+      }
+      if (playRun !== mine) return false;
+    }
+    out.scrollTop = out.scrollHeight;
+    shownSteps = evs.length;
+    return true;
+  }
+  async function execute(){
+    const py = await window.hubPython.start(out);
+    await window.hubPython.loadImports(py, ta.value, out);
+    py.globals.set("_hub_next_inputs", answers.join("\u0000"));
+    py.runPython("_hub_set_inputs(_hub_next_inputs.split(chr(0)) if _hub_next_inputs != '' else [])");
+    py.globals.set("_hub_src", ta.value);
+    const res = JSON.parse(py.runPython("_hub_run(_hub_src, 5.0)"));
+    /* Stops where the program stopped: the Helpful IDE's card underneath
+       says what went wrong, better than Python's own words would. */
+    const cut = res.status === "done" && !res.ok && res.err && typeof res.err.at === "number";
+    const shown = cut ? (res.events || []).slice(0, res.err.at) : res.events;
+    const said = cut ? shown.filter(e => e[0] === "out").map(e => e[1]).join("") : (res.out || "");
+    if (!await playback(shown)) return;
+    out.classList.toggle("has-error", res.status === "done" && !res.ok && !cut);
+    if (res.status === "input"){
+      askText.textContent = res.prompt || ">";
+      askRow.hidden = false; askIn.value = ""; askIn.focus();
+      return;
+    }
+    askRow.hidden = true;
+    if (!said && !cut) out.textContent = "(your program printed nothing)";
+    ed.setRunError(res.ok ? null : (res.err || null));
+    runFailed = !res.ok;
+    work.out = said.slice(-OUT_CAP);
+    work.runs = (work.runs || 0) + 1;
+    work.code = ta.value;
+    save();
+    refresh(true);
+  }
+  async function run(){
+    ed.setRunError(null);
+    runBtn.disabled = true;
+    const label = runBtn.textContent;
+    runBtn.textContent = "Running…";
+    note.hidden = true;
+    answers = []; shownSteps = 0;
+    out.textContent = "";
+    showTab("console");
+    cwrap.hidden = !drawsThings();
+    try{
+      if (window.hubTurtleAttach) window.hubTurtleAttach(cwrap.hidden ? null : canvas);
+      await execute();
+    }catch(e){
+      out.textContent = "";
+      note.hidden = false; note.className = "ide-note no";
+      note.textContent = "Python could not start. Check the internet connection and try again.";
+    }finally{
+      runBtn.disabled = false; runBtn.textContent = label;
+    }
+  }
+  runBtn.addEventListener("click", run);
+  askIn.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    answers.push(askIn.value);
+    askRow.hidden = true;
+    try{
+      if (window.hubTurtleAttach) window.hubTurtleAttach(cwrap.hidden ? null : canvas);
+      await execute();
+    }catch(err){ askRow.hidden = true; }
+  });
+  clearBtn.addEventListener("click", () => {
+    playRun++; shownSteps = 0;
+    out.textContent = ""; out.classList.remove("has-error"); askRow.hidden = true;
+  });
+  resetBtn.addEventListener("click", () => {
+    if (ta.value === ch.starter) return;
+    askYesNo("Start this challenge again?", "Your code for this challenge will go back to how it started.",
+      "Start again", "Keep my code", () => {
+        ta.value = ch.starter;
+        work.code = ch.starter;
+        ed.repaint();
+        save(true);
+        refresh(false);
+      });
+  });
+
+  /* What the next challenge needs before this one goes: nothing still
+     playing into a console that is no longer on the page. */
+  return () => { playRun++; clearTimeout(typing); work.code = ta.value; save(true); };
+}
+
+function showDone(fresh){
+  const box = $("done");
+  const last = saved.at >= CHALLENGES.length - 1;
+  const left = CHALLENGES.filter(c => !(saved.work[c.id] && saved.work[c.id].done)).length;
+  $("doneWords").textContent = left === 0 ? "All 15 challenges done. Merry Christmas!"
+                                          : "Challenge complete!";
+  $("nextBtn").hidden = last;
+  box.hidden = false;
+  if (fresh){
+    /* replayed rather than left as it was, so it is seen to arrive */
+    box.style.animation = "none"; void box.offsetWidth; box.style.animation = "";
+  }
+}
+$("nextBtn").addEventListener("click", () => {
+  openChallenge(saved.at + 1);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* The site's own pop-up, as the sandbox uses for the same question. */
+function askYesNo(title, words, yesWords, noWords, yes){
+  const back = make("div", "modal-back");
+  const box = make("div", "modal");
+  const x = make("button", "btn-ghost iconbtn modal-x", "✕");
+  x.type = "button"; x.title = "Close";
+  x.addEventListener("click", () => back.remove());
+  box.appendChild(x);
+  box.appendChild(make("h2", "", title));
+  box.appendChild(make("p", "modal-text", words));
+  const y = make("button", "btn-primary modal-cta", yesWords);
+  y.type = "button";
+  y.addEventListener("click", () => { back.remove(); yes(); });
+  const n = make("button", "btn-ghost modal-stay", noWords);
+  n.type = "button";
+  n.addEventListener("click", () => back.remove());
+  box.appendChild(y); box.appendChild(n);
+  back.appendChild(box);
+  back.addEventListener("mousedown", (e) => { if (e.target === back) back.remove(); });
+  document.body.appendChild(back);
+  y.focus();
+}
+
+/* ======================================================================
+   SAVE PDF
+   Built with jsPDF and saved straight to the device, the way a lesson's
+   PDF is, rather than through the print dialog. Fetched only when asked
+   for: most visits never want one.
+   ====================================================================== */
+let pdfLib = null;
+function needPdf(){
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(true);
+  if (!pdfLib){
+    pdfLib = new Promise((yes) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+      sc.onload = () => yes(!!(window.jspdf && window.jspdf.jsPDF));
+      sc.onerror = () => { pdfLib = null; yes(false); };
+      document.head.appendChild(sc);
+    });
+  }
+  return pdfLib;
+}
+/* jsPDF's fonts only cover Latin-1, so anything past that (emoji, a tick)
+   would come out as a mess of symbols. Quotes and dashes are swapped for
+   plain ones; the rest is dropped. */
+function pdfChars(s){
+  return String(s == null ? "" : s)
+    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[–—−]/g, "-").replace(/…/g, "...")
+    .replace(/\t/g, "    ")
+    .replace(/[^\n\x20-\xFF]/g, "");
+}
+
+function buildPdf(name){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const M = 16, W = 210 - M * 2, BOTTOM = 297 - M;
+  let y = M;
+  const GREEN = [15, 61, 46], RED = [198, 47, 59], MUTED = [93, 107, 99], INK = [31, 42, 36];
+
+  function room(h){ if (y + h > BOTTOM){ doc.addPage(); y = M; } }
+  function text(words, size, style, colour, font, indent){
+    doc.setFont(font || "helvetica", style || "normal");
+    doc.setFontSize(size);
+    doc.setTextColor.apply(doc, colour || INK);
+    const lh = size * 0.42;
+    const width = W - (indent || 0);
+    const lines = String(words).split("\n").reduce((acc, l) =>
+      acc.concat(doc.splitTextToSize(pdfChars(l) || " ", width)), []);
+    lines.forEach(l => { room(lh); doc.text(l, M + (indent || 0), y + lh * 0.8); y += lh; });
+  }
+  function codeBox(words, label){
+    if (!String(words || "").trim()) return;
+    y += 2;
+    text(label, 8.5, "bold", MUTED);
+    y += 1;
+    doc.setFont("courier", "normal");
+    doc.setFontSize(9);
+    const lh = 4.1;
+    const lines = pdfChars(words).replace(/\n+$/, "").split("\n").reduce((acc, l) =>
+      acc.concat(doc.splitTextToSize(l || " ", W - 6)), []);
+    lines.forEach(l => {
+      room(lh);
+      doc.setFillColor(246, 241, 232);
+      doc.rect(M, y, W, lh, "F");
+      doc.setTextColor.apply(doc, INK);
+      doc.text(l, M + 3, y + lh * 0.75);
+      y += lh;
+    });
+  }
+
+  const doneCount = CHALLENGES.filter(c => saved.work[c.id] && saved.work[c.id].done).length;
+  text("Christmas Code Challenges", 22, "bold", GREEN);
+  y += 1;
+  text((name ? name + "    " : "") + new Date().toLocaleDateString("en-GB",
+    { day: "numeric", month: "long", year: "numeric" }), 11, "normal", MUTED);
+  text(doneCount + " of " + CHALLENGES.length + " challenges complete", 11, "bold", RED);
+  y += 4;
+
+  CHALLENGES.forEach((ch, i) => {
+    const w = saved.work[ch.id];
+    if (!w || (w.code === ch.starter && !w.runs)) return;   // never started
+    room(24);
+    doc.setDrawColor(230, 220, 203);
+    doc.line(M, y, M + W, y);
+    y += 4;
+    text((i + 1) + ". " + ch.title + (w.done ? "  (complete)" : ""), 14, "bold", w.done ? GREEN : INK);
+    text(ch.task.replace(/`/g, ""), 10, "normal", MUTED);
+    y += 2;
+    const res = window.runPythonChecks(ch.checks, w.code, w.out, w.runs) || [];
+    ch.checks.forEach((c, k) => {
+      const ok = w.done || (res[k] && res[k].ok);
+      text((ok ? "[x]  " : "[  ]  ") + c.label, 10, ok ? "bold" : "normal", ok ? GREEN : INK);
+    });
+    codeBox(w.code, "CODE");
+    codeBox(w.out, "OUTPUT FROM THE LAST RUN");
+    y += 5;
+  });
+  doc.save("christmas-code-challenges" + (name ? "-" + name.replace(/[^\w]+/g, "-").toLowerCase() : "") + ".pdf");
+}
+
+const dialog = $("pdfDialog");
+$("pdfBtn").addEventListener("click", () => {
+  $("pdfOops").textContent = "";
+  $("pdfName").value = saved.name || "";
+  if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+  $("pdfName").focus();
+});
+$("pdfCancel").addEventListener("click", () => dialog.close());
+$("pdfForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  saved.name = $("pdfName").value.trim();
+  save(true);
+  const started = CHALLENGES.some(c => {
+    const w = saved.work[c.id];
+    return w && (w.code !== c.starter || w.runs);
+  });
+  if (!started){ $("pdfOops").textContent = "Have a go at a challenge first."; return; }
+  const go = $("pdfGo");
+  go.disabled = true; go.textContent = "Making it…";
+  const ok = await needPdf();
+  go.disabled = false; go.textContent = "Save PDF";
+  if (!ok){ $("pdfOops").textContent = "The PDF maker could not load. Check the internet connection and try again."; return; }
+  try{ buildPdf(saved.name); dialog.close(); }
+  catch(err){ $("pdfOops").textContent = "Something went wrong making the PDF. Try again."; }
+});
+
+openChallenge(saved.at || 0);
+})();
+</script>
+</body>
+</html>
