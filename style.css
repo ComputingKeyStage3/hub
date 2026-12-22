@@ -10089,7 +10089,74 @@ body.spectating:has(.vb-quiet){padding-top:0}
 .ttt-after[hidden]{display:none}
 .ttt-score{margin:0; font-size:var(--text-sm); color:var(--muted)}
 
+/* Binary game (games.js). The pile is a fixed height, eight rows, so the
+   page does not grow as rows arrive and the keypad under it never moves
+   while someone is reaching for it. --bny-cols is the number of bits; the
+   last column is the number. */
+.bny{--bny-row:40px; --bny-gap:4px; margin:6px 0; outline:none; container-type:inline-size}
+.bny-in{display:grid; grid-template-columns:minmax(0,500px); grid-template-areas:"bar" "board" "msg" "pad" "progress"}
+.bny-bar{grid-area:bar} .bny-board{grid-area:board} .bny-msg{grid-area:msg} .bny-pad{grid-area:pad} .bny-progress{grid-area:progress}
+/* room for the keypad beside the pile: on a laptop it would otherwise sit
+   under the fold, below the lesson's own buttons, in a game against the clock */
+@container (min-width:700px){
+  .bny-in{grid-template-columns:minmax(0,500px) 220px; column-gap:20px;
+    grid-template-areas:"bar ." "board pad" "msg ." "progress ."; align-items:start}
+  /* .bny-in in front, to beat the plain .bny-pad rule further down */
+  .bny-in .bny-pad{grid-template-columns:repeat(3, minmax(0,1fr)); margin-top:0}
+}
+.bny-bar{display:flex; align-items:center; gap:14px; margin-bottom:8px; font-weight:700}
+.bny-bar[hidden]{display:none}
+.bny-stat{font-size:var(--text-md)}
+.bny-pause{margin-left:auto; min-height:36px}
+.bny-pause[hidden]{display:none}
+.bny-board{position:relative; border:2px solid var(--line); border-radius:var(--rad-md); background:var(--panel2, var(--panel)); padding:8px}
+.bny-heads,.bny-row{display:grid; grid-template-columns:repeat(var(--bny-cols), minmax(0,1fr)) minmax(0,1.6fr); gap:var(--bny-gap)}
+.bny-heads{margin-top:8px; padding-top:6px; border-top:2px solid var(--line); font-size:var(--text-sm); font-weight:700; color:var(--muted); text-align:center}
+.bny-stack{display:flex; flex-direction:column; justify-content:flex-end; gap:var(--bny-gap);
+  height:calc(8 * var(--bny-row) + 7 * var(--bny-gap)); border-top:3px dashed transparent; transition:border-color .3s}
+/* nearly full: the line the pile must not cross shows itself */
+.bny-stack.bny-near{border-top-color:var(--red)}
+.bny-board[data-state="paused"] .bny-stack,.bny-board[data-state="start"] .bny-stack{visibility:hidden}
+.bny-row{height:var(--bny-row); flex:none}
+.bny-bit,.bny-ans{min-height:0; height:100%; padding:0; display:flex; align-items:center; justify-content:center;
+  border-radius:var(--rad-sm); font-family:var(--mono, ui-monospace, monospace); font-size:var(--text-lg); font-weight:700;
+  border:1px solid var(--line); background:var(--panel); color:var(--text)}
+button.bny-bit{cursor:pointer}
+button.bny-bit:hover{border-color:var(--amber)}
+.bny-bit.on{background:var(--amber); border-color:var(--amber); color:var(--amber-ink, #fff)}
+.bny-bit.bny-fixed{border-style:dashed}
+.bny-bit.bny-fixed.on{background:var(--mint-dim); border-color:var(--mint); border-style:solid; color:var(--text)}
+.bny-ans{background:transparent; border-color:transparent}
+.bny-type{background:var(--panel); border:2px dashed var(--line); cursor:pointer; color:var(--muted)}
+.bny-row.bny-picked .bny-type{border-style:solid; border-color:var(--amber); color:var(--text);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent)}
+.bny-row.bny-gone{opacity:0; transform:scale(.96); transition:opacity .2s, transform .2s}
+.bny-row.bny-wrong .bny-type{border-color:var(--red); background:var(--red-dim)}
+.bny-row.bny-wrong{animation:bny-shake .3s}
+@keyframes bny-shake{25%{transform:translateX(-5px)} 75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){ .bny-row.bny-wrong{animation:none} .bny-row.bny-gone{transition:none} }
+.bny-cover{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; padding:20px; text-align:center}
+.bny-cover[hidden]{display:none}
+/* the end screen leaves the full pile showing behind it, so its words need
+   a panel of their own to be read over the rows */
+.bny-board[data-state="over"] .bny-cover{background:color-mix(in srgb, var(--panel) 90%, transparent); border-radius:var(--rad-md)}
+.bny-cover-head{margin:0; font-size:var(--text-lg); font-weight:700}
+.bny-cover-text p{margin:0 0 6px}
+.bny-msg{min-height:1.4em; margin:8px 0 0; font-weight:700}
+.bny-pad{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-top:8px}
+.bny-key{min-height:46px; padding:0; border-radius:var(--rad-sm); border:1px solid var(--line); background:var(--panel);
+  color:var(--text); font-size:var(--text-lg); font-weight:700; cursor:pointer; touch-action:manipulation}
+.bny-key:hover:not(:disabled){border-color:var(--amber)}
+.bny-key:disabled{opacity:.45; cursor:default}
+.bny-key-word{font-size:var(--text-sm)}
+.bny-key-go:not(:disabled){background:var(--amber); border-color:var(--amber); color:var(--amber-ink, #fff)}
+.bny-progress{margin:8px 0 0; font-size:var(--text-sm); color:var(--muted)}
+
 @media (max-width:640px){
+  .bny{--bny-row:34px; --bny-gap:3px}
+  .bny-bit,.bny-ans{font-size:var(--text-md)}
+  .bny-board{padding:6px}
   .hang-stage{grid-template-columns:1fr; gap:10px}
   .hang-pic{max-width:110px; margin:0 auto}
   .hang-keys{grid-template-columns:repeat(7, minmax(0,1fr))}

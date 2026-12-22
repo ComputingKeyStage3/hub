@@ -397,6 +397,7 @@ const TASK_ICONS = {
   logic:     '<path d="M4 6h5a6 6 0 0 1 0 12H4z"/><path d="M15 12h5M1.5 9H4M1.5 15H4"/>',
   hangman:   '<path d="M4 20h8M7 20V4h8v3"/><circle cx="15" cy="10" r="2.5"/><path d="M15 12.5V17"/>',
   noughts:   '<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  bingame:   '<rect x="4" y="15" width="16" height="4.5" rx="1"/><rect x="4" y="9.5" width="16" height="4.5" rx="1"/><path d="M4 6.5h6"/>',
   boardgame: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
   swipe:     '<rect x="6" y="4" width="11" height="15" rx="2" transform="rotate(10 12 12)"/><path d="M3 20h5M16 20h5"/>',
   quest:     '<path d="M3 20c4-6 14-6 18 0"/><path d="M12 15V4l6 3-6 3"/>',
@@ -2248,6 +2249,31 @@ EDITORS.hangman = function(b, k){
   more.addEventListener("click", () => { b.words.push({ word:"", clue:"" }); saveDraft(); redraw(); });
   w.appendChild(more);
   add(w);
+};
+
+/* Binary game: nothing to write, only how hard it is. The numbers are made
+   up as it plays, so a lesson never runs out of them. */
+EDITORS.bingame = function(b, k){
+  const { F, add, redraw, toggleRow } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  const mw = el("div","bfield");
+  const mh = el("div","brow");
+  mh.appendChild(el("label","","What the rows ask"));
+  mh.appendChild(helpDot("Binary rows show a number to make by tapping the bits. Denary rows show the bits already set, and the number they make is typed in. Both mixes them."));
+  mw.appendChild(mh);
+  const mr = el("div","brow");
+  [["both","Both"],["toBinary","Make the binary"],["toDenary","Type the denary"]].forEach(pair => {
+    const btn = el("button","btn-ghost bmini2" + ((b.mode || "both") === pair[0] ? " right" : ""), pair[1]);
+    btn.type = "button";
+    btn.addEventListener("click", () => { b.mode = pair[0]; saveDraft(); redraw(); schedulePreview(); });
+    mr.appendChild(btn);
+  });
+  mw.appendChild(mr);
+  add(mw);
+  F("Bits in a row", "bits", { num:true, help:"From 4 to 8. Level one only uses the smallest four, whatever this is." });
+  F("Rows to clear", "goal", { num:true, help:"Across every game they play, so one unlucky game is not the whole task. It never stops anyone carrying on." });
+  toggleRow([["heads","Show the place values under the pile", true]]);
 };
 
 /* Word search: the words, one a line. Spaces and hyphens are taken out in

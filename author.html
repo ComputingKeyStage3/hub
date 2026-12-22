@@ -215,6 +215,7 @@
           <button class="pal" data-add="swipe"><b>Swipe</b><span>Sort cards left or right, with a streak</span></button>
           <button class="pal" data-add="hangman"><b>Hangman</b><span>Guess a key word letter by letter, with a clue</span></button>
           <button class="pal" data-add="noughts"><b>Noughts and crosses</b><span>Answer a question to take a square</span></button>
+          <button class="pal" data-add="bingame"><b>Binary game</b><span>Clear rows of binary before the pile reaches the top</span></button>
           <button class="pal" data-add="wordsearch"><b>Word search</b><span>Find the key words hidden in a grid of letters</span></button>
           <button class="pal" data-add="crossword"><b>Crossword</b><span>Key words and clues, laid out for you</span></button>
         </div>
@@ -261,6 +262,7 @@
         <div class="palbody" hidden>
           <button class="pal" data-add="binary"><b>Binary conversion</b><span>Binary to denary and back</span></button>
           <button class="pal" data-add="binadd"><b>Binary addition</b><span>Column addition with carries</span></button>
+          <button class="pal" data-add="bingame"><b>Binary game</b><span>Clear rows of binary before the pile reaches the top</span></button>
           <button class="pal" data-add="logic"><b>Logic gates</b><span>Build a circuit from gates and test it with a truth table</span></button>
         </div>
       </div>
@@ -594,6 +596,8 @@ const BLANK = {
   pixels:   () => ({ type:"pixels", title:"", task:"", w:8, h:8, depth:1 }),
   boardgame:() => ({ type:"boardgame", title:"", task:"", squares:36,
                      questions:[{ q:"", options:["True","False"], answers:[0], hint:"", why:"" }] }),
+  bingame:  () => ({ type:"bingame", title:"", task:"Clear each row before the pile reaches the top.",
+                     mode:"both", bits:8, goal:20, heads:true }),
   hangman:  () => ({ type:"hangman", title:"", task:"Guess the key word one letter at a time.",
                      words:[{ word:"", clue:"" }] }),
   wordsearch: () => ({ type:"wordsearch", title:"", task:"Find every key word in the grid. Drag from the first letter to the last, or click both ends.",
@@ -707,7 +711,7 @@ function codeTaskLabel(entry){
 
 const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide:"Python task", question:"Written answer", quiz:"Quiz", image:"Screenshot",
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
-                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
+                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", bingame:"Binary game", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
                 table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
 
@@ -1526,6 +1530,12 @@ function compileOne(b, id, target){
         inputs: b.inputs === 3 ? 3 : 2, target: String(b.target || "").trim(),
         gates: (Array.isArray(b.gates) && b.gates.length ? b.gates : ["AND","OR","NOT"]),
         maxGates: Math.max(1, Math.min(12, parseInt(b.maxGates, 10) || 6)) });
+    else if (b.type === "bingame")
+      push({ type:"bingame", id, title: b.title || "", task: b.task || "",
+        mode: b.mode === "toBinary" || b.mode === "toDenary" ? b.mode : "both",
+        bits: Math.max(4, Math.min(8, parseInt(b.bits, 10) || 8)),
+        goal: Math.max(1, Math.min(500, parseInt(b.goal, 10) || 20)),
+        heads: b.heads !== false });
     else if (b.type === "hangman")
       push({ type:"hangman", id, title: b.title || "", task: b.task || "",
         words: (b.words || []).map(x => ({ word: String(x.word || "").trim().slice(0, 40), clue: String(x.clue || "").trim() }))

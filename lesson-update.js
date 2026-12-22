@@ -27,7 +27,7 @@
      gap, so a file holding one is turned away rather than saved. Add a new
      task type here as well as there. */
   const KNOWN = ["text","question","python","embed","link","quiz","password","caesar","image",
-    "picture","video","pastelink","frame","web","pdfview","scratch","binary","binadd",
+    "picture","video","pastelink","frame","web","pdfview","scratch","binary","binadd","bingame",
     "board","storyboard","label","notes","mindmap","keywords","helper",
     "mc","pick","order","blanks","short","ide","page","exam","table","hotspot",
     "extension","group","choice","poster","boss","pixels","boardgame","swipe","quest","revise","hangman","noughts","wordsearch","crossword","trace","logic"];

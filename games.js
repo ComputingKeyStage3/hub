@@ -843,4 +843,332 @@
       done: () => games > 0
     };
   };
+
+  /* ===================================================================
+     BINARY GAME
+     { type:"bingame", title, task, mode:"both"|"toBinary"|"toDenary",
+       bits:4-8, goal, heads }
+     Rows of binary pile up from the bottom. A row showing a number on the
+     right is cleared by tapping its bits until they make that number; a row
+     whose bits are already set is cleared by typing the number they make.
+     The pile gets one row higher every few seconds, faster each level, and
+     the game ends when a row arrives with no room left. Play again is
+     always there, so ending is never being stuck.
+     goal is rows cleared across every game, so one unlucky game is not the
+     whole task. heads shows the place values under the columns, which a
+     class meeting binary for the first time needs and a confident one can
+     do without.
+     Saved: best score, games, rows cleared and the highest level, never a
+     game in progress. A game picked up again after a page reload would
+     have to be paused in a way nobody could see. */
+  const BG_ROWS = 8;          // how many rows fit before the next one ends it
+  const BG_PER_LEVEL = 6;     // rows cleared to go up a level
+  /* Time between rows. Nine and a half seconds at the start is long enough
+     for a child working out 8 bits by adding; by level 10 it is under three. */
+  const bgGap = (level) => Math.max(2600, 9500 - (level - 1) * 800);
+  window.rBinGame = function(b, ctx){
+    ctx = ctx || {};
+    const bits = clampInt(b.bits, 4, 8, 8);
+    const goal = clampInt(b.goal, 1, 500, 20);
+    const mode = b.mode === "toBinary" || b.mode === "toDenary" ? b.mode : "both";
+    const heads = b.heads !== false;
+    const places = Array.from({ length: bits }, (_, i) => 1 << (bits - 1 - i));
+    const most = (1 << bits) - 1;
+    const digitsMax = String(most).length;
+
+    let best = 0, games = 0, total = 0, topLevel = 0;
+    /* the game being played */
+    let rows = [], level = 1, score = 0, cleared = 0, last = 0;
+    let state = "start", since = 0, clock = null, stamp = 0, chosen = null;
+
+    const s = make("section", "bny");
+    s.style.setProperty("--bny-cols", bits);
+    /* everything sits in one box inside the section, so the section's own
+       width can decide whether the keypad goes beside the pile or under it */
+    const inner = make("div", "bny-in");
+    s.appendChild(inner);
+    const bar = make("div", "bny-bar");
+    const levelBox = make("span", "bny-stat");
+    const scoreBox = make("span", "bny-stat");
+    const pause = make("button", "btn-ghost bny-pause", "Pause");
+    pause.type = "button";
+    bar.appendChild(levelBox); bar.appendChild(scoreBox); bar.appendChild(pause);
+    inner.appendChild(bar);
+
+    const board = make("div", "bny-board");
+    const stack = make("div", "bny-stack");
+    board.appendChild(stack);
+    /* The place values go under the pile, right beside the rows being
+       worked on, behind a line so they never read as one more row. Over
+       the top they were furthest from the work as the pile starts. */
+    if (heads){
+      const hr = make("div", "bny-heads");
+      hr.setAttribute("aria-hidden", "true");
+      places.forEach(p => hr.appendChild(make("span", "", String(p))));
+      hr.appendChild(make("span", "bny-heads-ans", ""));
+      board.appendChild(hr);
+    }
+    /* the start, pause and end screens all sit over the pile, so a paused
+       game cannot be worked out while the clock is stopped */
+    const cover = make("div", "bny-cover");
+    const coverHead = make("p", "bny-cover-head");
+    const coverText = make("div", "bny-cover-text");
+    const coverGo = make("button", "btn-primary", "Start");
+    coverGo.type = "button";
+    cover.appendChild(coverHead); cover.appendChild(coverText); cover.appendChild(coverGo);
+    board.appendChild(cover);
+    inner.appendChild(board);
+
+    const msg = make("p", "bny-msg");
+    msg.setAttribute("role", "status");
+    inner.appendChild(msg);
+
+    /* digits for the rows to type into. On screen so an iPad's own keyboard
+       never comes up over the pile; a real keyboard works as well. */
+    const pad = make("div", "bny-pad");
+    const padKeys = [];
+    const key = (label, act, cls, aria) => {
+      const k = make("button", "bny-key" + (cls ? " " + cls : ""), label);
+      k.type = "button";
+      if (aria) k.setAttribute("aria-label", aria);
+      /* pointerdown, not click, so the focus stays where it was and a quick
+         tapper is not slowed by the click delay */
+      k.addEventListener("pointerdown", (e) => { e.preventDefault(); act(); });
+      k.addEventListener("click", (e) => { if (e.detail === 0) act(); });   // the keyboard's Enter or Space on the key
+      padKeys.push(k); pad.appendChild(k);
+      return k;
+    };
+    /* laid out like a phone's keypad beside the pile, and in two rows of six
+       under it on a narrow screen */
+    "123456789".split("").forEach(d => key(d, () => typeDigit(d)));
+    key("Delete", () => rubOut(), "bny-key-word");
+    key("0", () => typeDigit("0"));
+    key("Enter", () => enter(), "bny-key-word bny-key-go");
+    if (mode !== "toBinary") inner.appendChild(pad);
+
+    const progress = make("p", "bny-progress");
+    inner.appendChild(progress);
+
+    const valueOf = (on) => on.reduce((t, v, i) => t + (v ? places[i] : 0), 0);
+    /* Level one keeps to the smallest four columns, so the first rows can be
+       done without the big numbers; each level after opens one more. */
+    function pickNumber(){
+      const open = Math.min(bits, level + 3);
+      const top = (1 << open) - 1;
+      let n;
+      do { n = 1 + Math.floor(Math.random() * top); } while (n === last && top > 1);
+      last = n;
+      return n;
+    }
+    function addRow(){
+      if (rows.length >= BG_ROWS){ end(); return; }
+      const kind = mode === "toBinary" ? "bits" : mode === "toDenary" ? "number" : (Math.random() < 0.5 ? "bits" : "number");
+      const n = pickNumber();
+      const row = { kind, n, on: places.map(() => false), typed: "", node: make("div", "bny-row bny-" + kind) };
+      if (kind === "bits"){
+        row.cells = places.map((p, i) => {
+          const c = make("button", "bny-bit", "0");
+          c.type = "button";
+          c.setAttribute("aria-label", p + "s column, off");
+          c.setAttribute("aria-pressed", "false");
+          c.addEventListener("click", () => flip(row, i));
+          row.node.appendChild(c);
+          return c;
+        });
+        const ans = make("span", "bny-ans", String(n));
+        ans.setAttribute("aria-label", "Make " + n);
+        row.node.appendChild(ans);
+      } else {
+        const pattern = n.toString(2).padStart(bits, "0");
+        pattern.split("").forEach(d => row.node.appendChild(make("span", "bny-bit bny-fixed" + (d === "1" ? " on" : ""), d)));
+        row.ans = make("button", "bny-ans bny-type", "?");
+        row.ans.type = "button";
+        row.ans.setAttribute("aria-label", "Type the number " + pattern + " makes");
+        row.ans.addEventListener("click", () => choose(row));
+        row.node.appendChild(row.ans);
+      }
+      rows.push(row);
+      /* oldest at the bottom: a new row goes on top of the pile */
+      stack.insertBefore(row.node, stack.firstChild);
+      if (!chosen && kind === "number") choose(row);
+      since = 0;
+      paint();
+    }
+    function choose(row){
+      if (chosen && chosen.node) chosen.node.classList.remove("bny-picked");
+      chosen = row;
+      if (row) row.node.classList.add("bny-picked");
+      paintPad();
+    }
+    function flip(row, i){
+      if (state !== "play" || rows.indexOf(row) < 0) return;
+      row.on[i] = !row.on[i];
+      const c = row.cells[i];
+      c.textContent = row.on[i] ? "1" : "0";
+      c.classList.toggle("on", row.on[i]);
+      c.setAttribute("aria-pressed", String(row.on[i]));
+      c.setAttribute("aria-label", places[i] + "s column, " + (row.on[i] ? "on" : "off"));
+      if (valueOf(row.on) === row.n) clear(row);
+    }
+    function typeDigit(d){
+      if (state !== "play" || !chosen) return;
+      if (chosen.typed.length >= digitsMax) return;
+      chosen.typed = (chosen.typed + d).replace(/^0+(?=\d)/, "");
+      chosen.ans.textContent = chosen.typed;
+      /* right the moment it is right: no Enter needed for that */
+      if (Number(chosen.typed) === chosen.n) clear(chosen);
+    }
+    function rubOut(){
+      if (state !== "play" || !chosen) return;
+      chosen.typed = chosen.typed.slice(0, -1);
+      chosen.ans.textContent = chosen.typed || "?";
+    }
+    /* Enter is only ever pressed on a wrong number, since a right one has
+       already gone. It shakes the row and empties it for another try. */
+    function enter(){
+      if (state !== "play" || !chosen || !chosen.typed) return;
+      const row = chosen;
+      row.typed = "";
+      row.ans.textContent = "?";
+      row.node.classList.remove("bny-wrong");
+      void row.node.offsetWidth;          // start the shake again on a second wrong try
+      row.node.classList.add("bny-wrong");
+      msg.textContent = "Not that one. Add up the place values of the 1s.";
+    }
+    function clear(row){
+      const at = rows.indexOf(row);
+      if (at < 0) return;
+      rows.splice(at, 1);
+      row.node.classList.add("bny-gone");
+      setTimeout(() => row.node.remove(), 220);
+      cleared++; total++;
+      score += 10 * level;
+      msg.textContent = "";
+      if (cleared % BG_PER_LEVEL === 0){
+        level++;
+        msg.textContent = "Level " + level + ". The rows come faster now.";
+      }
+      if (chosen === row) choose(rows.find(r => r.kind === "number") || null);
+      /* an empty pile brings the next row straight away, so nobody sits
+         waiting with nothing to do */
+      if (!rows.length) since = Math.max(since, bgGap(level) - 700);
+      paint();
+      if (ctx.changed) ctx.changed();
+    }
+    function tick(){
+      const now = performance.now();
+      /* capped, so a laptop waking from sleep does not drop the whole pile */
+      since += Math.min(250, now - stamp);
+      stamp = now;
+      if (state === "play" && since >= bgGap(level)) addRow();
+      paintDanger();
+    }
+    function run(){
+      stop();
+      stamp = performance.now();
+      clock = setInterval(tick, 100);
+    }
+    function stop(){ if (clock){ clearInterval(clock); clock = null; } }
+    function start(){
+      rows.forEach(r => r.node.remove());
+      rows = []; level = 1; score = 0; cleared = 0; last = 0; chosen = null; since = 0;
+      state = "play";
+      msg.textContent = "";
+      addRow();
+      run();
+      paint();
+    }
+    function hold(){
+      if (state !== "play") return;
+      state = "paused"; stop(); paint();
+    }
+    function carryOn(){
+      if (state !== "paused") return;
+      state = "play"; run(); paint();
+    }
+    function end(){
+      state = "over"; stop();
+      games++;
+      if (score > best) best = score;
+      if (level > topLevel) topLevel = level;
+      paint();
+      if (ctx.changed) ctx.changed();
+    }
+    function paintDanger(){
+      const full = rows.length / BG_ROWS;
+      stack.classList.toggle("bny-near", state === "play" && full >= 0.75);
+    }
+    function paintPad(){
+      const live = state === "play" && !!chosen;
+      padKeys.forEach(k => { k.disabled = !live; });
+    }
+    function paint(){
+      levelBox.textContent = "Level " + level;
+      scoreBox.textContent = "Score " + score;
+      bar.hidden = state === "start";
+      pause.textContent = state === "paused" ? "Carry on" : "Pause";
+      pause.hidden = state !== "play" && state !== "paused";
+      cover.hidden = state === "play";
+      board.dataset.state = state;
+      coverText.innerHTML = "";
+      const line = (t) => coverText.appendChild(make("p", "", t));
+      if (state === "start"){
+        coverHead.textContent = "Clear the rows before they reach the top";
+        if (mode !== "toDenary") line("A number on the right: tap the bits to make it.");
+        if (mode !== "toBinary") line("The bits already set: type the number they make.");
+        if (best) line("Your best score is " + best + ".");
+        coverGo.textContent = "Start";
+      } else if (state === "paused"){
+        coverHead.textContent = "Paused";
+        line("The pile is hidden until you carry on.");
+        coverGo.textContent = "Carry on";
+      } else if (state === "over"){
+        coverHead.textContent = "The pile reached the top";
+        line("You cleared " + cleared + (cleared === 1 ? " row" : " rows") + " and scored " + score + ".");
+        if (score && score >= best) line("That is your best score yet.");
+        else if (best) line("Your best score is " + best + ".");
+        coverGo.textContent = "Play again";
+      }
+      progress.textContent = total >= goal
+        ? "You have cleared " + total + " rows. Keep going for a new best score."
+        : "Rows cleared so far: " + total + " of " + goal + ".";
+      paintPad();
+      paintDanger();
+    }
+    coverGo.addEventListener("click", () => {
+      if (state === "paused") carryOn(); else start();
+      /* the focus goes back to the game, so a real keyboard types at once */
+      s.focus({ preventScroll: true });
+    });
+    pause.addEventListener("click", () => { if (state === "paused") carryOn(); else hold(); });
+    s.tabIndex = -1;
+    /* Typing only counts while the game has the focus, so a digit typed
+       anywhere else on the page never lands in a row. */
+    s.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || state !== "play") return;
+      if (/^[0-9]$/.test(e.key)){ e.preventDefault(); typeDigit(e.key); }
+      else if (e.key === "Backspace"){ e.preventDefault(); rubOut(); }
+      /* Enter on a bit or a key is that button's own press */
+      else if (e.key === "Enter" && !(e.target && e.target.closest && e.target.closest("button"))){ e.preventDefault(); enter(); }
+    });
+    /* A game left running while the student is on another page or another
+       tab would fill up behind their back. */
+    document.addEventListener("visibilitychange", () => { if (document.hidden) hold(); });
+    if ("IntersectionObserver" in window){
+      new IntersectionObserver(seen => { if (!seen[0].isIntersecting) hold(); }).observe(board);
+    }
+    paint();
+
+    return {
+      section: s,
+      get: () => games || total ? { best, games, rows: total, level: topLevel } : null,
+      set: (v) => {
+        if (!v || typeof v !== "object") return;
+        const n = (k) => Math.max(0, parseInt(v[k], 10) || 0);
+        best = n("best"); games = n("games"); total = n("rows"); topLevel = n("level");
+        paint();
+      },
+      done: () => total >= goal
+    };
+  };
 })();

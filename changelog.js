@@ -10,6 +10,7 @@
    full account of the work. */
 
 window.CHANGES = [
+  { v:"20.4.8", text:"A new Binary game task, under Games and under Binary and logic: rows of binary pile up and students tap the bits to make a number, or type the number some bits make, before the pile reaches the top. It speeds up each level, and you choose the kind of row, how many bits and how many rows to clear." },
   { v:"20.4.7", text:"Double clicking Continue, Start, Finish or Back in a lesson counts as one press, so a page is no longer skipped and the hand-in pop-up in a test stays open." },
   { v:"20.4.6", text:"Home learning has Arbor instructions in Lesson options: the usual words are there to change or add to, and they are what you copy when it is published. [link] and [dates] are filled in with the link and the class's deadline." },
   { v:"20.4.5", text:"Publishing home learning for a class on your timetable asks two things: Publish now or Schedule a custom time, then which lesson it is due for. Next lesson is one press, or choose any of the class's lessons a week at a time. The Arbor instructions now always show the deadline from the dates just saved." },
