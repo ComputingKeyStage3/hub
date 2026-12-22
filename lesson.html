@@ -34,6 +34,7 @@
 <script src="games.js"></script>
 <script src="puzzles.js"></script>
 <script src="quest.js"></script>
+<script src="explore3d.js"></script>
 <script src="psd.js?v=19.2.9"></script>
 <script src="blend.js?v=19.2.6"></script>
 <script src="blendview.js?v=19.2.3"></script>
@@ -4013,6 +4014,9 @@ const TASK_ICON = {
   /* a flag on a hill */
   quest:     { name:"Quest",
                d:'<path d="M3 20c4-6 14-6 18 0"/><path d="M12 15V4l6 3-6 3"/>' },
+  /* a cube seen from a corner */
+  explore3d: { name:"Explore in 3D",
+               d:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>' },
   /* a card leaning to one side */
   swipe:     { name:"Swipe",
                d:'<rect x="6" y="4" width="11" height="15" rx="2" transform="rotate(10 12 12)"/><path d="M3 20h5M16 20h5"/>' },
@@ -5538,7 +5542,7 @@ function buildBlock(b, i){
               exam:rExamTask, table:rTableTask, hotspot:rHotspotTask,
               extension:rExtension, group:rGroup, choice:rChoice,
               poster:rPosterTask, boss:rBossTask, pixels:rPixelsTask,
-              boardgame:rBoardGameTask, swipe:rSwipeTask, quest:rQuestTask,
+              boardgame:rBoardGameTask, swipe:rSwipeTask, quest:rQuestTask, explore3d:rExplore3dTask,
               hangman:rHangmanTask, noughts:rNoughtsTask,
               wordsearch:rWordSearchTask, crossword:rCrosswordTask, trace:rTraceTask, logic:rLogicTask,
               revise:rReviseTask }[b.type];
@@ -9418,6 +9422,7 @@ const rPixelsTask  = (b) => wrapExtra(b, window.rPixels,  "Pixel studio");
 const rBoardGameTask = (b) => wrapExtra(b, window.rBoardGame, "Board game");
 const rSwipeTask   = (b) => wrapExtra(b, window.rSwipe,   "Swipe");
 const rQuestTask   = (b) => wrapExtra(b, window.rQuest,   "Quest");
+const rExplore3dTask = (b) => wrapExtra(b, window.rExplore3d, "Explore in 3D");
 const rHangmanTask = (b) => wrapExtra(b, window.rHangman, "Hangman");
 const rNoughtsTask = (b) => wrapExtra(b, window.rNoughts, "Noughts and crosses");
 const rBinGameTask = (b) => wrapExtra(b, window.rBinGame, "Binary game");
@@ -15199,6 +15204,31 @@ function buildPdf(){
                      : asked ? "Started, no level finished yet" : "Not started",
                  colour: levels ? PDF.GREEN : asked ? PDF.AMBER : PDF.RED });
       if (asked) out.push({ t: "text", face: "small", text: v.right + " right out of " + asked + " questions answered" });
+      return out;
+    }
+    if (b.type === "explore3d"){
+      /* the table they made, not the desk: a picture of a 3D view says
+         nothing about what they learnt from it */
+      out.push({ t: "text", face: "task", text: title || "Explore in 3D" });
+      const list = window.explore3d ? window.explore3d.items(b) : [];
+      const found = v && Array.isArray(v.found) ? v.found : [];
+      const put = (v && v.put) || {}, used = (v && v.used) || {};
+      const got = list.filter(x => found.indexOf(x.key) >= 0).length;
+      out.push({ t: "text", face: "p", text: "Found " + got + " of " + list.length + " devices",
+                 colour: got >= list.length ? PDF.GREEN : got ? PDF.AMBER : PDF.RED });
+      if (b.sort !== false){
+        [["input", "Input devices"], ["output", "Output devices"]].forEach(([kind, label]) => {
+          out.push({ t: "text", face: "sub", text: label });
+          const rows = list.filter(x => put[x.key] === kind);
+          if (!rows.length){ out.push(answerBox("", "None put here")); return; }
+          rows.forEach(x => {
+            const words = String(used[x.key] || "").trim();
+            out.push(answerBox(b.usedFor === false ? x.name : x.name + ": " + (words || "(nothing written about what it is used for)")));
+          });
+        });
+        const loose = list.filter(x => found.indexOf(x.key) >= 0 && !put[x.key]);
+        if (loose.length) out.push({ t: "text", face: "small", text: "Found but not put in the table: " + loose.map(x => x.name).join(", ") });
+      }
       return out;
     }
     if (b.type === "swipe"){

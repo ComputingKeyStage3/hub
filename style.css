@@ -7994,6 +7994,10 @@ body.home-learning #stage{scroll-padding-top:84px}
 .choice-swap{margin:8px 0 0; padding:8px 12px; border-radius:var(--rad-md); background:var(--mint-dim); font-weight:700}
 .choice-swap[hidden]{display:none}
 .swipe-edit{display:grid; grid-template-columns:minmax(0,2fr) auto minmax(0,1.4fr); gap:6px; align-items:center; margin:0 0 6px}
+/* one thing to find in an Explore in 3D scene, in the builder */
+.x3d-edit{display:grid; gap:6px; margin:0 0 8px; padding:8px; border:1px solid var(--line); border-radius:var(--rad-sm)}
+.x3d-edit .brow input{flex:1; min-width:120px}
+.x3d-edit-off{opacity:.6}
 @media (max-width:700px){ .swipe-edit{grid-template-columns:minmax(0,1fr)} }
 /* Board game: the island on the left, the dice, coins and question on the
    right. The path is a grid the squares are placed on in a snake, so the
@@ -8143,6 +8147,113 @@ body.home-learning #stage{scroll-padding-top:84px}
 .sw-end{text-align:center; padding:16px}
 .sw-end-title{margin:0 0 6px; font-size:var(--text-xl); font-weight:800}
 .sw-empty{color:var(--muted)}
+
+/* Explore in 3D (explore3d.js): a desk to turn round, then a table to sort
+   what was found into. The stage is never taller than the visible page, so
+   on a phone there is always some page left to scroll by: a finger on the
+   desk turns it rather than scrolling. */
+/* The desk is the same room in every theme, so what sits on top of it keeps
+   its own colours rather than the page's: dark words on white pills read
+   on the 3D scene whatever the page behind it is. */
+.x3d{--x3d-sky:#DCE3EC; --x3d-ink:#1D1D1B; --x3d-quiet:#5E5E5C}
+.x3d{margin:6px 0; max-width:1000px}
+.x3d-stage{position:relative; height:440px; height:min(440px, 62vh); height:min(440px, 62dvh); min-height:300px;
+  border-radius:var(--rad-lg); overflow:hidden; background:var(--x3d-sky); border:1px solid var(--line-2)}
+.x3d-canvas{display:block; width:100%; height:100%; touch-action:none; cursor:grab; outline:none}
+.x3d-canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--amber)}
+.x3d-turning .x3d-canvas{cursor:grabbing}
+.x3d-hud{position:absolute; left:10px; top:10px; pointer-events:none}
+.x3d-count{display:inline-block; padding:5px 12px; border-radius:var(--rad-pill); background:rgba(255,255,255,.92);
+  color:var(--x3d-ink); font-weight:800; box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.x3d-count.x3d-all{background:var(--mint); color:#FFFFFF}
+.x3d-tools{position:absolute; right:10px; top:10px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; max-width:70%}
+.x3d-tool{display:inline-flex; align-items:center; gap:4px; padding:6px 11px; border-radius:var(--rad-pill); border:0;
+  background:rgba(255,255,255,.92); color:var(--x3d-ink); font:inherit; font-weight:600; font-size:var(--text-sm);
+  cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.x3d-tool:hover{background:#FFFFFF}
+.x3d-tool:disabled{opacity:.55; cursor:default}
+.x3d-tool[hidden]{display:none}
+.x3d-zoom{width:32px; justify-content:center; padding:6px 0; font-size:var(--text-lg); line-height:1}
+.x3d-hint{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); max-width:calc(100% - 24px);
+  padding:7px 14px; border-radius:var(--rad-pill); background:rgba(29,29,27,.78); color:#FFFFFF; font-size:var(--text-sm);
+  text-align:center; pointer-events:none; transition:opacity .4s}
+.x3d-hint.x3d-gone{opacity:0}
+.x3d-loading{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--x3d-quiet); font-weight:600}
+.x3d-loading[hidden]{display:none}
+.x3d-card{position:absolute; left:10px; bottom:54px; width:min(340px, calc(100% - 20px)); padding:12px 14px;
+  border-radius:var(--rad-md); background:var(--panel); color:var(--text); box-shadow:0 8px 24px rgba(0,0,0,.2);
+  border-top:4px solid var(--amber)}
+.x3d-card[hidden]{display:none}
+.x3d-card-head{display:flex; align-items:center; gap:8px}
+.x3d-card-name{margin:0; flex:1; font-size:var(--text-xl)}
+.x3d-card-close{border:0; background:transparent; color:var(--muted); font-size:var(--text-lg); cursor:pointer; padding:4px; position:relative}
+.x3d-card-text{margin:6px 0 0; line-height:1.5}
+.x3d-card{max-height:calc(100% - 64px); overflow:auto; box-sizing:border-box}
+.x3d-pane[hidden]{display:none}
+.x3d-gotit{margin-top:10px}
+.x3d-ask{display:block; margin:8px 0 6px; font-weight:700}
+.x3d-kinds{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.x3d-kind{padding:9px 10px; border-radius:var(--rad-md); border:2px solid var(--line-2); background:var(--panel);
+  color:var(--text); font:inherit; font-weight:700; cursor:pointer}
+.x3d-kind:hover{border-color:var(--amber)}
+.x3d-kind.on{background:var(--amber); border-color:var(--amber); color:var(--amber-ink)}
+.x3d-card-btns{display:flex; justify-content:space-between; gap:8px; margin-top:10px}
+.x3d-card-note{margin:8px 0 0; color:var(--mint); font-weight:600; font-size:var(--text-sm)}
+.x3d-card-note[hidden]{display:none}
+/* nothing to turn: the stage only carries the words saying why */
+.x3d-noview{height:auto; min-height:0; padding:52px 12px 12px}
+.x3d-noview .x3d-canvas{display:none}
+.x3d-noview .x3d-hint{position:static; transform:none; display:block; margin:0 auto; border-radius:var(--rad-md)}
+.x3d-noview .x3d-card{position:static; width:auto; margin-top:10px}
+.x3d-flat{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.x3d-flat[hidden]{display:none}
+.x3d-flat-btn{padding:9px 14px; border-radius:var(--rad-md); border:1.5px solid var(--line-2); background:var(--panel);
+  color:var(--text); font:inherit; font-weight:600; cursor:pointer}
+.x3d-flat-btn.found{border-color:var(--mint)}
+.x3d-flat-btn.on{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber)}
+
+.x3d-sort{margin-top:14px; display:grid; gap:12px}
+.x3d-tray{padding:10px 12px; border-radius:var(--rad-md); border:2px dashed var(--line-2); background:var(--panel-2)}
+.x3d-tray-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin-bottom:8px}
+.x3d-tray-help{color:var(--muted); font-size:var(--text-sm)}
+.x3d-tray-list{display:flex; flex-wrap:wrap; gap:8px; min-height:38px; align-items:center}
+.x3d-cols{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px}
+.x3d-col{border-radius:var(--rad-md); border:1.5px solid var(--line-2); background:var(--panel); overflow:hidden;
+  transition:box-shadow .15s, border-color .15s}
+.x3d-col-head{padding:8px 12px; font-weight:800; background:color-mix(in srgb, var(--brand) 16%, var(--panel)); border-bottom:1.5px solid var(--line-2)}
+.x3d-rows{padding:10px; display:grid; gap:10px; min-height:70px; align-content:start}
+.x3d-target, .x3d-over{border-color:var(--amber); box-shadow:0 0 0 2px var(--amber)}
+.x3d-target{cursor:pointer}
+.x3d-over{background:color-mix(in srgb, var(--amber) 8%, var(--panel))}
+.x3d-empty{color:var(--muted); font-size:var(--text-sm)}
+.x3d-chip{padding:7px 13px; border-radius:var(--rad-pill); border:1.5px solid var(--line-2); background:var(--panel);
+  color:var(--text); font:inherit; font-weight:700; cursor:grab; touch-action:none; user-select:none}
+.x3d-chip:hover{border-color:var(--amber)}
+.x3d-chip.picked{background:var(--amber); border-color:var(--amber); color:var(--amber-ink)}
+.x3d-chip.x3d-lifted{opacity:.4}
+.x3d-ghost{position:fixed; z-index:9999; transform:translate(-50%,-50%) rotate(-3deg); pointer-events:none;
+  padding:7px 13px; border-radius:var(--rad-pill); background:var(--amber); color:var(--amber-ink); font-weight:700;
+  box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.x3d-flying{transform:translate(-50%,-50%)}
+.x3d-row{display:grid; gap:6px; border-radius:var(--rad-sm)}
+.x3d-row-top{display:flex; align-items:center; gap:8px}
+.x3d-back{margin-left:auto; border:0; background:transparent; color:var(--muted); cursor:pointer; padding:4px; position:relative}
+.x3d-used{width:100%; box-sizing:border-box; resize:vertical; font:inherit; padding:7px 9px; border-radius:var(--rad-sm);
+  border:1.5px solid var(--line-2); background:var(--panel); color:var(--text)}
+@media (max-width:640px){
+  .x3d-cols{grid-template-columns:minmax(0,1fr)}
+  .x3d-reset .x3d-words{display:none}
+  /* too narrow for the count and the buttons on one line: the buttons go
+     on a row of their own under it, and the card under both */
+  .x3d-tools{top:50px; left:10px; right:10px; max-width:none}
+  .x3d-card{bottom:auto; top:94px; max-height:calc(100% - 104px)}
+}
+/* small round buttons stay round under the 44px rule for fingers, with a
+   bigger space round them to be pressed by */
+@media (pointer:coarse){
+  .x3d-zoom, .x3d-card-close, .x3d-back{min-height:0}
+  .x3d-card-close::after, .x3d-back::after{content:""; position:absolute; inset:-10px}
+}
 @media (max-width:900px){
   .bg-wrap{grid-template-columns:minmax(0,1fr)}
   .bg-board{--bg-gap:3px; gap:3px; padding:8px}

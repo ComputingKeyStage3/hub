@@ -38,6 +38,7 @@
 <script src="dragline.js"></script>
 <script src="author-editors.js"></script>
 <script src="puzzles.js"></script>
+<script src="explore3d.js"></script>
 <script src="author-extras.js"></script>
 <script src="slides.js"></script>
 <script src="slides-import.js"></script>
@@ -202,6 +203,7 @@
           <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
           <button class="pal" data-add="pick"><b>Pick one</b><span>They choose a card: a picture, words or both</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
+          <button class="pal" data-add="explore3d"><b>Explore in 3D</b><span>Turn round a desk, click devices to find out, then sort them into a table</span></button>
         </div>
       </div>
       <!-- Games: practice that plays. Every one of these is questions or key
@@ -622,6 +624,8 @@ const BLANK = {
                      words:[{ word:"", hint:"" }, { word:"", hint:"" }] }),
   label:    () => ({ type:"label", title:"", task:"", image:"", spots:[] }),
   hotspot:  () => ({ type:"hotspot", title:"", task:"", image:"", x:50, y:50, r:8 }),
+  explore3d: () => ({ type:"explore3d", title:"", task:"Turn the desk round and click on every device to find out what it does. Then decide whether it is an input or an output device, and say what it might be used for.",
+                     scene:"desk", sort:true, usedFor:true, items:[] }),
   binary:   () => ({ type:"binary", title:"", task:"", mode:"toDenary", bits:8, count:4,
                      showPlace:true, numbers:"" }),
   binadd:   () => ({ type:"binadd", title:"", task:"", bits:8, count:3,
@@ -711,7 +715,7 @@ function codeTaskLabel(entry){
 
 const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide:"Python task", question:"Written answer", quiz:"Quiz", image:"Screenshot",
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
-                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", bingame:"Binary game", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
+                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", bingame:"Binary game", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", explore3d:"Explore in 3D", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
                 table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
 
@@ -1555,6 +1559,27 @@ function compileOne(b, id, target){
                      answers: [Math.max(0, keep.indexOf(want))], why: String(q.why || "").trim() || undefined };
           }).filter(q => q.q && q.options.length > 1)
         })).filter(w => w.questions.length) });
+    else if (b.type === "explore3d"){
+      /* Only what the teacher changed is kept: an item still as the scene
+         made it says nothing, so better words in the scene reach it. */
+      const kit = window.explore3d;
+      const sc = kit && (kit.SCENES[b.scene] || kit.SCENES.desk);
+      const items = (b.items || []).map(x => {
+        const d = sc ? sc.items.find(y => y.key === (x && x.key)) : null;
+        if (!d) return null;
+        const o = { key: d.key };
+        const name = String(x.name || "").trim(), info = String(x.info || "").trim();
+        if (name && name !== d.name) o.name = name.slice(0, 60);
+        if (info && info !== d.info) o.info = info.slice(0, 600);
+        if ((x.kind === "input" || x.kind === "output") && x.kind !== d.kind) o.kind = x.kind;
+        if (x.off === true) o.off = true;
+        return Object.keys(o).length > 1 ? o : null;
+      }).filter(Boolean);
+      push({ type:"explore3d", id, title: b.title || "", task: b.task || "",
+        scene: sc && kit.SCENES[b.scene] ? b.scene : "desk",
+        sort: b.sort !== false, usedFor: b.sort !== false && b.usedFor !== false,
+        items: items.length ? items : undefined });
+    }
     else if (b.type === "swipe")
       push({ type:"swipe", id, title: b.title || "", task: b.task || "",
         left: String(b.left || "").trim() || "No", right: String(b.right || "").trim() || "Yes",

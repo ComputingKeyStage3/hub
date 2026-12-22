@@ -180,6 +180,10 @@
         if (goal) return n("bank") >= goal || n("asked") >= Math.max(10, Math.ceil(goal / 12)) ? "" : "Keep exploring to fill your coin bank.";
         return n("levels") >= worlds || n("asked") >= 10 ? "" : "Play through every world.";
       }
+      case "explore3d":
+        /* explore3d.js decides, so the cover page and the task agree */
+        return window.explore3d && window.explore3d.done(b, v) ? ""
+             : b.sort === false ? "Find every device on the desk." : "Find every device and put each one in the table.";
       case "swipe": {
         const n = (b.cards || []).length;
         return v && (Number(v.rounds) > 0 || Number(v.at) >= Math.min(10, n)) ? "" : "Sort the cards.";
@@ -212,7 +216,7 @@
   /* Whether a task is something to do rather than something to read. Reading
      has nothing to finish, so only Understood ends it. */
   const WORK = ["quiz","short","table","blanks","order","mc","pick","hotspot","label","question",
-                "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest","hangman","noughts","bingame","wordsearch","crossword","trace","logic"];
+                "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest","explore3d","hangman","noughts","bingame","wordsearch","crossword","trace","logic"];
   const isWork = (b) => !!b && WORK.indexOf(b.type) >= 0 && !b.demo && !(b.type === "pixels" && b.viewOnly === true);
   /* Everything right, so there is nothing left to decide and Finished can be
      pressed for them. A quiz waits for its score to be up, and a short answer

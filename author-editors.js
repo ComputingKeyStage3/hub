@@ -401,6 +401,7 @@ const TASK_ICONS = {
   boardgame: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
   swipe:     '<rect x="6" y="4" width="11" height="15" rx="2" transform="rotate(10 12 12)"/><path d="M3 20h5M16 20h5"/>',
   quest:     '<path d="M3 20c4-6 14-6 18 0"/><path d="M12 15V4l6 3-6 3"/>',
+  explore3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   pixels:    '<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>',
   picture:   '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/>',
   embed:     '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
@@ -2216,6 +2217,92 @@ EDITORS.swipe = function(b, k){
   more.type = "button";
   more.addEventListener("click", () => { b.cards.push({ text:"", side:"right", why:"" }); saveDraft(); redraw(); });
   w.appendChild(more);
+  add(w);
+};
+
+/* Explore in 3D. The scene brings its own devices, words and answers, so a
+   new task is ready to use as it is: everything here is only what the
+   teacher wants different. An item left as it came is not written into
+   the lesson at all (compile() keeps what changed), so improving the
+   scene's own words later reaches every lesson that never changed them. */
+EDITORS.explore3d = function(b, k){
+  const { F, add, redraw } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  const kit = window.explore3d;
+  const sc = kit && (kit.SCENES[b.scene] || kit.SCENES.desk);
+  if (!sc){ add(el("p","bhelp","The 3D scenes could not be loaded. Reload the page to try again.")); return; }
+
+  const choice = (label, help, pairs, now, set) => {
+    const w = el("div","bfield");
+    const head = el("div","brow");
+    head.appendChild(el("label","", label));
+    if (help) head.appendChild(helpDot(help));
+    w.appendChild(head);
+    const row = el("div","brow");
+    pairs.forEach(([val, words]) => {
+      const btn = el("button","btn-ghost bmini2" + (now === val ? " right" : ""), words);
+      btn.type = "button";
+      btn.addEventListener("click", () => { set(val); saveDraft(); redraw(); schedulePreview(); });
+      row.appendChild(btn);
+    });
+    w.appendChild(row);
+    add(w);
+  };
+  choice("Scene", "What they turn round and click on. Each scene comes with its own things to find and words about them.",
+         Object.keys(kit.SCENES).map(key => [key, kit.SCENES[key].name]), b.scene || "desk", (v) => { b.scene = v; });
+  choice("Sort into a table", "Everything they find goes into a tray, and they drag each one into Input devices or Output devices. Nothing is marked: put the answers on a slide.",
+         [[true, "Yes"], [false, "No, just explore"]], b.sort !== false, (v) => { b.sort = v; });
+  if (b.sort !== false)
+    choice("\u201cWhat might this be used for?\u201d boxes", "A box beside each device in the table. They can use the words they found or what they already know.",
+           [[true, "Yes"], [false, "No"]], b.usedFor !== false, (v) => { b.usedFor = v; });
+
+  if (!Array.isArray(b.items)) b.items = [];
+  const own = (key) => {
+    let o = b.items.find(x => x && x.key === key);
+    if (!o){ o = { key }; b.items.push(o); }
+    return o;
+  };
+  const w = el("div","bfield");
+  const head = el("div","brow");
+  const shown = sc.items.filter(d => !(b.items.find(x => x && x.key === d.key && x.off === true))).length;
+  head.appendChild(el("label","","Things to find (" + shown + " of " + sc.items.length + ")"));
+  head.appendChild(helpDot("Leave a box empty to keep the words it came with. Input or Output is the answer you will show on the slide; nothing on the page marks it."));
+  w.appendChild(head);
+  sc.items.forEach(d => {
+    const mine = b.items.find(x => x && x.key === d.key) || {};
+    const off = mine.off === true;
+    const row = el("div","x3d-edit" + (off ? " x3d-edit-off" : ""));
+    const top = el("div","brow");
+    const name = el("input"); name.type = "text"; name.value = mine.name || ""; name.placeholder = d.name;
+    name.addEventListener("input", () => { own(d.key).name = name.value; saveDraft(); schedulePreview(); });
+    top.appendChild(name);
+    const kind = mine.kind === "input" || mine.kind === "output" ? mine.kind : d.kind;
+    [["input","Input"], ["output","Output"]].forEach(([val, words]) => {
+      const btn = el("button","btn-ghost bmini2" + (kind === val ? " right" : ""), words);
+      btn.type = "button";
+      btn.addEventListener("click", () => { own(d.key).kind = val; saveDraft(); redraw(); schedulePreview(); });
+      top.appendChild(btn);
+    });
+    const leave = el("button","btn-ghost bmini2", off ? "Put it back" : "Leave out");
+    leave.type = "button";
+    leave.title = off ? "Students can click on it again" : "It stays on the desk, but cannot be clicked and is not counted";
+    leave.addEventListener("click", () => { own(d.key).off = !off; saveDraft(); redraw(); schedulePreview(); });
+    top.appendChild(leave);
+    row.appendChild(top);
+    if (!off){
+      const info = el("textarea"); info.rows = 2; info.value = mine.info || ""; info.placeholder = d.info;
+      info.addEventListener("input", () => { own(d.key).info = info.value; saveDraft(); schedulePreview(); });
+      row.appendChild(info);
+    }
+    w.appendChild(row);
+  });
+  if (b.items.some(x => x && (x.name || x.info || x.off || (x.kind && x.kind !== (sc.items.find(d => d.key === x.key) || {}).kind)))){
+    const reset = el("button","btn-ghost bmini2","Put back the words they came with");
+    reset.type = "button";
+    reset.addEventListener("click", () => { b.items = []; saveDraft(); redraw(); schedulePreview(); });
+    w.appendChild(reset);
+  }
   add(w);
 };
 
