@@ -1414,6 +1414,8 @@ function nameGate(title){
       const was = localStorage.getItem("hub_name") || "";
       if (was && was.toLowerCase() !== v.toLowerCase()) clearStudentWork();
       localStorage.setItem("hub_name", v);
+      /* the pop-up goes, so a second click would land on whatever was under it */
+      lastMovePress = Date.now();
       back.remove();
       resolve();
     };
@@ -3443,6 +3445,35 @@ function refreshGate(){
      bar on going forward, which it never was. */
   $("nextBtn").disabled = false;
 }
+/* A double click is one press. Without a server, and on every screen of a
+   test, the page changes the instant Continue is pressed, so the second click
+   of a double click pressed Continue again on the new page and a whole page
+   went by unread; on Back it went back two. On Finish in a test the second
+   press shut the hand-in pop-up the first had just opened, because a pop-up's
+   backdrop shuts on mousedown, and after Start the lesson it ticked an answer
+   on the page that appeared. So for a moment after Continue, Start, Finish or
+   Back, every press and click is let go: nobody means to press something on a
+   page that has only just appeared. Listened for on the way down, before the
+   buttons' own listeners, so every path through them is covered without each
+   having to remember. mousedown's default goes too, or a double click picks
+   out a word on whatever has just appeared under it. */
+const PRESS_GAP_MS = 600;
+var lastMovePress = 0;   // var: the name pop-up, earlier in the file, sets it too
+const tooSoon = () => Date.now() - lastMovePress < PRESS_GAP_MS;
+["pointerdown", "mousedown"].forEach(type => document.addEventListener(type, (e) => {
+  if (!tooSoon()) return;
+  e.stopImmediatePropagation();
+  if (type === "mousedown") e.preventDefault();
+}, true));
+document.addEventListener("click", (e) => {
+  if (tooSoon()){
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    return;
+  }
+  const hit = e.target && e.target.closest && e.target.closest("#nextBtn, #backBtn");
+  if (hit) lastMovePress = Date.now();
+}, true);
 $("backBtn").addEventListener("click", () => {
   if (assessPages){ showAssessScreen(assessPages.at - 1); return; }
   const b = nextOpen(step - 1, -1);

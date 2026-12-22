@@ -10,6 +10,7 @@
    full account of the work. */
 
 window.CHANGES = [
+  { v:"20.4.7", text:"Double clicking Continue, Start, Finish or Back in a lesson counts as one press, so a page is no longer skipped and the hand-in pop-up in a test stays open." },
   { v:"20.4.6", text:"Home learning has Arbor instructions in Lesson options: the usual words are there to change or add to, and they are what you copy when it is published. [link] and [dates] are filled in with the link and the class's deadline." },
   { v:"20.4.5", text:"Publishing home learning for a class on your timetable asks two things: Publish now or Schedule a custom time, then which lesson it is due for. Next lesson is one press, or choose any of the class's lessons a week at a time. The Arbor instructions now always show the deadline from the dates just saved." },
   { v:"20.4.4", text:"A Christmas page, christmas.html, with 15 Python challenges from easy to tricky, open to anyone without signing in. It uses the Helpful IDE and a checklist, keeps work in the browser and can save it as a PDF. Nothing else on the site links to it." },
