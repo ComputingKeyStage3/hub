@@ -5071,6 +5071,7 @@ let lessonKind = "lessons";
    and every screen has a refresh button for when something has changed. */
 let catLoaded = false;
 let catFresh = null, copyUsed = false;
+let catAsked = 0;                    // which fetch of the catalogue is the newest
 async function loadCatalogue(force){
   if (catLoaded && !force) return;
   /* Not forced (forced means something was just saved and has to be read
@@ -5136,12 +5137,17 @@ async function fetchCatalogue(){
      for nothing. Promise.all rather than two bare awaits, so a failure has
      somewhere to go the moment it happens: the titles still do not matter
      enough to stop the hub, and the catalogue still does. */
+  const asked = ++catAsked;
   const [titles, catalog] = await Promise.all([
     fetch(API + "/api/teacher/lessons", { headers: H(), cache: "no-store" })
       .then(r => r.json()).catch(() => null),
     fetch(API + "/api/catalog", { headers: H(), cache: "no-store" })
       .then(r => r.json())
   ]);
+  /* Only the newest answer is kept. One asked for before a save can arrive
+     after one asked for since, and would put the old dates back: moving a
+     closing day and quickly moving it back left the later one showing. */
+  if (asked !== catAsked) return;
   fileLessons = ((titles && titles.lessons) || []).map(l =>
     ({ id: l.id, title: l.title || l.id, unit: l.unit || "", fromDb: true }));
   cat = catalog;
@@ -5187,7 +5193,11 @@ async function catPost(payload){
   const r = await fetch(API + "/api/catalog", { method: "POST", headers: HJ(), body: JSON.stringify(payload) });
   if (!r.ok) throw new Error((await r.json()).error || "Could not save.");
   const said = await r.json().catch(() => ({}));
-  await loadCatalogue();
+  /* Forced, so it is read back from the server. Unforced, the first save in
+     a tab answered from the copy kept when the page opened: the dates just
+     saved were not in it, and the Arbor instructions shown straight after
+     gave the closing day from before the change. */
+  await loadCatalogue(true);
   return said;
 }
 
@@ -5814,6 +5824,10 @@ async function publishPopup(id){
   if (already && already.published){ await schedulePopup(id); return; }
   await timetableReady();
   const homework = kindOf(catOf(id)) === "homework";
+  /* Home learning for a class on the timetable is two questions, when it
+     opens and which lesson it is due for, so a deadline weeks away is as
+     quick to set as next lesson's. */
+  if (homework && homeworkDueLesson()){ homeworkWhenPopup(id); return; }
   const next = homework ? lessonNextWeek(new Date()) : lessonAfter(new Date());
   const during = homework ? null : lessonDuring(new Date());
   openModal(box => {
@@ -5855,6 +5869,135 @@ async function publishPopup(id){
     }
     choice("btn-ghost", "Schedule a custom time", "", () => schedulePopup(id));
   });
+}
+
+/* ---------- home learning, due at a chosen lesson ----------
+   The lesson it is due at is never today's: work set this morning for this
+   afternoon is not home learning, and the closing day is the day before the
+   lesson, which for today's would be yesterday. So "next lesson" is the
+   first one on a later day, and the calendar only offers those. */
+const endOfToday = () => { const d = new Date(); d.setHours(23, 59, 0, 0); return d; };
+const homeworkDueLesson = () => lessonAfter(endOfToday());
+function pubChoice(box, style, words, note, go){
+  const b = el("button", "pubchoice " + style);
+  b.type = "button";
+  b.appendChild(el("b","", words));
+  if (note) b.appendChild(el("span","", note));
+  b.addEventListener("click", go);
+  box.appendChild(b);
+  return b;
+}
+async function publishHomeworkDue(id, lesson){
+  closeModal();
+  await setPublish(id, true, "", dayBefore(lesson.date));
+  offerHomeLearningLink(id);
+}
+function homeworkWhenPopup(id){
+  openModal(box => {
+    modalTitle(box, "Publish \u201c" + titleOf(id) + "\u201d");
+    box.appendChild(el("p","modal-text","When should " + cls + " be able to start it?"));
+    pubChoice(box, "btn-primary", "Publish now", "It opens straight away.", () => homeworkDuePopup(id));
+    pubChoice(box, "btn-ghost", "Schedule a custom time", "Choose the day and time it opens.", () => schedulePopup(id));
+  });
+}
+function homeworkDuePopup(id){
+  const next = homeworkDueLesson();
+  if (!next){ homeworkWhenPopup(id); return; }
+  openModal(box => {
+    modalTitle(box, "Due for which lesson?");
+    pubChoice(box, "btn-primary", "Next lesson",
+              lessonWhen(next) + ". Closes at " + CLOSES_AT + " on " + niceDate(dayBefore(next.date)) + ".",
+              () => publishHomeworkDue(id, next));
+    pubChoice(box, "btn-ghost", "Choose a lesson", "Pick any of " + cls + "\u2019s lessons in the weeks ahead.",
+              () => homeworkCalendarPopup(id));
+    const back = el("button","btn-ghost modal-stay","Back");
+    back.addEventListener("click", () => homeworkWhenPopup(id));
+    box.appendChild(back);
+  });
+}
+/* A calendar of the school weeks ahead with only this class's lessons to
+   press. Everything else is there to read the weeks by, not to choose. */
+const DUE_WEEKS = 12;
+function homeworkCalendarPopup(id){
+  const weeks = window.timetable && window.timetable.lessonWeeks ? window.timetable.lessonWeeks(cls, new Date(), DUE_WEEKS) : [];
+  const today = ymd(new Date());
+  let picked = null;
+  openModal(box => {
+    modalTitle(box, "Due for which lesson?");
+    box.appendChild(el("p","modal-text","Choose one of " + cls + "\u2019s lessons. It closes at " + CLOSES_AT + " the day before."));
+    /* One week at a time with arrows, starting on next week, because a
+       deadline is usually a week or more off and a long scrolling list of
+       weeks hid the buttons below it. This week is one press back, for a
+       lesson later in it. Holiday weeks are not in the list, so the arrows
+       step from one school week to the next. */
+    const thisMonday = new Date(); thisMonday.setHours(0, 0, 0, 0);
+    thisMonday.setDate(thisMonday.getDate() - (thisMonday.getDay() + 6) % 7);
+    const weeksOn = (monday) => Math.round((monday - thisMonday) / (7 * 864e5));
+    let at = Math.max(0, weeks.findIndex(w => weeksOn(w.monday) >= 1));
+    const nav = el("div","duecal-nav");
+    const prev = el("button","duecal-arrow");
+    prev.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+    prev.type = "button"; prev.title = "Week before"; prev.setAttribute("aria-label", "Week before");
+    const next = el("button","duecal-arrow");
+    next.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+    next.type = "button"; next.title = "Week after"; next.setAttribute("aria-label", "Week after");
+    const label = el("div","duecal-label");
+    nav.appendChild(prev); nav.appendChild(label); nav.appendChild(next);
+    box.appendChild(nav);
+    const cal = el("div","duecal");
+    box.appendChild(cal);
+    const sameLesson = (a, b) => !!a && !!b && ymd(a.date) === ymd(b.date) && a.start === b.start;
+    const paintWeek = () => {
+      cal.innerHTML = ""; label.innerHTML = "";
+      prev.disabled = at <= 0; next.disabled = at >= weeks.length - 1;
+      const w = weeks[at];
+      if (!w){ cal.appendChild(el("p","modal-text", cls + " has no lessons on your timetable in the weeks ahead.")); return; }
+      const n = weeksOn(w.monday);
+      const longDay = w.monday.toLocaleDateString("en-GB", { day:"numeric", month:"long" });
+      label.appendChild(el("span","duecal-small","Week commencing"));
+      label.appendChild(el("b","", n === 0 ? "This week" : n === 1 ? "Next week" : longDay));
+      label.appendChild(el("span","duecal-small", (n <= 1 ? longDay : "") + (n <= 1 && w.week ? ", " : "") + (w.week ? "Week " + w.week : "")));
+      const daysRow = el("div","duecal-days");
+      w.days.forEach(d => {
+        const cell = el("div","duecal-day");
+        if (d.holiday) cell.classList.add("hol");
+        if (ymd(d.date) === today) cell.classList.add("today");
+        cell.appendChild(el("span","duecal-date",
+          d.date.toLocaleDateString("en-GB", { weekday:"short" }) + " " + d.date.getDate()));
+        if (d.holiday) cell.appendChild(el("span","duecal-note","No school"));
+        d.lessons.forEach(l => {
+          const b = el("button","duecal-lesson");
+          b.type = "button";
+          b.appendChild(el("b","", l.name));
+          b.appendChild(el("span","", l.start));
+          if (ymd(l.date) <= today){ b.disabled = true; b.title = "Too soon to be due"; }
+          else b.addEventListener("click", () => {
+            picked = l;
+            cal.querySelectorAll(".duecal-lesson").forEach(o => o.classList.toggle("on", o === b));
+            go.disabled = false;
+            go.textContent = "Publish, due " + niceDate(ymd(l.date));
+            summary.textContent = "Due for " + lessonWhen(l) + ". Closes at " + CLOSES_AT + " on " + niceDate(dayBefore(l.date)) + ".";
+          });
+          if (sameLesson(l, picked)) b.classList.add("on");
+          cell.appendChild(b);
+        });
+        daysRow.appendChild(cell);
+      });
+      cal.appendChild(daysRow);
+    };
+    prev.addEventListener("click", () => { if (at > 0){ at--; paintWeek(); } });
+    next.addEventListener("click", () => { if (at < weeks.length - 1){ at++; paintWeek(); } });
+    paintWeek();
+    const summary = el("p","modal-text duecal-summary","Nothing chosen yet.");
+    box.appendChild(summary);
+    const go = el("button","btn-primary modal-cta","Publish");
+    go.disabled = true;
+    go.addEventListener("click", () => { if (picked) publishHomeworkDue(id, picked); });
+    const back = el("button","btn-ghost modal-stay","Back");
+    back.addEventListener("click", () => homeworkDuePopup(id));
+    box.appendChild(go); box.appendChild(back);
+  });
+  $("tmodalBox").classList.add("duecal-pop");
 }
 
 async function schedulePopup(id){
@@ -7390,7 +7533,7 @@ window.consoleReady = true;
 <script src="console-ui.js?v=19.9.3"></script>
 <script src="lesson-update.js"></script>
 <script src="arbor-import.js"></script>
-<script src="timetable.js?v=19.9"></script>
+<script src="timetable.js?v=20.4.5"></script>
 <script src="student-profile.js"></script>
 <script src="console-search.js?v=19.0.2"></script>
 <script src="voice.js"></script>

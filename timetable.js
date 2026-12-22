@@ -1584,6 +1584,40 @@
     return null;
   }
 
+  /* A class's lessons week by week from the week a moment is in, for choosing
+     the lesson home learning is due at. Every school week is there, with its
+     five days, so a calendar can be drawn from it with only the class's
+     lessons to press. A holiday week is left out rather than drawn empty,
+     because it has nothing to choose and Week A / B already skip it. A
+     double is one lesson, as it is for lessonAfter. Lessons that have
+     already started come back with gone set. */
+  function lessonWeeks(name, moment, count){
+    const k = String(name || "").toLowerCase();
+    if (!tt || !k || isNaN(moment)) return [];
+    const mins = moment.getHours() * 60 + moment.getMinutes();
+    const today = new Date(moment.getFullYear(), moment.getMonth(), moment.getDate());
+    const out = [];
+    let mon = mondayOf(today);
+    for (let guard = 0; out.length < count && guard < count + 30; guard++, mon = addDays(mon, 7)){
+      if (holidayWeek(tt, mon)) continue;
+      const days = [];
+      for (let i = 0; i < 5; i++){
+        const d = addDays(mon, i);
+        const plan = dayPlan(tt, d);
+        const lessons = plan.kind !== "school" ? [] : withDoubles(plan.list)
+          .filter(x => String(x.slot.cls || "").toLowerCase() === k)
+          .map(x => {
+            const start = toMins(x.start);
+            return { date: d, start: x.start, end: x.end, name: partsName(x.parts),
+                     gone: d < today || (+d === +today && start !== null && start <= mins) };
+          });
+        days.push({ date: d, holiday: plan.kind === "holiday" ? plan.holiday : null, lessons });
+      }
+      out.push({ monday: mon, week: weekOf(tt, mon), days });
+    }
+    return out;
+  }
+
   /* ================= hooking in ================= */
   const baseShow = window.show;
   window.show = function(view){
@@ -1594,7 +1628,7 @@
   /* Whatever is on screen already, since the sign-in may have gone up first. */
   if ($("homeView") && !$("homeView").hidden) paintHome();
 
-  window.timetable = { open, paintEditor, paintHome, load, nextLessonFor, lessonAfter, lessonDuring, classesLeftToday,
+  window.timetable = { open, paintEditor, paintHome, load, nextLessonFor, lessonAfter, lessonDuring, lessonWeeks, classesLeftToday,
                        hasLessons: () => !!tt && hasLessons(tt),
                        weekOf: (d) => tt ? weekOf(tt, d || new Date()) : undefined,
                        _test: { normal, weekOf, holsOf, dayPlan, holidayWeek, nextSchoolDay, fromArbor, withDoubles } };

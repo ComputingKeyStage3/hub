@@ -10,6 +10,7 @@
    full account of the work. */
 
 window.CHANGES = [
+  { v:"20.4.5", text:"Publishing home learning for a class on your timetable asks two things: Publish now or Schedule a custom time, then which lesson it is due for. Next lesson is one press, or choose any of the class's lessons a week at a time. The Arbor instructions now always show the deadline from the dates just saved." },
   { v:"20.4.4", text:"A Christmas page, christmas.html, with 15 Python challenges from easy to tricky, open to anyone without signing in. It uses the Helpful IDE and a checklist, keeps work in the browser and can save it as a PDF. Nothing else on the site links to it." },
   { v:"20.4.3", text:"One page trials: the card you press fills up while its page loads, then grows into the page, and going back shrinks it into the card again." },
   { v:"20.4.2", text:"Student one page trial: the home page stays on screen until a lesson is ready, then the lesson fades in as the tabs move up, so nothing flashes white." },

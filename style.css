@@ -10370,3 +10370,38 @@ body.st-page{margin:0; background:var(--bg); padding:16px; padding-bottom:calc(1
 .hp-float .hp-pane{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden}
 .hp-float .hp-pane[hidden]{display:none}
 .hp-float .hp-task{width:100%}
+
+/* Choosing the lesson home learning is due at: one school week at a time,
+   with arrows, and only the class's lessons pressable. Days and holidays
+   are there to read the weeks by. */
+.modal.duecal-pop{ max-width:640px; text-align:left }
+.duecal-nav{ display:flex; align-items:center; gap:10px; margin:0 0 12px }
+.duecal-label{ flex:1 1 auto; text-align:center; line-height:1.3 }
+.duecal-label b{ display:block; font-size:var(--text-xl); color:var(--text) }
+.duecal-small{ display:block; font-size:var(--text-sm); color:var(--muted) }
+/* Filled, so they read as the way to the other weeks at a glance. */
+.duecal-arrow{ flex:none; display:flex; align-items:center; justify-content:center; width:48px; height:48px;
+  min-height:0; padding:0; border:0; border-radius:50%; background:var(--amber); color:var(--amber-ink);
+  box-shadow:0 2px 6px rgba(0,0,0,.18); cursor:pointer }
+.duecal-arrow:hover{ background:var(--amber-dark) }
+.duecal-arrow:disabled{ background:var(--line); color:var(--dim); box-shadow:none; opacity:.6; cursor:default }
+.duecal-days{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px }
+.duecal-day{ display:flex; flex-direction:column; gap:4px; min-height:110px; padding:6px;
+  border:1px solid var(--line); border-radius:var(--rad-md); background:var(--panel-2) }
+.duecal-day.today{ border-color:var(--line-2) }
+.duecal-day.hol{ opacity:.55 }
+.duecal-date{ font-size:var(--text-xs); color:var(--dim); font-weight:600 }
+.duecal-note{ font-size:var(--text-xs); color:var(--dim) }
+.duecal-lesson{ display:block; width:100%; min-height:0; padding:5px 6px; text-align:left; white-space:normal;
+  border:1.5px solid var(--amber); border-radius:var(--rad-md); background:var(--panel); color:var(--text); cursor:pointer }
+.duecal-lesson b{ display:block; font-size:var(--text-sm) }
+.duecal-lesson span{ display:block; font-size:var(--text-xs); color:var(--muted) }
+.duecal-lesson:hover{ background:var(--panel-2) }
+.duecal-lesson.on{ background:var(--amber); color:var(--amber-ink) }
+.duecal-lesson.on span{ color:var(--amber-ink) }
+.duecal-lesson:disabled{ border-color:var(--line); color:var(--dim); cursor:default; background:transparent }
+.duecal-summary{ margin:14px 0 0 }
+@media (max-width:520px){
+  .duecal-day{ padding:4px; min-height:96px }
+  .duecal-lesson{ padding:4px }
+}
