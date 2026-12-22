@@ -10405,3 +10405,9 @@ body.st-page{margin:0; background:var(--bg); padding:16px; padding-bottom:calc(1
   .duecal-day{ padding:4px; min-height:96px }
   .duecal-lesson{ padding:4px }
 }
+
+/* The Arbor instructions in the builder's Lesson options: tall enough to see
+   the whole of the usual wording without scrolling inside it. */
+.lessonopts .arbortext{ width:100%; min-height:12em; resize:vertical; line-height:1.45 }
+.lessonopts .arbor-usual{ margin-top:8px }
+.lessonopts .arbor-usual[hidden]{ display:none }

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="motion.css">
 <script src="motion.js?v=19.0.2"></script>
+<script src="arbor.js?v=20.4.6"></script>
 <script src="icons.js"></script>
 <script>try{var _p=JSON.parse(localStorage.getItem("hub_prefs")||"{}");document.documentElement.dataset.look="new";if(_p.bg)document.documentElement.dataset.bg=_p.bg;if(_p.font)document.documentElement.dataset.font=_p.font;}catch(e){}</script>
 <script src="config.js"></script>
@@ -6137,22 +6138,31 @@ function arborInstructions(id){
   const a = assignOf(id);
   const longDate = (day) => new Date(day + "T00:00:00")
     .toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long" });
-  const lines = ["Your home learning is on the Computing Lesson Hub.", "",
-                 "1. Click this link:", homeLearningLink(id),
-                 "2. Sign in with your username and password if it asks you to.",
-                 "3. Your home learning will open."];
+  const dates = [];
   const later = a && a.release_at && a.release_at > new Date().toISOString();
-  if (later || (a && a.close_on)) lines.push("");
-  if (later) lines.push("It opens on " + longDate(localDay(a.release_at)) + " at " + hhmm(a.release_at) + ".");
+  if (later) dates.push("It opens on " + longDate(localDay(a.release_at)) + " at " + hhmm(a.release_at) + ".");
   /* It closes at midnight the day before, but students can still finish it
      after that, so the line names the lesson it is due for: work done that
      morning or in the lesson is late, and that is what a teacher looks for. */
   if (a && a.close_on){
     const due = lessonAfter(new Date(a.close_on + "T23:59:59"));
-    lines.push(due ? "The deadline is your lesson on " + longDate(ymd(due.date)) + "."
+    dates.push(due ? "The deadline is your lesson on " + longDate(ymd(due.date)) + "."
                    : "Complete it by " + longDate(a.close_on) + ".");
   }
-  return lines.join("\n");
+  /* The wording is the lesson's own if a teacher changed it in the
+     builder's Lesson options, otherwise the usual one, both from arbor.js. */
+  return window.arborKit.fill(arborTexts[id] || "", homeLearningLink(id), dates);
+}
+/* Each lesson's own Arbor wording, by lesson id, "" for the usual one. Not
+   in the catalogue, so read from the lesson itself as its pop-up opens, and
+   read fresh each time so a change made in the builder since is the one
+   copied. */
+const arborTexts = {};
+async function readArborText(id){
+  try{
+    const data = await fetchLesson(id);
+    arborTexts[id] = data && typeof data.arborText === "string" ? data.arborText : "";
+  }catch(e){ /* a lesson that cannot be read still has the usual words to copy */ }
 }
 /* Arbor's home learning needs a title as well as the instructions. */
 const arborTitle = (id) => "Computing: " + titleOf(id);
@@ -6164,7 +6174,10 @@ const arborTitle = (id) => "Computing: " + titleOf(id);
    a double gap. */
 function asLinkedHtml(text){
   const esc = (s) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  const line = (s) => /^https?:\/\/\S+$/.test(s) ? '<a href="' + esc(s) + '">' + esc(s) + "</a>" : esc(s);
+  /* Any address in a line, not only one on a line of its own, because a
+     teacher's own wording can put the link in the middle of a sentence. */
+  const line = (s) => s.split(/(https?:\/\/[^\s<>"]+)/).map((part, i) =>
+    i % 2 ? '<a href="' + esc(part) + '">' + esc(part) + "</a>" : esc(part)).join("");
   return text.split(/\n\s*\n/).map(block => "<p>" + block.split("\n").map(line).join("<br>") + "</p>").join("");
 }
 /* Plain text and the linked version together, so a plain box gets the words
@@ -6183,8 +6196,9 @@ async function copyLinked(text){
   await navigator.clipboard.writeText(text);
 }
 async function sharePopup(id, justPublished){
-  /* The deadline line names the class's lesson, so the timetable has to be in. */
-  await timetableReady();
+  /* The deadline line names the class's lesson, so the timetable has to be
+     in, and so does the lesson's own Arbor wording. */
+  await Promise.all([timetableReady(), readArborText(id)]);
   const a = assignOf(id);
   const later = a && a.release_at && a.release_at > new Date().toISOString();
   openModal(box => {

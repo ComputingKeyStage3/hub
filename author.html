@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="canvas.css">
 <link rel="stylesheet" href="motion.css">
 <script src="motion.js"></script>
+<script src="arbor.js?v=20.4.6"></script>
 <script src="icons.js"></script>
 <script>try{var _p=JSON.parse(localStorage.getItem("hub_prefs")||"{}");document.documentElement.dataset.look="new";if(_p.bg)document.documentElement.dataset.bg=_p.bg;if(_p.font)document.documentElement.dataset.font=_p.font;}catch(e){}</script>
 <script src="config.js"></script>
@@ -1021,6 +1022,11 @@ function compile(){
      home page group by, and neither of those has the specification. */
   if (lesson.subunit) out.subunit = lesson.subunit;
   if (lesson.homework) out.homework = true;
+  /* The Arbor instructions the console copies when it goes out, when a
+     teacher changed them. Kept only on home learning, since nothing else is
+     set on Arbor. */
+  const arborText = lesson.homework && window.arborKit ? window.arborKit.toSave(lesson.arborText) : "";
+  if (arborText) out.arborText = arborText;
   if (lesson.cover) out.cover = true;
   /* The other units a cover lesson suits, beside the one it is filed in. The
      console's cover hub suggests it in each of them and puts it in each of
@@ -4623,6 +4629,33 @@ function openLessonOptions(){
     w2.appendChild(t2); secAbout.appendChild(w2);
     box.appendChild(secAbout);
 
+    /* ---- for Arbor ----
+       Home learning is set on Arbor with the instructions the console copies
+       when it is published. The usual ones are shown here to change or add
+       to (what to bring, what to hand in on paper), written once rather than
+       typed into Arbor by hand for every class. The wording is arbor.js's,
+       and a lesson only keeps its own once it differs. Only home learning
+       goes out that way, so only home learning shows it. */
+    const kit = window.arborKit;
+    const secArbor = optSection("Arbor instructions",
+      "What you copy for Arbor when this is published. " + kit.LINK + " and " + kit.DATES +
+      " are filled in with the link and the class's dates.");
+    const wA = el("div","bfield");
+    const tA = el("textarea","arbortext"); tA.rows = 10;
+    tA.value = lesson.arborText || kit.DEFAULT;
+    tA.maxLength = kit.MAX;
+    tA.setAttribute("aria-label", "Arbor instructions");
+    const usual = el("button","btn-ghost arbor-usual","Put back the usual instructions");
+    usual.type = "button";
+    const paintUsual = () => { usual.hidden = !lesson.arborText; };
+    tA.addEventListener("input", () => { lesson.arborText = kit.toSave(tA.value); saveDraft(); paintUsual(); });
+    usual.addEventListener("click", () => {
+      tA.value = kit.DEFAULT; lesson.arborText = ""; saveDraft(); paintUsual(); });
+    wA.appendChild(tA); wA.appendChild(usual); secArbor.appendChild(wA);
+    paintUsual();
+    box.appendChild(secArbor);
+    const paintArbor = () => { secArbor.hidden = !lesson.homework; };
+
     /* ---- what and why ----
        Said once for the whole lesson, and shown to students where the
        lesson page puts it, rather than typed into a task on every page. */
@@ -4708,8 +4741,8 @@ function openLessonOptions(){
     secVer.appendChild(ver);
     box.appendChild(secVer);
 
-    const repaint = () => { paintKinds(); paintHow(); paintAlso(); };
-    paintKinds(); paintHow(); paintAlso();
+    const repaint = () => { paintKinds(); paintHow(); paintAlso(); paintArbor(); };
+    paintKinds(); paintHow(); paintAlso(); paintArbor();
 
     const go = el("button","btn-primary modal-cta","Done");
     go.addEventListener("click", closeModal);
@@ -6598,6 +6631,7 @@ function fromCompiled(data, meta){
                 practice: window.progressMath.rubricRun(data),
                 rubricShow: data.rubricShow === "grade" ? "grade" : "level",
                 homework: !!data.homework,
+                arborText: typeof data.arborText === "string" ? data.arborText : "",
                 cover: !!data.cover,
                 coverUnits: data.cover && Array.isArray(data.coverUnits) ? data.coverUnits.map(String) : [],
                 /* The two sentences for everything wrong and everything right
