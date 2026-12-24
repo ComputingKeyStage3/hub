@@ -133,7 +133,8 @@
   ["pastelink","ide","web","scratch","extension","group","choice","image","photoshop","blender",
    "embed","video","pdfview","frame","link","notes","helper","mindmap","revise","board","poster",
    "pixels","boardgame","hangman","noughts","wordsearch","crossword","trace","logic","quest","explore3d","swipe","storyboard","keywords","label",
-   "hotspot","binary","binadd","bingame","table","password","caesar","quiz"]
+   "hotspot","binary","binadd","bingame","table","password","caesar","quiz",
+   "sort","eliminate","codebreak","routes","algo","imagelab"]
     .forEach(t => { BRIEF_KEYS[t] = ["title", "heading", "task", "note"]; });
   BRIEF_KEYS.question = ["heading"];
   BRIEF_KEYS.boss = ["title"];

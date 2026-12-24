@@ -101,7 +101,7 @@
     if (b.type === "short") return { max:1, got: window.shortAnswer.mark(b, v).ok ? 1 : 0 };
     /* A table and a label picture, the same as everywhere else marks them:
        progressmath.js holds the one copy of those rules. */
-    if ((b.type === "table" || b.type === "label" || b.type === "hotspot") && window.progressMath && window.progressMath.scoreTask){
+    if ((b.type === "table" || b.type === "label" || b.type === "hotspot" || b.type === "sort") && window.progressMath && window.progressMath.scoreTask){
       const m = window.progressMath.scoreTask(b, v);
       return m.max ? { max: m.max, got: m.got } : null;
     }
@@ -148,7 +148,7 @@
       if (reading.includes(b.type) || b.type === "page") return;
       n++;
       if (["mc","pick","order","blanks","short","exam"].includes(b.type) ||
-          ((b.type === "table" || b.type === "label" || b.type === "hotspot" ||
+          ((b.type === "table" || b.type === "label" || b.type === "hotspot" || b.type === "sort" ||
             b.type === "ide" || b.type === "web") && markQuestion(b, null))){
         out.push({ id: b.id, n: n, block: b,
                    label: "Q" + n, title: stripTags(b.prompt || b.title || b.task || b.id) });

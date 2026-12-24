@@ -432,6 +432,25 @@ function taskProblems(b){
     case "hotspot":
       if (!String(b.image || "").trim()) out.push("No picture to click on");
       break;
+    case "sort": {
+      const named = (b.groups || []).filter(g => String(g && typeof g === "object" ? g.name || "" : g || "").trim());
+      if (named.length < 2) out.push("Needs at least two groups with names");
+      if ((b.cards || []).filter(c => c && (c.imgId || c.url || String(c.text || "").trim())).length < 2) out.push("Needs at least two cards");
+      break;
+    }
+    case "eliminate":
+      if ((b.words || []).filter(w => w && String(w.word || "").trim() && String(w.clue || "").trim()).length < 3)
+        out.push("Needs at least three words, each with a clue");
+      break;
+    case "codebreak":
+      if (!(b.message !== undefined ? /[a-z]/i.test(b.message) : (b.code || []).length)) out.push("No hidden message");
+      break;
+    case "algo": {
+      const items = typedList(b.itemsText, b.items), find = typedList(b.findText, b.find);
+      if (items.length < 2) out.push("Needs at least two things in the list");
+      else if (b.kind !== "bubble" && find.some(x => !items.some(y => window.algoKit && !window.algoKit.compare(x, y)))) out.push("Something to find is not in the list");
+      break;
+    }
     case "caesar":
       if (!String(b.message || "").replace(/[^A-Za-z]/g, "")) out.push("No hidden message");
       break;

@@ -33,6 +33,8 @@
 <script src="pixels.js"></script>
 <script src="games.js"></script>
 <script src="puzzles.js"></script>
+<script src="activities.js"></script>
+<script src="whatwhy.js"></script>
 <script src="quest.js"></script>
 <script src="explore3d.js"></script>
 <script src="psd.js?v=19.2.9"></script>
@@ -1730,24 +1732,27 @@ function startSlides(l){
 }
 /* ---------- what and why ----------
    A lesson's what and why (and where it can lead), written once in the
-   builder's Lesson options. Three places it can show, tried side by side on
-   this branch: a card at the top of the first page, a button in the top bar
-   that opens it at any point, and a recap on the finished screen. */
+   builder's Lesson options and shown in one place: a card at the top of the
+   first page. It used to have a ? button in the top bar and a recap on the
+   finished screen as well, and the teacher asked for the one card instead. */
 function whatWhy(l){
-  if (!l || (!l.what && !l.why)) return null;
+  if (!l) return null;
+  if (!l.what && !l.why){
+    /* An older lesson has the words from its slides (whatwhy.js). */
+    const said = window.hubWhatWhy && window.hubWhatWhy.of(l);
+    if (!said) return null;
+    l = Object.assign({}, l, said);
+  }
   const link = /^https:\/\//i.test(l.careerLink || "") ? l.careerLink : "";
   return { what: l.what || "", why: l.why || "", career: l.career || "", link };
 }
-function whatWhyCard(l, mode){
+function whatWhyCard(l){
   const ww = whatWhy(l);
-  if (!ww) return null;
-  const recap = mode === "recap";
-  const card = el("section","ww-card ww-" + mode);
-  card.setAttribute("aria-label", recap ? "What you learned" : "Today's lesson");
-  if (mode === "page") card.appendChild(el("h2","ww-head","Today’s lesson"));
+  const card = el("section","ww-card");
+  card.setAttribute("aria-label", "Today's lesson");
+  card.appendChild(el("h2","ww-head","Today’s lesson"));
   const grid = el("div","ww-grid");
-  [[recap ? "What you learned" : "What we are learning", ww.what],
-   ["Why it matters", ww.why]].forEach(([head, words]) => {
+  [["What we are learning", ww.what], ["Why it matters", ww.why]].forEach(([head, words]) => {
     if (!words) return;
     const part = el("div","ww-part");
     part.appendChild(el("h3","", head));
@@ -1772,31 +1777,13 @@ function whatWhyCard(l, mode){
 }
 function startWhatWhy(l){
   if (!whatWhy(l) || embedParam !== null || pdfParam !== null) return;
-  /* On the first page, above its tasks. An assessment's first screen is the
-     welcome, which has enough to say already. */
-  if (!l.assessment && steps[0]){
-    steps[0].section.insertBefore(whatWhyCard(l, "page"), steps[0].section.firstChild);
-  }
-  /* In the top bar beside Slides and Document, for whenever it is wanted. */
-  const open = el("button","btn-ghost sl-open ww-open no-print");
-  open.type = "button";
-  open.innerHTML = '<span class="ww-open-ic" aria-hidden="true">?</span><span class="sl-open-word">Today’s lesson</span>';
-  open.title = "What we are learning and why";
-  open.addEventListener("click", () => {
-    const back = el("div","modal-back");
-    const popup = el("div","modal ww-modal");
-    const x = el("button","btn-ghost iconbtn modal-x","✕");
-    x.addEventListener("click", () => back.remove());
-    popup.appendChild(x);
-    popup.appendChild(el("h2","", "Today’s lesson"));
-    popup.appendChild(whatWhyCard(l, "popup"));
-    scrollBody(popup);
-    back.appendChild(popup);
-    back.addEventListener("mousedown", (e) => { if (e.target === back) back.remove(); });
-    document.body.appendChild(back);
-  });
-  const set = $("setBtn");
-  if (set && set.parentNode) set.parentNode.insertBefore(open, set);
+  /* A test that opens straight on its questions has no page in front of them,
+     and its first step is question 1, so there the card goes above that
+     question on the screen rather than inside it. */
+  const first = l.blocks && l.blocks[0];
+  const top = assessPages && !(first && first.type === "page") ? assessPages.screens[0].el
+            : steps[0] ? steps[0].section : null;
+  if (top) top.insertBefore(whatWhyCard(l), top.firstChild);
 }
 
 /* The lesson's Word documents (docs.js): open beside the work as the lesson
@@ -2696,6 +2683,7 @@ function questionAnswered(it){
     case "short": return window.shortAnswer.complete(b, v);
     case "table": return Array.isArray(v) && v.every(filled);
     case "label": return (b.spots || []).every((_, i) => !!(v && v.placed && v.placed[i]));
+    case "sort": return (b.cards || []).every((_, i) => !!(v && v.placed) && v.placed[i] !== undefined);
     case "hotspot": return !!(v && typeof v.x === "number");
     case "pixels": return b.viewOnly === true || !!(v && Array.isArray(v.frames));   // one to watch has nothing to answer
     case "exam": return filled(v && typeof v === "object" ? v.text : v);
@@ -4008,6 +3996,22 @@ const TASK_ICON = {
   crossword: { name:"Crossword", d:'<path d="M3.5 9.5h17v5h-17zM9.5 3.5h5v17h-5z"/>' },
   trace:     { name:"Trace table", d:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M10 4v16M15.5 4v16"/>' },
   logic:     { name:"Logic gates", d:'<path d="M4 6h5a6 6 0 0 1 0 12H4z"/><path d="M15 12h5M1.5 9H4M1.5 15H4"/>' },
+  /* two boxes, a card going into one */
+  sort:      { name:"Sort into groups",
+               d:'<rect x="3" y="11" width="8" height="9" rx="1.5"/><rect x="13" y="11" width="8" height="9" rx="1.5"/><path d="M7 3v5M4.8 6L7 8.2 9.2 6"/>' },
+  /* bars getting taller */
+  algo:      { name:"Search and sort", d:'<path d="M5 20v-5M10 20v-8M15 20V9M20 20V4"/>' },
+  /* a word crossed out */
+  eliminate: { name:"Eliminate", d:'<rect x="3" y="7.5" width="18" height="9" rx="2"/><path d="M6 19L18 5"/>' },
+  /* a way through from one pin to another */
+  routes:    { name:"Find the routes",
+               d:'<circle cx="5" cy="18.5" r="2"/><circle cx="19" cy="5.5" r="2"/><path d="M7 18.5h7a3.5 3.5 0 0 0 0-7h-4a3 3 0 0 1 0-6h7"/>' },
+  /* a key */
+  codebreak: { name:"Code breaker",
+               d:'<circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3M16 7l3 3M13.5 9.5l2 2"/>' },
+  /* a picture with a wave under it */
+  imagelab:  { name:"Image lab",
+               d:'<rect x="4" y="3" width="16" height="10" rx="1.5"/><path d="M4 11l5-4 4 3 2-1.5 5 3.5"/><path d="M3 18.5c1.5-3 3-3 4.5 0s3 3 4.5 0 3-3 4.5 0 3 3 4.5 0"/>' },
   /* a three by three grid */
   noughts:   { name:"Noughts and crosses",
                d:'<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>' },
@@ -5545,10 +5549,14 @@ function buildBlock(b, i){
               boardgame:rBoardGameTask, swipe:rSwipeTask, quest:rQuestTask, explore3d:rExplore3dTask,
               hangman:rHangmanTask, noughts:rNoughtsTask,
               wordsearch:rWordSearchTask, crossword:rCrosswordTask, trace:rTraceTask, logic:rLogicTask,
-              revise:rReviseTask }[b.type];
+              revise:rReviseTask,
+              sort:rSortTask, algo:rAlgoTask, eliminate:rEliminateTask, routes:rRoutesTask,
+              codebreak:rCodeBreakTask, imagelab:rImageLabTask }[b.type];
   if (!R){ console.warn("Unknown block type:", b.type); return null; }
+  if (responding) practiceIds.add(b.id);
   try {
     const made = R(b);
+    if (made && made.section && pdfParam === null) aroundTask(b, made.section);
     if (made && made.section && ZOOM_TYPES.indexOf(b.type) >= 0) zoomablePictures(made.section);
     /* Step by step instructions beside the code (steps.js). Wrapped here,
        after the task is built, so neither editor had to learn about them.
@@ -5568,13 +5576,56 @@ function buildBlock(b, i){
   }
 }
 
+/* ---------- whether a task can be checked here ----------
+   Three reasons a Check button is not offered, asked in this one place so
+   that every kind of task gives the same answer:
+
+     an assessment or home learning marks everything when it is handed in
+     (each task's own rules say which of them keep a button anyway);
+     noCheck on the task means the answers are on the teacher's slides, so
+     the class goes through them together. What was typed is saved and marked
+     for the teacher the same, and done means filled in, never right. A cover
+     lesson ignores it, because nobody is there to show the slides;
+     Response tasks are practice done after the marks are out, so they are
+     checked on the spot even though the lesson they belong to is a test. */
+let responding = false;              // while renderResponses is drawing
+const practiceIds = new Set();       // the response tasks, and every task inside one
+const answersOnSlides = (b) => !!b && b.noCheck === true && !coverOn();
+const markedLater = (b) => marksAtEnd() && !(b && practiceIds.has(b.id));
+/* What goes round a task and not in it: hints to ask for, under its
+   instructions. */
+function aroundTask(b, section){
+  const hints = (Array.isArray(b.hints) ? b.hints : []).map(h => String(h || "").trim()).filter(Boolean);
+  if (hints.length && !markedLater(b)) section.prepend(hintStrip(hints));
+}
+/* One hint at a time, so a student who only needed a nudge gets a nudge. */
+function hintStrip(hints){
+  const strip = el("div","hint-strip no-print");
+  const btn = el("button","btn-ghost hint-btn");
+  btn.type = "button";
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span></span>';
+  const list = el("ol","hint-list");
+  list.setAttribute("aria-live","polite");
+  let shown = 0;
+  const label = () => {
+    btn.lastChild.textContent = !shown ? "Stuck? Get a hint" : "Another hint";
+    btn.hidden = shown >= hints.length;
+    list.hidden = !shown;
+    list.classList.toggle("one", hints.length === 1);
+  };
+  btn.addEventListener("click", () => { list.appendChild(tel("li","", hints[shown])); shown++; label(); });
+  label();
+  strip.appendChild(list); strip.appendChild(btn);
+  return strip;
+}
+
 /* The tasks that can be finished outright, as against a written answer, which
    is never "done". Bringing the next task into view reads this.
 
    "Put in order" used to be in here and did nothing: any order can be handed
    in, so its check passes from the moment it is drawn. Nothing ever became
    finished, so nothing was ever brought into view. */
-const FINISHABLE = ["quiz","mc","pick","blanks","binary","binadd","label","caesar","password"];
+const FINISHABLE = ["quiz","mc","pick","blanks","binary","binadd","label","sort","caesar","password"];
 
 /* ---------- holding back the rest of a page ----------
    A teacher can set a task that can be marked to keep everything below it
@@ -5602,7 +5653,7 @@ const GATE_LEVELS = ["attempted", "partial", "full"];
    it was right, and with Attempted at the first letter. A cover lesson keeps
    its own record of this in __cover. */
 const shortChecked = {};
-const shortHasCheck = () => !(lesson && lesson.assessment) && !homeworkView();
+const shortHasCheck = (b) => !markedLater(b) && !answersOnSlides(b);
 function taskGate(b){
   if (!b || !GATE_LEVELS.includes(b.gate)) return null;
   let opened = false;
@@ -5612,7 +5663,7 @@ function taskGate(b){
   };
   function reached(){
     const v = value();
-    if (b.type === "short" && shortHasCheck() && shortChecked[b.id] !== String(v == null ? "" : v)) return false;
+    if (b.type === "short" && shortHasCheck(b) && shortChecked[b.id] !== String(v == null ? "" : v)) return false;
     const sc = gateScore(b, v);
     if (b.gate === "attempted") return gateAttempted(b, v) || !!(sc && sc.got > 0);
     /* Nothing in it can be got right, so there is nothing to wait for. */
@@ -5676,7 +5727,7 @@ function gateWords(b){
   /* A checklist the builder hid cannot be pointed at, so a level behind
      one is asked for in the words any other task uses. */
   const code = isCodeTask(b) && b.checksHidden !== true;
-  const check = b.type === "short" && shortHasCheck();
+  const check = b.type === "short" && shortHasCheck(b);
   if (b.gate === "attempted")
     return b.type === "quiz" ? "Answer a question in the quiz above to open it."
          : check ? "Type an answer above and press Check answer to open it."
@@ -9142,12 +9193,17 @@ function rBinary(b){
     else nums.push(1 + Math.floor(Math.random() * most));
   }
   const asBinary = (n) => n.toString(2).padStart(bits, "0");
+  const slides = answersOnSlides(b);
+  s.classList.toggle("bin-wide", bits > 8);
+  const list = binList(s, bits, nums.length);
 
   const answers = [];
   nums.forEach((n, i) => {
     /* which way round this one goes */
     const toDenary = mode === "toDenary" || (mode === "either" && i % 2 === 0);
     const q = el("div","bin-q");
+    /* a letter each, so the class can be told which answer is up */
+    if (slides && nums.length > 1) q.appendChild(el("span","bin-letter", String.fromCharCode(97 + i) + ")"));
     const shown = el("div","bin-shown");
     if (toDenary){
       shown.appendChild(el("span","bin-lead","Binary"));
@@ -9185,13 +9241,14 @@ function rBinary(b){
         row.appendChild(cell);
         inputs.push(cell);
       }
+      boxKeys(inputs);
       ansWrap.appendChild(row);
     }
     q.appendChild(ansWrap);
 
     const fb = el("p","bin-fb"); fb.hidden = true;
     q.appendChild(fb);
-    s.appendChild(q);
+    list.appendChild(q);
     answers.push({ n, toDenary, inputs, fb });
   });
 
@@ -9217,8 +9274,8 @@ function rBinary(b){
     summary.textContent = right + " out of " + answers.length + " right.";
     markDirty();
   });
-  s.appendChild(check);
-  s.appendChild(summary);
+  if (!slides){ s.appendChild(check); s.appendChild(summary); }
+  const filled = () => answers.every(a => a.inputs.every(x => x.value.trim()));
 
   fields[b.id] = {
     get:() => ({ answers: answers.map(a => a.inputs.map(x => x.value).join("")),
@@ -9240,26 +9297,55 @@ function rBinary(b){
   };
 
   return { section:s,
-           check:() => allRight ? { ok:true }
-             : { ok:false, message:"Check your answers before carrying on" },
+           check:() => (slides ? filled() : allRight) ? { ok:true }
+             : { ok:false, message: slides ? "Fill in every answer" : "Check your answers before carrying on" },
            brief:{ eyebrow:"Binary", title:b.title || "", text:b.task || "" } };
 }
 
 /* ======================================================================
    BINARY ADDITION
    {"type":"binadd", "bits":8, "showPlace":true, "count":3,
-    "pairs":[[10,5]], "showCarry":true}
+    "pairs":[[10,5]], "showCarry":true, "denary":false, "overflow":false}
    Two binary numbers to add, with a row for carries above the sum.
+     denary    boxes down the side for the same sum in denary, to check by
+     overflow  asks of each sum whether it overflows. The adding is then
+               working out: left empty it is not wrong, and what is asked is
+               the yes or no.
    ====================================================================== */
+/* Questions go side by side where there is room, since eight of them one
+   under another is a page and a half of scrolling. across is how many boxes
+   wide the widest row of one is. */
+function binList(section, across, howMany){
+  if (howMany < 2) return section;
+  const list = el("div","bin-list");
+  list.style.setProperty("--bin-w", Math.max(230, across * 42 + 6) + "px");
+  section.appendChild(list);
+  return list;
+}
+/* The arrows go along a row of boxes, and Backspace in an empty one goes
+   back, so a slip is put right without reaching for the mouse. */
+function boxKeys(cells){
+  cells.forEach((cell, k) => cell.addEventListener("keydown", (e) => {
+    const to = e.key === "ArrowLeft" ? k - 1 : e.key === "ArrowRight" ? k + 1
+             : e.key === "Backspace" && !cell.value ? k - 1 : -1;
+    if (!cells[to]) return;
+    e.preventDefault();
+    cells[to].focus();
+    if (cells[to].select) cells[to].select();
+  }));
+}
+const sumsOf = (b) => (Array.isArray(b.pairs) ? b.pairs : []).filter(p => Array.isArray(p) && p.length === 2);
 function rBinAdd(b){
   const bits = Math.max(4, Math.min(16, parseInt(b.bits, 10) || 8));
   const most = Math.pow(2, bits) - 1;
-  const howMany = Math.max(1, Math.min(6, parseInt(b.count, 10) || 3));
+  const given = sumsOf(b);
+  const howMany = Math.max(1, Math.min(8, parseInt(b.count, 10) || given.length || 3));
   const wantCarry = b.showCarry !== false;
+  const askDenary = b.denary === true, askOver = b.overflow === true;
+  const slides = answersOnSlides(b);
   const s = el("section","binary");
   const asBinary = (n) => n.toString(2).padStart(bits, "0");
 
-  const given = (b.pairs || []).filter(p => Array.isArray(p) && p.length === 2);
   const sums = [];
   for (let i = 0; i < howMany; i++){
     if (given[i]) sums.push([Number(given[i][0]), Number(given[i][1])]);
@@ -9271,13 +9357,32 @@ function rBinAdd(b){
     }
   }
 
+  s.classList.toggle("bin-wide", bits > 8);
+  const list = binList(s, bits + (askDenary ? 3 : 1), sums.length);
   const rows = [];
-  sums.forEach(pair => {
+  sums.forEach((pair, si) => {
     const total = pair[0] + pair[1];
     const q = el("div","bin-sum");
-    if (b.showPlace !== false){
-      const row = placeRow(bits);
+    if (sums.length > 1) q.appendChild(el("span","bin-qn", "Question " + (si + 1)));
+    const den = [];
+    /* The denary box at the end of a row, or a gap the same width where the
+       row has none, so everything stays in its column. */
+    const side = (row, label) => {
+      if (!askDenary) return;
+      if (label === "head"){ row.appendChild(el("span","bin-denhead","Denary")); return; }
+      if (!label){ row.appendChild(el("span","bin-dengap","")); return; }
+      const inp = el("input","bin-den");
+      inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 5; inp.autocomplete = "off";
+      inp.setAttribute("aria-label", "Denary for the " + label);
+      inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, ""); fb.hidden = true; markDirty(); });
+      row.appendChild(inp);
+      den.push(inp);
+    };
+    if (b.showPlace !== false || askDenary){
+      const row = b.showPlace !== false ? placeRow(bits) : el("div","bin-row bin-placerow");
+      if (b.showPlace === false) for (let k = 0; k < bits; k++) row.appendChild(el("span","bin-place",""));
       row.insertBefore(el("span","bin-rowlabel",""), row.firstChild);
+      side(row, "head");
       q.appendChild(row);
     }
     let carryIn = [];
@@ -9287,16 +9392,19 @@ function rBinAdd(b){
       for (let k = 0; k < bits; k++){
         const c = el("input","bin-cell bin-carrycell");
         c.type = "text"; c.maxLength = 1; c.inputMode = "numeric";
+        c.setAttribute("aria-label", "Carry above the " + Math.pow(2, bits - 1 - k) + " column");
         c.addEventListener("input", () => { c.value = c.value.replace(/[^01]/g, "").slice(0, 1); markDirty(); });
         carry.appendChild(c);
         carryIn.push(c);
       }
+      side(carry, "");
       q.appendChild(carry);
     }
     [0, 1].forEach(which => {
       const row = el("div","bin-row");
       row.appendChild(el("span","bin-rowlabel", which === 1 ? "+" : ""));
       asBinary(pair[which]).split("").forEach(d => row.appendChild(el("span","bin-bit", d)));
+      side(row, which ? "second number" : "first number");
       q.appendChild(row);
     });
     const line = el("div","bin-rule");
@@ -9305,22 +9413,47 @@ function rBinAdd(b){
     const answer = el("div","bin-row");
     answer.appendChild(el("span","bin-rowlabel","="));
     const cells = [];
+    /* Adding is worked out from the right, so a student who starts in the
+       last box is moved left; one copying an answer in from the left is
+       still moved right. */
+    let along = 1;
     for (let k = 0; k < bits; k++){
       const cell = el("input","bin-cell");
       cell.type = "text"; cell.maxLength = 1; cell.inputMode = "numeric";
+      cell.setAttribute("aria-label", "Answer, " + Math.pow(2, bits - 1 - k) + " column");
       cell.addEventListener("input", () => {
         cell.value = cell.value.replace(/[^01]/g, "").slice(0, 1);
-        if (cell.value && cells[k + 1]) cells[k + 1].focus();
+        if (k === bits - 1) along = -1; else if (k === 0) along = 1;
+        if (cell.value && cells[k + along]) cells[k + along].focus();
         fb.hidden = true; markDirty();
       });
       answer.appendChild(cell);
       cells.push(cell);
     }
+    boxKeys(cells);
+    side(answer, "answer");
     q.appendChild(answer);
+    const over = { v: "", btns: [] };
+    if (askOver){
+      const row = el("div","bin-over");
+      row.appendChild(el("span","","Does it overflow?"));
+      ["Yes","No"].forEach(word => {
+        const n = el("button","btn-ghost bin-yn", word);
+        n.type = "button";
+        n.addEventListener("click", () => { over.set(word.toLowerCase()); fb.hidden = true; markDirty(); });
+        over.btns.push(n);
+        row.appendChild(n);
+      });
+      q.appendChild(row);
+    }
+    over.set = (v) => {
+      over.v = v === "yes" || v === "no" ? v : "";
+      over.btns.forEach((n, i) => { const on = over.v === (i ? "no" : "yes"); n.classList.toggle("on", on); n.setAttribute("aria-pressed", on ? "true" : "false"); });
+    };
     const fb = el("p","bin-fb"); fb.hidden = true;
     q.appendChild(fb);
-    s.appendChild(q);
-    rows.push({ pair, total, cells, carryIn, fb });
+    list.appendChild(q);
+    rows.push({ pair, total, cells, carryIn, den, over, fb });
   });
 
   const check = el("button","btn-primary","Check my answers");
@@ -9329,29 +9462,25 @@ function rBinAdd(b){
   check.addEventListener("click", () => {
     let right = 0;
     rows.forEach(r => {
-      const want = r.total.toString(2).padStart(bits, "0");
-      const got = r.cells.map(c => c.value.trim()).join("");
-      const tooBig = r.total > most;
-      const ok = !tooBig && got === want;
+      const m = binAddMark(b, bits, r.pair, { answer: r.cells.map(c => c.value).join(""), den: r.den.map(x => x.value), over: r.over.v });
       r.fb.hidden = false;
-      r.fb.dataset.ok = ok ? "yes" : "no";
-      r.fb.textContent = ok ? "Correct"
-        : got.length < bits ? "Fill in every box"
-        : tooBig ? "This one overflows " + bits + " bits, that is the answer to give."
-        : "Not yet, remember 1 + 1 is 0 with 1 carried.";
-      if (ok) right++;
+      r.fb.dataset.ok = m.ok ? "yes" : "no";
+      r.fb.textContent = m.ok ? (m.tooBig ? "Correct. The last carry does not fit in " + bits + " bits, so it overflows." : "Correct") : m.why;
+      if (m.ok) right++;
     });
     allRight = right === rows.length;
     summary.hidden = false;
     summary.textContent = right + " out of " + rows.length + " right.";
     markDirty();
   });
-  s.appendChild(check);
-  s.appendChild(summary);
+  if (!slides){ s.appendChild(check); s.appendChild(summary); }
+  const filled = () => rows.every(r => (askOver ? !!r.over.v : r.cells.every(c => c.value)) && r.den.every(x => x.value.trim()));
 
   fields[b.id] = {
-    get:() => ({ sums: sums, answers: rows.map(r => r.cells.map(c => c.value).join("")),
-                 carries: rows.map(r => r.carryIn.map(c => c.value).join("")), done: allRight }),
+    get:() => Object.assign({ sums: sums, answers: rows.map(r => r.cells.map(c => c.value).join("")),
+                 carries: rows.map(r => r.carryIn.map(c => c.value).join("")), done: allRight },
+                 askDenary ? { den: rows.map(r => r.den.map(x => x.value)) } : {},
+                 askOver ? { over: rows.map(r => r.over.v) } : {}),
     set:(v) => {
       if (!v || !Array.isArray(v.answers)) return;
       v.answers.forEach((text, i) => {
@@ -9364,14 +9493,57 @@ function rBinAdd(b){
         if (!r) return;
         String(text).split("").forEach((c, k) => { if (r.carryIn[k]) r.carryIn[k].value = c; });
       });
+      (Array.isArray(v.den) ? v.den : []).forEach((list, i) => (Array.isArray(list) ? list : []).forEach((x, k) => {
+        if (rows[i] && rows[i].den[k]) rows[i].den[k].value = String(x || "");
+      }));
+      (Array.isArray(v.over) ? v.over : []).forEach((x, i) => { if (rows[i]) rows[i].over.set(x); });
       allRight = !!v.done;
     }
   };
 
   return { section:s,
-           check:() => allRight ? { ok:true }
-             : { ok:false, message:"Check your answers before carrying on" },
+           check:() => (slides ? filled() : allRight) ? { ok:true }
+             : { ok:false, message: slides ? "Fill in every sum" : "Check your answers before carrying on" },
            brief:{ eyebrow:"Binary addition", title:b.title || "", text:b.task || "" } };
+}
+/* How many of a binary task's answers are right, from what was saved. */
+function binaryMarks(b, v){
+  const bits = Math.max(4, Math.min(16, parseInt(b.bits, 10) || 8));
+  const said = (v && Array.isArray(v.answers)) ? v.answers : [];
+  let got = 0, max = 0;
+  if (b.type === "binadd"){
+    const sums = (v && Array.isArray(v.sums)) ? v.sums : sumsOf(b);
+    max = sums.length;
+    sums.forEach((pair, i) => { if (binAddMark(b, bits, pair, { answer: said[i], den: (v.den || [])[i], over: (v.over || [])[i] }).ok) got++; });
+  } else {
+    const nums = (v && Array.isArray(v.nums)) ? v.nums : [];
+    max = nums.length;
+    nums.forEach((n, i) => {
+      const toDenary = (b.mode || "toDenary") === "toDenary" || (b.mode === "either" && i % 2 === 0);
+      const a = String(said[i] || "").trim();
+      if (a && (toDenary ? parseInt(a, 10) === n : a === n.toString(2).padStart(bits, "0"))) got++;
+    });
+  }
+  return { got, max };
+}
+/* One sum marked, for its Check button and for the PDF. */
+function binAddMark(b, bits, pair, said){
+  const most = Math.pow(2, bits) - 1, total = pair[0] + pair[1], tooBig = total > most;
+  const want = (total % (most + 1)).toString(2).padStart(bits, "0"), got = String(said.answer || "").trim();
+  const no = (why) => ({ ok: false, tooBig, why });
+  if (b.overflow === true){
+    if (!said.over) return no("Choose yes or no");
+    if (said.over !== (tooBig ? "yes" : "no")) return no("Look at the last carry, on the far left. Is there a box for it?");
+    if (got && got !== want) return no("Yes or no is right, but look at the adding again.");
+  } else {
+    if (got.length < bits) return no("Fill in every box");
+    if (got !== want) return no("Not yet, remember 1 + 1 is 0 with 1 carried.");
+  }
+  if (b.denary === true){
+    const den = (said.den || []).map(x => String(x || "").trim());
+    if ([pair[0], pair[1], total].some((n, i) => Number(den[i] || NaN) !== n)) return no(den.every(Boolean) ? "The binary is right. Look at the denary numbers again." : "Fill in the denary numbers as well.");
+  }
+  return { ok: true, tooBig, why: "" };
 }
 
 /* The four in tasks-extra.js return a plain object, so this puts the usual
@@ -9384,7 +9556,8 @@ function wrapExtra(b, build, eyebrow){
                           /* whether two wrong tries are enough to carry on */
                           carryOn: coverOn() ? () => window.coverWork.carriesOn(b) : null,
                           pressed: coverOn() ? () => { coverData().checked[b.id] = JSON.stringify(coverAsk.read(b.id)); } : null,
-                          assessment: marksAtEnd() });
+                          assessment: markedLater(b) || answersOnSlides(b),
+                          noCheck: answersOnSlides(b) });
   fields[b.id] = { get: made.get, set: made.set };
   return {
     section: made.section,
@@ -9430,6 +9603,13 @@ const rWordSearchTask = (b) => wrapExtra(b, window.rWordSearch, "Word search");
 const rCrosswordTask = (b) => wrapExtra(b, window.rCrossword, "Crossword");
 const rTraceTask   = (b) => wrapExtra(b, window.rTrace,   "Trace table");
 const rLogicTask   = (b) => wrapExtra(b, window.rLogic,   "Logic gates");
+/* activities.js */
+const rSortTask    = (b) => wrapExtra(b, window.rSort,    "Sort into groups");
+const rAlgoTask    = (b) => wrapExtra(b, window.rAlgo,    "Search and sort");
+const rEliminateTask = (b) => wrapExtra(b, window.rEliminate, "Eliminate");
+const rRoutesTask  = (b) => wrapExtra(b, window.rRoutes,  "Find the routes");
+const rCodeBreakTask = (b) => wrapExtra(b, window.rCodeBreak, "Code breaker");
+const rImageLabTask = (b) => wrapExtra(b, window.rImageLab, "Image lab");
 /* An exam question is nearly one of the four above, but it also reports what
    it scored, which wrapExtra has no room for: fields[] would drop result()
    and the coverage screen would have nothing to read. */
@@ -9437,8 +9617,8 @@ function rExamTask(b){
   /* A written one in home learning keeps its button: that button is the mark
      scheme, and without it nothing can mark the answer at all. */
   const made = window.rExam(b, { changed: markDirty,
-                                 assessment: !!(lesson && lesson.assessment) ||
-                                             (homeworkView() && b.answer === "short") });
+                                 assessment: (!!(lesson && lesson.assessment) && !practiceIds.has(b.id)) ||
+                                             (homeworkView() && b.answer === "short") || answersOnSlides(b) });
   fields[b.id] = { get: made.get, set: made.set, result: made.result };
   return {
     section: made.section,
@@ -9586,8 +9766,9 @@ function rQuiz(b){
   const scoreCard = el("div","quiz-score"); scoreCard.hidden = true;
   /* Home learning marks a quiz on Finish, so picking an answer is all there is
      to do and the button only moves on. Nothing is shown right or wrong, and a
-     question can be gone back to and changed until it is handed in. */
-  const noCheck = homeworkView();
+     question can be gone back to and changed until it is handed in. The same
+     where the answers are on the slides. */
+  const noCheck = homeworkView() || answersOnSlides(b);
   const prevBtn = el("button","btn-ghost quiz-prev","\u2190 Previous question");
   prevBtn.type = "button";
   prevBtn.hidden = true;
@@ -9729,9 +9910,12 @@ function rQuiz(b){
     scoreCard.innerHTML = "";
     const need = needed();
     const ok = passed();
-    scoreCard.dataset.verdict = ok ? "correct" : "incorrect";
+    /* With no pass mark everyone passes, and a pass hides the button to go
+       again. Under half marks is asked to have another go, so it has to stay. */
+    const goodGo = got() * 2 >= n;
+    scoreCard.dataset.verdict = ok && (need || goodGo) ? "correct" : "incorrect";
     scoreCard.appendChild(el("b","quiz-tally", got() + " out of " + n));
-    if (!need) scoreCard.appendChild(el("p","","Nice work."));
+    if (!need) scoreCard.appendChild(el("p","", goodGo ? "Nice work." : "Have another go and see if you can beat that."));
     else if (ok) scoreCard.appendChild(el("p","","That is enough to move on."));
     else scoreCard.appendChild(el("p","",
       "You need " + need + " to move on. Have another go, the questions stay the same."));
@@ -11594,38 +11778,140 @@ function blanksSentence(b, fill){
 
 /* Fill in the blanks, a dropdown per gap. The choices are every gap's
    answer plus any "distractors" from the lesson file, shuffled the same way
-   on every load. */
+   on every load. Two things a lesson can ask for:
+     bank    the words sit above the sentences and are dragged, or tapped,
+             into the gaps, one of each word for each gap it goes in
+     check   a Check button, which this task otherwise does not have
+   What is saved is the word in each gap, whichever way it got there. */
 function rBlanks(b){
   const s = el("section");
-  const gaps = [];
-  String(b.text || "").replace(/\[\[(.*?)\]\]/g, (_, g) => { gaps.push(g.split("|")[0]); return ""; });
-  let pool = [...new Set(gaps.concat(b.distractors || []))];
-  for (let i = pool.length - 1; i > 0; i--){
-    const j = strHash(b.id + ":" + i) % (i + 1);
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+  const accepted = [];
+  String(b.text || "").replace(/\[\[(.*?)\]\]/g, (_, g) => { accepted.push(g.split("|")); return ""; });
+  const gaps = accepted.map(set => set[0]);
+  const mixed = (pool) => {
+    for (let i = pool.length - 1; i > 0; i--){
+      const j = strHash(b.id + ":" + i) % (i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool;
+  };
+  const canCheck = b.check === true && gaps.length > 0 && !markedLater(b) && !answersOnSlides(b);
+  let allRight = false;
+  const said = el("p","ac-msg"); said.setAttribute("role","status");
+  const moved = () => {
+    allRight = false; said.textContent = "";
+    slots.forEach(x => { x.box.dataset.verdict = ""; });
+    markDirty();
+  };
+  const slots = b.bank === true && window.carryKit
+    ? gapsFromBank(b, s, mixed(gaps.concat(b.distractors || [])), moved)
+    : gapsFromLists(b, s, mixed([...new Set(gaps.concat(b.distractors || []))]), moved);
+  const isRight = (i) => accepted[i].map(normAns).includes(normAns(slots[i].read()));
+  if (canCheck){
+    const row = el("div","row ac-row");
+    const btn = el("button","btn-primary","Check my words"); btn.type = "button";
+    btn.addEventListener("click", () => {
+      let right = 0, empty = 0;
+      slots.forEach((x, i) => {
+        const ok = isRight(i);
+        if (!x.read()) empty++;
+        x.box.dataset.verdict = !x.read() ? "" : ok ? "yes" : "no";
+        if (ok) right++;
+      });
+      allRight = right === slots.length;
+      said.textContent = allRight ? "Every gap is right."
+        : right + " of " + slots.length + " right." + (right + empty < slots.length ? " Change the red ones and check again." : " Fill in the rest.");
+      markDirty();
+    });
+    row.appendChild(btn); row.appendChild(said);
+    s.appendChild(row);
   }
-  const selects = [];
+  fields[b.id] = { get:() => slots.map(x => x.read()),
+                   set:(v) => { if (!Array.isArray(v)) return;
+                     v.forEach((x, i) => { if (slots[i] && x) slots[i].write(String(x)); });
+                     allRight = slots.length > 0 && slots.every((x, i) => isRight(i)); } };
+  return { section:s,
+           check:() => (canCheck ? allRight : slots.every(x => x.read())) ? { ok:true }
+             : { ok:false, message: canCheck ? "Get every gap right" : "Choose a word for every gap" },
+           brief:{ eyebrow:"Fill in the blanks", title:askHtml(b.prompt) || "", text:b.note || "" } };
+}
+/* Each gap as { box, read, write }: a dropdown, or a place to drop a word. */
+function gapsFromLists(b, s, pool, moved){
+  const slots = [];
   s.appendChild(blanksSentence(b, () => {
     const sel = el("select","blank-select");
     const ph = el("option","","Choose\u2026"); ph.value = ""; sel.appendChild(ph);
     pool.forEach(w => { const o = tel("option","", w); o.value = w; sel.appendChild(o); });
-    sel.addEventListener("change", markDirty);
-    selects.push(sel);
+    sel.addEventListener("change", moved);
+    slots.push({ box: sel, read: () => sel.value, write: (x) => {
+      // older saves may hold typed words, keep them selectable
+      if (!Array.from(sel.children).some(o => o.value === x)){
+        const o = tel("option","", x); o.value = x; sel.appendChild(o);
+      }
+      sel.value = x;
+    } });
     return sel;
   }));
-  fields[b.id] = { get:() => selects.map(x => x.value),
-                   set:(v) => { if (!Array.isArray(v)) return;
-                     v.forEach((x, i) => {
-                       const sel = selects[i]; if (!sel || !x) return;
-                       // older saves may hold typed words, keep them selectable
-                       if (!Array.from(sel.children).some(o => o.value === x)){
-                         const o = el("option","", x); o.value = x; sel.appendChild(o);
-                       }
-                       sel.value = x;
-                     }); } };
-  return { section:s,
-           check:() => (!selects.length || selects.every(x => x.value)) ? { ok:true } : { ok:false, message:"Choose a word for every gap" },
-           brief:{ eyebrow:"Fill in the blanks", title:askHtml(b.prompt) || "", text:b.note || "" } };
+  return slots;
+}
+function gapsFromBank(b, s, words, moved){
+  s.classList.add("bankblanks");
+  const inGap = [];                    // the place in words of what each gap holds, or null
+  const bank = el("div","bk-bank"); bank.dataset.bk = "bank";
+  bank.setAttribute("aria-label","Word bank");
+  s.appendChild(bank);
+  const boxes = [];
+  const sentence = blanksSentence(b, () => {
+    const slot = el("span","bk-slot");
+    slot.dataset.bk = String(boxes.length);
+    slot.tabIndex = 0;
+    slot.setAttribute("role","button");
+    boxes.push(slot); inGap.push(null);
+    return slot;
+  });
+  s.appendChild(sentence);
+  const chip = (i) => { const n = tel("button","bk-word", words[i]); n.type = "button"; n.dataset.key = String(i); return n; };
+  function draw(){
+    bank.innerHTML = "";
+    words.forEach((_, i) => { if (inGap.indexOf(i) < 0) bank.appendChild(chip(i)); });
+    if (!bank.children.length) bank.appendChild(el("span","hint","Every word has been used."));
+    boxes.forEach((slot, g) => {
+      slot.innerHTML = "";
+      if (inGap[g] !== null) slot.appendChild(chip(inGap[g]));
+      slot.setAttribute("aria-label", "Gap " + (g + 1) + (inGap[g] === null ? ", empty" : ", " + words[inGap[g]]));
+    });
+  }
+  const move = (node, to, from) => {
+    const i = Number(node.dataset.key), was = inGap.indexOf(i);
+    if (to === (was < 0 ? "bank" : String(was))) return;
+    window.carryKit.slideTo(s, ".bk-word", () => {
+      if (was >= 0) inGap[was] = null;
+      if (to !== "bank"){
+        /* the word already there goes back to where this one came from */
+        if (was >= 0) inGap[was] = inGap[Number(to)];
+        inGap[Number(to)] = i;
+      }
+      draw();
+    }, String(i), from);
+    moved();
+  };
+  window.carryKit.carry(s, { chip: ".bk-word", place: "[data-bk]",
+    move: (node, place, from) => move(node, place.dataset.bk, from),
+    /* a word tapped where it sits in a gap goes back to the bank */
+    tap: (node) => {
+      if (inGap.indexOf(Number(node.dataset.key)) < 0) return false;
+      move(node, "bank", node.getBoundingClientRect());
+      return true;
+    } });
+  draw();
+  return boxes.map((box, g) => ({ box,
+    read: () => inGap[g] === null ? "" : words[inGap[g]],
+    write: (x) => {
+      let i = words.findIndex((w, k) => w === x && inGap.indexOf(k) < 0);
+      if (i < 0){ words.push(x); i = words.length - 1; }
+      inGap[g] = i;
+      draw();
+    } }));
 }
 
 /* Short answer. One question, one answer box, and the answer has to be one
@@ -11671,8 +11957,7 @@ function rShort(b){
 
   /* In an assessment everything is marked at the end. In a lesson the student
      can check their own answer here and try again. */
-  const inLesson = !(lesson && lesson.assessment) && !homeworkView();
-  if (inLesson){
+  if (shortHasCheck(b)){
     const fb = el("div","feedback"); fb.hidden = true;
     const btn = el("button","btn-primary short-check","Check answer");
     btn.addEventListener("click", () => {
@@ -11712,7 +11997,8 @@ function rShort(b){
           fb.appendChild(el("span","", "The answer is " + window.shortAnswer.accepted(b)[0] + ". " +
             (window.coverWork.carriesOn(b) ? "You can carry on, or type it in and press Check answer."
                                            : "Type it in and press Check answer.")));
-        else fb.appendChild(el("span","", "Check your spelling and try again."));
+        /* a wrong number was never a spelling mistake */
+        else fb.appendChild(el("span","", /\d/.test(ans.value) ? "Have another look and try again." : "Check your spelling and try again."));
       }
       markDirty();
     });
@@ -11772,6 +12058,7 @@ function labelMarks(b, v){
   });
   return { got: items.filter(x => x.ok).length, max: items.length, items };
 }
+const countOf = (n, one, many) => n + " " + (n === 1 ? one : (many || one + "s"));
 /* A revision resource in View my work: what it was, in words, since the
    thing itself is opened from the finished screen. */
 function reviseSaid(v){
@@ -11814,7 +12101,7 @@ function computeAssessment(){
       && Array.isArray(b.checks)
       && b.checks.some(c => (parseInt(c.marks, 10) || 0) > 0));
     const quizHere = home && b.type === "quiz" && (b.questions || []).length > 0;
-    if (!codingMarks && !quizHere && !["mc","pick","order","blanks","short","exam","table","label","hotspot"].includes(b.type)
+    if (!codingMarks && !quizHere && !["mc","pick","order","blanks","short","exam","table","label","hotspot","sort"].includes(b.type)
         && !(b.type === "pixels" && b.target)){
       noMark(b);
       return;
@@ -11824,6 +12111,7 @@ function computeAssessment(){
        nothing to mark, so it is left out the way an unmarked checklist is. */
     if (b.type === "table" && !tableMarks(b, v).max){ noMark(b); return; }
     if (b.type === "label" && !labelMarks(b, v).max){ noMark(b); return; }
+    if (b.type === "sort" && !window.sortMarks(b, v).max){ noMark(b); return; }
     n++;
     let pts = 0, max = 0, review = {};
     if (quizHere){
@@ -11864,6 +12152,11 @@ function computeAssessment(){
       const m = b.type === "table" ? tableMarks(b, v) : labelMarks(b, v);
       pts = m.got; max = m.max;
       review.items = m.items;
+    } else if (b.type === "sort"){
+      /* one mark a card, decided in activities.js */
+      const m = window.sortMarks(b, v);
+      pts = m.got; max = m.max;
+      review.items = window.sortReview(b, v);
     } else if (b.type === "hotspot"){
       /* one mark for clicking inside the circle */
       max = 1;
@@ -11943,7 +12236,7 @@ function computeAssessment(){
 }
 
 /* What a question with no heading of its own is called in the review. */
-const REVIEW_NAME = { table:"Complete the table", label:"Label the picture", hotspot:"Click the right spot", pick:"Pick one",
+const REVIEW_NAME = { table:"Complete the table", label:"Label the picture", sort:"Sort into groups", hotspot:"Click the right spot", pick:"Pick one",
                       pixels:"Copy the picture" };
 
 /* Best topic -> strength, worst topic -> target. Sentences live in the
@@ -12400,6 +12693,7 @@ function buildReview(res, marking){
     if (q.type === "table") body.appendChild(reviewTable(b, q));
     if (q.type === "label") body.appendChild(reviewLabels(b, q));
     if (q.type === "hotspot") body.appendChild(reviewHotspot(b, q, v));
+    if (q.type === "sort") body.appendChild(reviewSort(q));
     if (q.type === "pixels")
       body.appendChild(el("span","why", q.review.got + " of " + q.review.of + " squares the same as the picture to copy."));
 
@@ -13162,6 +13456,19 @@ function reviewLabels(b, q){
   return wrap;
 }
 
+/* The cards of a sort, each with the group it was put in beside it. */
+function reviewSort(q){
+  const wrap = el("div"), rows = el("div","rev-label-lines");
+  q.review.items.forEach(it => {
+    const row = el("div","rev-label-line");
+    row.appendChild(tel("span","rev-label-def", it.card));
+    row.appendChild(answerChip(it));
+    rows.appendChild(row);
+  });
+  wrap.appendChild(rows);
+  wrap.appendChild(el("span","why", q.auto + " of " + q.max + " in the right group, one mark each."));
+  return wrap;
+}
 /* One answer in a gap, a table box or a label, marked. Right is the answer
    in green with a tick. Wrong is what they put, red and crossed through,
    then the right answer in green beside it. It used to be one grey chip
@@ -13546,6 +13853,14 @@ function markEditor(res){
   return card;
 }
 
+/* One response task, built as practice: see markedLater. A help task has no
+   place in a list of them, being a button in the corner of a lesson. */
+function practiceTask(b, i){
+  if (b.type === "helper") return null;
+  responding = true;
+  try{ return buildBlock(b, i); }
+  finally{ responding = false; }
+}
 function renderResponses(container, targetTopic, statusEl){
   /* Locked for marking: nothing a student does here can be saved, so the
      tasks are not drawn to be done. Drawn anyway, every change was refused
@@ -13586,19 +13901,15 @@ function renderResponses(container, targetTopic, statusEl){
     : "Chosen from your target. Work through them." + saving));
   list.forEach((b, i) => {
     if (!b.id) b.id = "resp_" + targetTopic + "_" + i;
-    /* A page as well: a practical built in levels gives its response as the
-       same levels again, opening one after another the way they did in the
-       lesson, which only a page knows how to do. */
-    /* A choice too: the builder lets one into a response list, and without
-       it here it was dropped without a word, so the reminders a teacher
-       put there never reached anyone. */
-    const R = { question:rQuestion, quiz:rQuiz, python:rPython, blanks:rBlanks, mc:rMC, pick:rPickTask, short:rShort,
-                text:rText, picture:rPicture, video:rVideo, ide:rIDE, web:rWeb, order:rOrder, image:rImage,
-                embed:rEmbed, link:rLink, pastelink:rPasteLink, frame:rFrame, pdfview:rPdfView, page:rPage,
-                choice:rChoice }[b.type];
-    if (!R) return;
+    /* Anything the builder lets into a response list is drawn, by the same
+       buildBlock a lesson uses. There was a short list of kinds here, and one
+       that was not on it was dropped without a word: a choice of reminders a
+       teacher had put there never reached anyone. A page as well: a practical
+       built in levels gives its response as the same levels again, which only
+       a page knows how to do. */
     try{
-      const built = R(b);
+      const built = practiceTask(b, i);
+      if (!built) return;
       const bb = (typeof built.brief === "function") ? built.brief() : built.brief;
       const task = el("div","resp-task");
       /* a short answer draws its own code box, so only its words go up here.
@@ -13606,13 +13917,19 @@ function renderResponses(container, targetTopic, statusEl){
          is the words on its button, so the button was named twice and what
          the student was meant to do there, its heading and task, never
          showed at all. */
-      const head = b.type === "short" ? bb.title
+      /* a written question draws its own words, so only its heading goes up
+         here: with both, the question was asked twice, one above the other */
+      const head = b.type === "short" || b.type === "question" ? bb.title
                  : b.type === "choice" ? b.title
                  : b.type === "link" ? (bb.title || b.title)
                  : (b.prompt || b.title || bb.title);
       if (stripTags(head || "").trim()) task.appendChild(el("p","resp-q", stripTags(head)));
-      if (b.type === "link" && bb.text) task.appendChild(el("p","resp-note", stripTags(bb.text)));
       if (b.note && b.type !== "link") task.appendChild(el("p","resp-note", stripTags(b.note)));
+      /* what the task says to do, which used to be left off everything but a
+         link: a table arrived with no word of what to put in it */
+      const told = bb && b.type !== "choice" ? stripTags(bb.text || "").trim() : "";
+      if (told && told !== stripTags(b.note || "").trim() && told !== stripTags(head || "").trim())
+        task.appendChild(el("p","resp-note", told));
       built.section.hidden = false;
       task.appendChild(built.section);
       wrap.appendChild(task);
@@ -13623,7 +13940,7 @@ function renderResponses(container, targetTopic, statusEl){
          a page does that as it is shown. Nothing shows these one at a time,
          so it is done here, once their own saved answer is back in. A page
          also works out again which of its tasks are open. */
-      if ((b.type === "ide" || b.type === "page") && typeof built.onShow === "function") built.onShow();
+      if (typeof built.onShow === "function") built.onShow();
     }catch(e){ console.error("response task failed:", e); }
   });
   /* extension tasks: everyone gets these after their own practice */
@@ -13632,12 +13949,9 @@ function renderResponses(container, targetTopic, statusEl){
     wrap.appendChild(el("p","resp-sub","Try these once you have finished the tasks above."));
     extras.forEach((b, i) => {
       if (!b.id) b.id = "ext_" + i;
-      const R = { question:rQuestion, quiz:rQuiz, python:rPython, blanks:rBlanks, mc:rMC, pick:rPickTask, short:rShort,
-                  text:rText, picture:rPicture, video:rVideo, ide:rIDE, web:rWeb, order:rOrder, image:rImage,
-                  embed:rEmbed, link:rLink, pastelink:rPasteLink, frame:rFrame, pdfview:rPdfView }[b.type];
-      if (!R) return;
       try{
-        const built = R(b);
+        const built = practiceTask(b, i);
+        if (!built) return;
         const bb = (typeof built.brief === "function") ? built.brief() : built.brief;
         const task = el("div","resp-task");
         if (bb && bb.title) task.appendChild(el("p","resp-q", stripTags(bb.title)));
@@ -14043,7 +14357,7 @@ const ACH_LABEL = { quiz:"Quiz", mc:"Multiple choice", order:"Put in order",
                      blanks:"Fill the gaps", short:"Short answer",
                      ide:"Coding task", web:"Coding task",
                      table:"Table", label:"Label a picture", hotspot:"Click the right spot",
-                     pixels:"Pixel studio" };
+                     pixels:"Pixel studio", sort:"Sort into groups" };
 /* The words after the number, so "9 of 9" reads as what it actually is:
    ticked checklist points, not an unexplained score "on coding task". Kept
    apart from the number itself so pluralising the noun is one word here
@@ -14058,7 +14372,8 @@ const ACH_PHRASE = {
   "Table": (m) => " of " + m + " table box" + (m === 1 ? "" : "es") + " filled in correctly",
   "Label a picture": (m) => " of " + m + " label" + (m === 1 ? "" : "s") + " in the right place",
   "Click the right spot": (m) => " of " + m + " spot" + (m === 1 ? "" : "s") + " clicked correctly",
-  "Pixel studio": (m) => " of " + m + " picture" + (m === 1 ? "" : "s") + " copied exactly"
+  "Pixel studio": (m) => " of " + m + " picture" + (m === 1 ? "" : "s") + " copied exactly",
+  "Sort into groups": (m) => " of " + m + " card" + (m === 1 ? "" : "s") + " in the right group"
 };
 /* Whether a task has been touched at all, read off the same live value
    lessonTaskScore marks. A live quiz or "put in order" get() is always a
@@ -14076,6 +14391,7 @@ function lessonTaskAttempted(b, v){
   if (b.type === "scratch") return !!(v && (v.changed || v.runs));
   if (b.type === "table") return Array.isArray(v) && v.some(x => String(x == null ? "" : x).trim() !== "");
   if (b.type === "label") return !!(v && v.placed && Object.keys(v.placed).some(k => v.placed[k]));
+  if (b.type === "sort") return !!(v && v.placed && Object.keys(v.placed).length);
   if (b.type === "hotspot") return !!(v && typeof v.x === "number");
   if (b.type === "pixels") return b.viewOnly === true || !!(v && Array.isArray(v.frames));
   return true;
@@ -14111,6 +14427,10 @@ function lessonTaskScore(b, v){
   if (b.type === "table" || b.type === "label"){
     const m = b.type === "table" ? tableMarks(b, v) : labelMarks(b, v);
     return m.max ? { got: m.got, max: m.max } : null;
+  }
+  if (b.type === "sort"){
+    const m = window.sortMarks(b, v);
+    return m.max ? m : null;
   }
   if (b.type === "hotspot") return { got: window.hotspotHit(b, v) ? 1 : 0, max: 1 };
   /* a picture to copy is one mark for getting every square; one with nothing
@@ -14321,10 +14641,6 @@ function showLessonComplete(revisit, justFinished, sentAlready){
   const layout = el("div","done-layout" + (fb || ach ? "" : " alone"));
   const heroCol = el("div","done-hero-col");
   heroCol.appendChild(hero);
-  /* What they learned and why, under the tick: the plenary's question,
-     answered by the lesson itself. */
-  const recap = whatWhyCard(lesson, "recap");
-  if (recap) heroCol.appendChild(recap);
   layout.appendChild(heroCol);
   if (fb || ach){
     const cards = el("div","done-cards");
@@ -15165,11 +15481,75 @@ function buildPdf(){
     if (b.type === "logic"){
       out.push({ t: "text", face: "task", text: title || "Logic gates" });
       if (b.target) out.push({ t: "text", face: "small", text: "The circuit should do: " + b.target });
+      if (b.show) out.push({ t: "text", face: "small", text: "The circuit shown: " + b.show });
+      if (b.fill === true && window.logicRows){
+        const rows = window.logicRows(b, v), got = rows.filter(r => r.ok).length;
+        out.push({ t: "text", face: "p", text: rows.some(r => r.said) ? got + " of " + rows.length + " rows right" : "Not started",
+                   colour: got === rows.length ? PDF.GREEN : rows.some(r => r.said) ? PDF.AMBER : PDF.RED });
+        rows.forEach(r => out.push({ t: "text", face: "small", text: r.words + ":  " + (r.said || "left empty") }));
+        return out;
+      }
       const gates = v && Array.isArray(v.gates) ? v.gates : [];
       out.push({ t: "text", face: "p",
                  text: !gates.length ? "Not started" : (b.target ? (v.solved ? "Circuit matches the truth table" : "Circuit does not match yet") + ", " : "") +
                        gates.length + (gates.length === 1 ? " gate: " : " gates: ") + gates.map(g => g.t).join(", "),
                  colour: v && v.solved ? PDF.GREEN : gates.length ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "sort"){
+      out.push({ t: "text", face: "task", text: title || "Sort into groups" });
+      const put = (v && v.placed) || {};
+      (b.groups || []).forEach((g, gi) => {
+        out.push({ t: "text", face: "sub", text: pdfText(String(g && typeof g === "object" ? g.name || "" : g || "")) });
+        const here = (b.cards || []).filter((c, i) => put[i] !== undefined && Number(put[i]) === gi).map(c => c.text || c.alt || "a picture");
+        out.push(answerBox(here.join(", "), "Nothing put here"));
+      });
+      const m = window.sortMarks(b, v);
+      if (m.max) out.push({ t: "text", face: "small", text: m.got + " of " + m.max + " in the right group",
+                            colour: m.got === m.max ? PDF.GREEN : m.got ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "eliminate"){
+      out.push({ t: "text", face: "task", text: title || "Eliminate" });
+      const played = (v && Number(v.played)) || 0;
+      out.push({ t: "text", face: "p", text: played ? countOf(played, "clue") + " solved" + (v.rounds ? ", best round " + v.best + " of " + (b.words || []).length * 3 + " stars" : "") : "Not started",
+                 colour: v && v.rounds ? PDF.GREEN : played ? PDF.AMBER : PDF.RED });
+      return out;
+    }
+    if (b.type === "codebreak"){
+      out.push({ t: "text", face: "task", text: title || "Code breaker" });
+      const letters = (v && typeof v.letters === "string") ? v.letters : "";
+      let at = 0;
+      const words = (b.code || []).map(w => { const said = letters.slice(at, at + w.length); at += w.length; return said.padEnd(w.length, " ").replace(/ /g, "_"); });
+      out.push(answerBox(letters.trim() ? words.join("  ") : "", "Nothing filled in"));
+      return out;
+    }
+    if (b.type === "routes"){
+      out.push({ t: "text", face: "task", text: title || "Find the routes" });
+      const n = v && Array.isArray(v.found) ? v.found.length : 0;
+      out.push({ t: "text", face: "p", text: n ? "Found " + countOf(n, "route") : "No routes found", colour: n ? PDF.GREEN : PDF.RED });
+      if (v && v.guess) out.push({ t: "text", face: "small", text: "Thinks there are " + v.guess + " altogether" });
+      return out;
+    }
+    if (b.type === "algo"){
+      out.push({ t: "text", face: "task", text: title || "Search and sort" });
+      if (b.kind === "bubble"){
+        const n = (v && Number(v.sorted)) || 0;
+        out.push({ t: "text", face: "p", text: n ? "Sorted a list " + countOf(n, "time") + ", choosing " + countOf(Number(v.mine) || 0, "swap or leave", "swaps or leaves") + " correctly" : v && v.mine ? "Started, not sorted yet" : "Not started",
+                   colour: n ? PDF.GREEN : v && v.mine ? PDF.AMBER : PDF.RED });
+        return out;
+      }
+      const f = (v && v.found) || {}, names = Object.keys(f);
+      if (!names.length) out.push(answerBox("", "Nothing searched for"));
+      names.forEach(k => out.push({ t: "text", face: "p", text: k + ":  " + countOf(f[k].length, "check") + " (" + f[k].join(", ") + ")" }));
+      return out;
+    }
+    if (b.type === "imagelab"){
+      out.push({ t: "text", face: "task", text: title || "Image lab" });
+      const done = v && Array.isArray(v.ticks) ? v.ticks.filter(Boolean).length : 0;
+      out.push({ t: "text", face: "p", text: v ? "Tried " + (v.a || []).length + " resolutions and " + (v.b || []).length + " colour depths" : "Not started",
+                 colour: done ? PDF.GREEN : v ? PDF.AMBER : PDF.RED });
+      if (done) out.push({ t: "text", face: "small", text: countOf(done, "thing") + " to try ticked off" });
       return out;
     }
     if (b.type === "bingame"){
@@ -15279,9 +15659,13 @@ function buildPdf(){
       const answers = (v && Array.isArray(v.answers)) ? v.answers : [];
       if (!answers.length) out.push(answerBox("", "Nothing filled in"));
       else out.push({ t: "box", face: "code", fill: PDF.PANEL2,
-                      text: answers.map((a, i) => "Row " + (i + 1) + ":  " + (a || "blank")).join("\n") });
-      out.push({ t: "text", face: "small", text: (v && v.done) ? "All correct" : "Not all correct yet",
-                 colour: (v && v.done) ? PDF.GREEN : PDF.AMBER });
+                      text: answers.map((a, i) => "Row " + (i + 1) + ":  " + (a || "blank") +
+                        (v.over && v.over[i] ? "   overflows: " + v.over[i] : "")).join("\n") });
+      /* marked from the answers and not from done, which is only ever set by
+         a Check button this task may not have had */
+      const m = binaryMarks(b, v);
+      out.push({ t: "text", face: "small", text: m.got === m.max ? "All correct" : m.got + " of " + m.max + " correct",
+                 colour: m.got === m.max ? PDF.GREEN : PDF.AMBER });
       return out;
     }
     if (b.type === "storyboard"){

@@ -337,7 +337,8 @@
     const check = btn("btn-primary", "Check");
     const msg = make("p", "xw-msg");
     msg.setAttribute("role", "status");
-    row.appendChild(check); row.appendChild(msg);
+    if (!(ctx && ctx.noCheck)) row.appendChild(check);
+    row.appendChild(msg);
     s.appendChild(row);
 
     let cur = lay.placed[0], solved = false, checked = false;
@@ -497,7 +498,10 @@
     show.hidden = true;
     const msg = make("p", "tr-msg");
     msg.setAttribute("role", "status");
-    row.appendChild(check); row.appendChild(show); row.appendChild(msg);
+    /* the answers are on the teacher's slides, so neither button is here */
+    const checks = !(ctx && ctx.noCheck);
+    if (checks){ row.appendChild(check); row.appendChild(show); }
+    row.appendChild(msg);
     s.appendChild(row);
     s.appendChild(make("p", "tr-help", "Leave a box empty when that value does not change on that line."));
 
@@ -552,19 +556,29 @@
         tries = Math.max(0, parseInt(v.tries, 10) || 0); best = Math.max(0, parseInt(v.best, 10) || 0); shown = !!v.shown;
         if (tries){ mark(); show.hidden = tries < 2 || best === total(); }
       },
-      done: () => tries > 0
+      done: () => checks ? tries > 0 : inputs.every((r, ri) => r.every((inp, ci) => !inp || !normCell(rows[ri][ci].a) || inp.value.trim()))
     };
   };
 
   /* ===================================================================
      LOGIC GATES
-     { type:"logic", title, task, inputs: 2|3, target:"A AND NOT B",
-       gates:[ "AND","OR","NOT" ], maxGates }
+     { type:"logic", title, task, inputs: 1|2|3, target:"A AND NOT B",
+       gates:[ "AND","OR","NOT" ], maxGates,
+       show:"(A AND B) OR C", fill:true, hideOut:true,
+       names:[ "Door open" ], out:"Alarm", words:[ "OFF","ON" ] }
      Gates are added from the buttons, dragged into place, and joined by
      clicking an output dot and then an input dot (or the reverse). The
      inputs switch on and off with a click, so a circuit can be tried as it
      is built. With a target, Check compares every row of the truth table;
-     without one it is a place to explore. Saved: the gates and wires. */
+     without one it is a place to explore. Saved: the gates and wires.
+
+     show    a circuit already built, laid out from its words, that cannot
+             be taken apart: only its switches move
+     fill    the table's output column is theirs to fill in, from the lamp.
+             With a target as well it is for a circuit they build themselves
+     hideOut the lamp and the wires say nothing, so it is worked out
+     names, out and words are what the inputs, the lamp and 0 and 1 are
+     called, for a circuit that is about something. */
   const GATE = {
     AND:  { n: 2, f: (a, b) => a & b },
     OR:   { n: 2, f: (a, b) => a | b },
@@ -573,75 +587,155 @@
     NAND: { n: 2, f: (a, b) => (a & b) ? 0 : 1 },
     NOR:  { n: 2, f: (a, b) => (a | b) ? 0 : 1 }
   };
+  /* The symbol of each gate, 68 by 48, with its wires out to the dots at
+     -6 on the left and 74 on the right. lines are the wires, body the
+     outline, ring the little circle that means NOT, at where its name goes. */
+  const TWO_IN = "M-6 12H9M-6 36H9";
+  const SHAPE = {
+    AND:  { lines: "M-6 12H6M-6 36H6M56 24H74", body: "M6 2H34A22 22 0 0 1 34 46H6Z", at: 29 },
+    OR:   { lines: TWO_IN + "M60 24H74", body: "M4 2H22Q48 4 60 24Q48 44 22 46H4Q16 24 4 2Z", at: 31 },
+    NOT:  { lines: "M-6 24H8M62 24H74", body: "M8 4L52 24L8 44Z", ring: 57, at: 22 },
+    XOR:  { lines: TWO_IN + "M60 24H74", body: "M8 2H24Q48 4 60 24Q48 44 24 46H8Q20 24 8 2Z", extra: "M1 46Q13 24 1 2", at: 34 },
+    NAND: { lines: "M-6 12H6M-6 36H6M62 24H74", body: "M6 2H30A22 22 0 0 1 30 46H6Z", ring: 57, at: 27 },
+    NOR:  { lines: TWO_IN + "M62 24H74", body: "M4 2H20Q42 4 52 24Q42 44 20 46H4Q16 24 4 2Z", ring: 57, at: 28 }
+  };
   /* A target written the way an exam writes it: A AND (B OR NOT C).
-     NOT binds tightest, then AND and NAND, then XOR, then OR and NOR. */
-  function parseLogic(text){
+     NOT binds tightest, then AND and NAND, then XOR, then OR and NOR.
+     As a tree, so a circuit can be laid out from it as well as worked out:
+     { op, kids } or { input: 0 } or { fixed: 1 }. */
+  function logicTree(text){
     const toks = String(text || "").toUpperCase().replace(/\(/g, " ( ").replace(/\)/g, " ) ").split(/\s+/).filter(Boolean);
     let i = 0;
     const peek = () => toks[i];
+    const level = (ops, next) => () => { let x = next(); while (ops.indexOf(peek()) >= 0){ const op = toks[i++]; x = { op, kids: [x, next()] }; } return x; };
     function atom(){
       const t = toks[i++];
-      if (t === "NOT"){ const x = atom(); return (v) => x(v) ? 0 : 1; }
+      if (t === "NOT") return { op: "NOT", kids: [atom()] };
       if (t === "("){ const x = or(); if (toks[i++] !== ")") throw new Error("A bracket is not closed."); return x; }
-      if (/^[ABC]$/.test(t)){ const k = t.charCodeAt(0) - 65; return (v) => v[k]; }
-      if (t === "0" || t === "1"){ const n = +t; return () => n; }
+      if (/^[ABC]$/.test(t)) return { input: t.charCodeAt(0) - 65 };
+      if (t === "0" || t === "1") return { fixed: +t };
       throw new Error(t ? "Did not understand " + t + "." : "Something is missing at the end.");
     }
-    function and(){ let x = atom(); while (peek() === "AND" || peek() === "NAND"){ const op = toks[i++], y = atom(), l = x; x = op === "AND" ? (v) => l(v) & y(v) : (v) => (l(v) & y(v)) ? 0 : 1; } return x; }
-    function xor(){ let x = and(); while (peek() === "XOR"){ i++; const y = and(), l = x; x = (v) => l(v) ^ y(v); } return x; }
-    function or(){ let x = xor(); while (peek() === "OR" || peek() === "NOR"){ const op = toks[i++], y = xor(), l = x; x = op === "OR" ? (v) => l(v) | y(v) : (v) => (l(v) | y(v)) ? 0 : 1; } return x; }
+    const and = level(["AND", "NAND"], atom), xor = level(["XOR"], and), or = level(["OR", "NOR"], xor);
     if (!toks.length) return null;
-    const f = or();
+    const tree = or();
     if (i < toks.length) throw new Error("Did not understand " + toks[i] + ".");
-    return f;
+    return tree;
+  }
+  const runTree = (t, v) => t.op ? GATE[t.op].f.apply(null, t.kids.map(k => runTree(k, v))) : t.fixed !== undefined ? t.fixed : v[t.input];
+  function parseLogic(text){
+    const tree = logicTree(text);
+    return tree ? (v) => runTree(tree, v) : null;
   }
   window.parseLogic = parseLogic;
   const combos = (n) => Array.from({ length: 1 << n }, (_, k) => Array.from({ length: n }, (_, j) => (k >> (n - 1 - j)) & 1));
+  /* How many inputs a circuit needs, from the words of it. */
+  const inputsIn = (text) => { let most = 0; String(text || "").toUpperCase().replace(/\b[ABC]\b/g, (l) => { most = Math.max(most, l.charCodeAt(0) - 64); return l; }); return most; };
+  const boardSize = (n) => ({ w: 640, h: n === 3 ? 300 : n === 1 ? 170 : 240 });
+  const inputAt = (i, n) => boardSize(n).h / (n + 1) * (i + 1);
+  /* A circuit drawn from its words: a gate goes one column right of whatever
+     feeds it and level with the middle of what does. */
+  function layoutLogic(text, n){
+    const tree = logicTree(text), size = boardSize(n), gates = [], wires = [];
+    if (!tree || !tree.op) return { gates, wires: tree && tree.input !== undefined ? [{ from: "in" + tree.input, to: "out" }] : [] };
+    const depth = (t) => t.op ? 1 + Math.max.apply(null, t.kids.map(depth)) : 0;
+    const deep = depth(tree), gap = deep > 1 ? Math.min(150, 400 / (deep - 1)) : 0;
+    const left = 76 + (500 - ((deep - 1) * gap + 80)) / 2;
+    (function place(t){
+      if (!t.op) return { id: "in" + t.input, y: inputAt(t.input, n) };
+      const kids = t.kids.map(place);
+      const g = { id: gates.length + 1, t: t.op, x: left + (depth(t) - 1) * gap, y: kids.reduce((a, k) => a + k.y, 0) / kids.length - 24 };
+      gates.push(g);
+      kids.forEach((k, p) => wires.push({ from: k.id, to: "g" + g.id + "." + p }));
+      return { id: "g" + g.id, y: g.y + 24 };
+    })(tree);
+    /* two gates in one column that landed on each other are pushed apart */
+    const columns = {};
+    gates.forEach(g => { (columns[Math.round(g.x)] = columns[Math.round(g.x)] || []).push(g); });
+    Object.keys(columns).forEach(k => {
+      const list = columns[k].sort((a, b) => a.y - b.y);
+      for (let i = 1; i < list.length; i++) if (list[i].y - list[i - 1].y < 62) list[i].y = list[i - 1].y + 62;
+    });
+    gates.forEach(g => { g.y = Math.max(4, Math.min(size.h - 52, g.y)); });
+    wires.push({ from: "g" + gates[gates.length - 1].id, to: "out" });
+    return { gates, wires };
+  }
+  /* For the pictures drawn from a circuit for a table or a slide, which come
+     from this same layout and these same symbols. */
+  window.logicKit = { SHAPE, GATE, layout: layoutLogic, tree: logicTree, run: runTree, combos, inputsIn, boardSize, inputAt };
+  /* A filled in output column, row by row: for its Check and for the PDF. */
+  window.logicRows = function(b, v){
+    const n = logicInputs(b), said = v && Array.isArray(v.out) ? v.out : [], words = logicWords(b);
+    let f = null;
+    try{ f = parseLogic(b.show || b.target); }catch(e){ f = null; }
+    return combos(n).map((ins, i) => ({ words: ins.map((x, k) => "ABC"[k] + " " + words[x]).join(", "),
+      said: said[i] === "0" || said[i] === "1" ? words[+said[i]] : "", ok: !!f && said[i] === String(f(ins)) }));
+  };
+  const logicInputs = (b) => Math.max(1, Math.min(3, parseInt(b.inputs, 10) || inputsIn(b.show || b.target) || 2));
+  const logicWords = (b) => Array.isArray(b.words) && b.words.length === 2 && b.words[0] && b.words[1] ? b.words.map(String) : ["0", "1"];
 
   window.rLogic = function(b, ctx){
-    const n = b.inputs === 3 ? 3 : 2;
+    const n = logicInputs(b);
     const names = ["A", "B", "C"].slice(0, n);
+    const called = names.map((_, i) => String((Array.isArray(b.names) && b.names[i]) || "").trim());
+    const outName = String(b.out || "").trim(), words = logicWords(b), plain = words[0] === "0";
+    const locked = !!String(b.show || "").trim(), fill = b.fill === true, hideOut = b.hideOut === true;
+    const noCheck = !!(ctx && ctx.noCheck);
     const allowed = (Array.isArray(b.gates) && b.gates.length ? b.gates : ["AND", "OR", "NOT"]).filter(g => GATE[g]);
     const maxGates = Math.max(1, Math.min(12, parseInt(b.maxGates, 10) || 8));
     let target = null;
-    try{ target = parseLogic(b.target); }catch(e){ target = null; }
+    try{ target = parseLogic(locked ? b.show : b.target); }catch(e){ target = null; }
     const s = make("section", "logic");
+    if (locked && !target){
+      s.appendChild(make("p", "hint", "This circuit has a mistake in it, so it cannot be drawn."));
+      return { section: s, get: () => null, set: () => {}, done: () => true };
+    }
     const NS = "http://www.w3.org/2000/svg";
-    const W = 640, H = n === 3 ? 300 : 240;
+    const W = boardSize(n).w, H = boardSize(n).h;
     const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(k => e.setAttribute(k, attrs[k])); if (parent) parent.appendChild(e); return e; };
 
+    const wrap = make("div", "lg-wrap"), left = make("div", "lg-left");
+    s.appendChild(wrap); wrap.appendChild(left);
     const bar = make("div", "lg-bar");
-    allowed.forEach(g => { const add = btn("btn-ghost lg-add", "+ " + g); add.addEventListener("click", () => addGate(g)); bar.appendChild(add); });
+    if (!locked) allowed.forEach(g => { const add = btn("btn-ghost lg-add", "+ " + g); add.addEventListener("click", () => addGate(g)); bar.appendChild(add); });
     const del = btn("btn-ghost lg-del", "Remove gate");
     del.hidden = true;
     bar.appendChild(del);
     const clear = btn("btn-ghost lg-clear", "Start again");
-    bar.appendChild(clear);
-    s.appendChild(bar);
+    if (!locked) bar.appendChild(clear);
+    if (!locked) left.appendChild(bar);
     const say = make("p", "lg-say");
     say.setAttribute("role", "status");
-    s.appendChild(say);
+    const idle = locked ? "Click " + (n === 1 ? "the input" : "an input") + " to switch it on or off." : "";
+    say.textContent = idle;
+    left.appendChild(say);
 
-    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "lg-board" });
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "lg-board" + (locked ? " lg-shown" : "") });
     svg.setAttribute("aria-label", "Circuit board");
-    const wiresG = svgEl("g", {}, svg), partsG = svgEl("g", {}, svg);
-    s.appendChild(svg);
+    /* Bottom to top: the wires as drawn, the unseen patches round the dots,
+       the part of each wire that takes a press, then the gates and dots. A
+       short wire lies wholly under the patches of the two dots it joins, so
+       pressed where it is drawn it could never be taken away again. */
+    const wiresG = svgEl("g", {}, svg), nearG = svgEl("g", {}, svg), gripG = svgEl("g", {}, svg), partsG = svgEl("g", {}, svg);
+    left.appendChild(svg);
 
     const tableBox = make("div", "lg-table");
-    s.appendChild(tableBox);
+    wrap.appendChild(tableBox);
     const row = make("div", "row lg-row");
-    const check = btn("btn-primary", "Check my circuit");
-    check.hidden = !target;
+    const check = btn("btn-primary", fill ? "Check my table" : "Check my circuit");
+    check.hidden = !target || noCheck || (locked && !fill);
     const msg = make("p", "lg-msg");
     msg.setAttribute("role", "status");
     row.appendChild(check); row.appendChild(msg);
     s.appendChild(row);
 
-    const inY = (i) => H / (n + 1) * (i + 1);
+    const inY = (i) => inputAt(i, n);
     const values = names.map(() => 0);
+    const said = combos(n).map(() => "");      // the output column, when it is theirs to fill in
     let gates = [];      // { id, t, x, y }
     let wires = [];      // { from: "in0" | "g3", to: "g3.0" | "out" }
     let nextId = 1, pick = null, chosen = null, solved = false;
+    if (locked){ const made = layoutLogic(b.show, n); gates = made.gates; wires = made.wires; }
 
     function srcPos(id){
       if (id[0] === "i") return { x: 70, y: inY(+id.slice(2)) };
@@ -667,58 +761,96 @@
     }
     const outOf = (ins) => { const w = wires.find(x => x.to === "out"); return w ? valueOf(w.from, ins, new Set()) : null; };
 
+    /* The stretch of a wire that takes a press. The ends belong to the dots,
+       so it starts a finger's width from each, or a third of the way along
+       a wire too short for that. */
+    function middleOf(a, z){
+      const far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+      const mid = (a.x + z.x) / 2, clear = Math.min(34, far(a, z) * .34), points = [];
+      for (let i = 0; i <= 40; i++){
+        const t = i / 40, u = 1 - t;
+        const p = { x: u * u * u * a.x + 3 * u * t * mid + t * t * t * z.x, y: u * u * (u + 3 * t) * a.y + t * t * (t + 3 * u) * z.y };
+        if (far(p, a) >= clear && far(p, z) >= clear) points.push(p.x.toFixed(1) + " " + p.y.toFixed(1));
+      }
+      return points.length > 1 ? "M" + points.join(" L") : "";
+    }
+
     function draw(){
-      wiresG.innerHTML = ""; partsG.innerHTML = "";
+      [wiresG, nearG, gripG, partsG].forEach(g => { g.innerHTML = ""; });
+      /* with one dot chosen the next press is for another dot, so a wire
+         running past it must not take that press and vanish */
+      gripG.style.pointerEvents = pick ? "none" : "";
       wires.forEach(w => {
         const a = srcPos(w.from), z = sinkPos(w.to);
         if (!a || !z) return;
-        const on = valueOf(w.from, values, new Set());
+        const on = !hideOut && valueOf(w.from, values, new Set());
         const mid = (a.x + z.x) / 2;
         const p = svgEl("path", { d: "M" + a.x + " " + a.y + " C" + mid + " " + a.y + " " + mid + " " + z.y + " " + z.x + " " + z.y, class: "lg-wire" + (on ? " on" : "") }, wiresG);
-        p.addEventListener("click", () => { wires = wires.filter(x => x !== w); solved = false; draw(); changed(ctx); });
-        svgEl("title", {}, p).textContent = "Click to remove this wire";
+        if (locked) return;
+        const grip = svgEl("path", { d: middleOf(a, z), class: "lg-grip" }, gripG);
+        grip.addEventListener("click", () => { wires = wires.filter(x => x !== w); solved = false; say.textContent = "Wire taken away."; draw(); changed(ctx); });
+        grip.addEventListener("pointerenter", () => p.classList.add("going"));
+        grip.addEventListener("pointerleave", () => p.classList.remove("going"));
+        svgEl("title", {}, grip).textContent = "Click to remove this wire";
       });
       names.forEach((nm, i) => {
-        const g = svgEl("g", { class: "lg-in" + (values[i] ? " on" : ""), tabindex: "0", role: "button", "aria-label": "Input " + nm + ", " + values[i] }, partsG);
-        svgEl("rect", { x: 14, y: inY(i) - 18, width: 44, height: 36, rx: 8 }, g);
-        svgEl("text", { x: 36, y: inY(i) + 6, "text-anchor": "middle" }, g).textContent = nm + " " + values[i];
+        const g = svgEl("g", { class: "lg-in" + (values[i] ? " on" : ""), tabindex: "0", role: "button", "aria-label": "Input " + nm + (called[i] ? ", " + called[i] : "") + ", " + words[values[i]] }, partsG);
+        svgEl("rect", { x: 8, y: inY(i) - 19, width: 52, height: 38, rx: 8 }, g);
+        if (plain) svgEl("text", { x: 34, y: inY(i) + 5, "text-anchor": "middle" }, g).textContent = nm + " " + values[i];
+        else {
+          svgEl("text", { x: 34, y: inY(i) - 3, "text-anchor": "middle" }, g).textContent = nm;
+          svgEl("text", { x: 34, y: inY(i) + 13, "text-anchor": "middle", class: "lg-small" }, g).textContent = words[values[i]];
+        }
+        if (called[i]) svgEl("text", { x: 6, y: inY(i) - 26, class: "lg-name" }, g).textContent = called[i];
         const flip = () => { values[i] ^= 1; draw(); };
         g.addEventListener("click", flip);
-        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); } });
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); flip(); const again = partsG.querySelectorAll(".lg-in")[i]; if (again) again.focus(); } });
         port("in" + i, 70, inY(i), "src");
       });
       gates.forEach(gt => {
         const g = svgEl("g", { class: "lg-gate" + (chosen === gt ? " chosen" : ""), transform: "translate(" + gt.x + " " + gt.y + ")" }, partsG);
-        svgEl("rect", { x: 0, y: 0, width: 68, height: 48, rx: 10 }, g);
-        svgEl("text", { x: 34, y: 29, "text-anchor": "middle" }, g).textContent = gt.t;
-        dragGate(g, gt);
+        const sh = SHAPE[gt.t];
+        svgEl("path", { d: sh.lines, class: "lg-lead" }, g);
+        svgEl("path", { d: sh.body, class: "lg-body" }, g);
+        if (sh.extra) svgEl("path", { d: sh.extra, class: "lg-lead lg-extra" }, g);
+        if (sh.ring) svgEl("circle", { cx: sh.ring, cy: 24, r: 5, class: "lg-body" }, g);
+        svgEl("text", { x: sh.at, y: 28, "text-anchor": "middle", class: "lg-gname" }, g).textContent = gt.t;
+        if (!locked) dragGate(g, gt);
         port("g" + gt.id, gt.x + 74, gt.y + 24, "src");
         for (let p = 0; p < GATE[gt.t].n; p++){ const sp = sinkPos("g" + gt.id + "." + p); port("g" + gt.id + "." + p, sp.x, sp.y, "sink"); }
       });
-      const res = outOf(values);
+      const res = hideOut ? null : outOf(values);
       const lamp = svgEl("g", { class: "lg-out" + (res ? " on" : "") }, partsG);
       svgEl("circle", { cx: W - 36, cy: H / 2, r: 22 }, lamp);
-      svgEl("text", { x: W - 36, y: H / 2 + 6, "text-anchor": "middle" }, lamp).textContent = res === null ? "?" : String(res);
+      svgEl("text", { x: W - 36, y: H / 2 + 5, "text-anchor": "middle", class: plain ? "" : "lg-small" }, lamp).textContent = res === null ? "?" : words[res];
+      svgEl("text", { x: W - 6, y: H / 2 - 32, "text-anchor": "end", class: "lg-name" }, lamp).textContent = outName;
       port("out", W - 70, H / 2, "sink");
       del.hidden = !chosen;
       paintTable();
     }
     function port(id, x, y, kind){
+      /* on a circuit that is only being shown a dot is where wires meet */
+      if (locked){ svgEl("circle", { cx: x, cy: y, r: 4, class: "lg-dot" }, partsG); return; }
+      /* the dot is small for a finger, so an unseen patch on the side away
+         from the gate can be pressed as well */
+      const patch = svgEl("rect", { x: kind === "src" ? x - 10 : x - 32, y: y - 12, width: 42, height: 24, rx: 12, class: "lg-near" }, nearG);
       const c = svgEl("circle", { cx: x, cy: y, r: 9, class: "lg-port " + kind + (pick && pick.id === id ? " picked" : "") }, partsG);
       c.setAttribute("tabindex", "0");
       c.setAttribute("role", "button");
       c.setAttribute("aria-label", kind === "src" ? "Output dot" : "Input dot");
       const go = (e) => { e.stopPropagation(); connect(id, kind); };
       c.addEventListener("click", go);
+      patch.addEventListener("click", go);
       c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); go(e); } });
     }
     function connect(id, kind){
       if (!pick || pick.kind === kind){ pick = { id, kind }; say.textContent = kind === "src" ? "Now click an input dot on a gate or the output." : "Now click an output dot to wire it to."; draw(); return; }
       const from = kind === "src" ? id : pick.id, to = kind === "sink" ? id : pick.id;
-      pick = null; say.textContent = "";
+      pick = null; say.textContent = idle;
       if (to.split(".")[0] === from){ say.textContent = "A gate cannot feed into itself."; draw(); return; }
       /* an input dot takes one wire: a new one replaces the old */
       wires = wires.filter(w => w.to !== to).concat([{ from, to }]);
+      say.textContent = "Joined. Click a wire to take it away again.";
       solved = false;
       draw(); changed(ctx);
     }
@@ -753,7 +885,9 @@
       /* each new gate goes one column further right, the way a circuit
          reads, into the first free spot in that column */
       const xs = [], ys = [];
-      for (let x = 130; x <= W - 170; x += 130) xs.push(x);
+      /* the same gap on both sides of every column, or the wires between
+         them are too short to get hold of */
+      for (let x = 141; x <= W - 170; x += 145) xs.push(x);
       for (let y = 12; y <= H - 56; y += 64) ys.push(y);
       const taken = (p) => gates.some(g => Math.abs(g.x - p.x) < 70 && Math.abs(g.y - p.y) < 50);
       let free = null;
@@ -778,28 +912,51 @@
       draw(); changed(ctx);
     });
     clear.addEventListener("click", () => { gates = []; wires = []; chosen = null; pick = null; solved = false; msg.textContent = ""; draw(); changed(ctx); });
-    svg.addEventListener("click", (e) => { if (e.target === svg){ chosen = null; pick = null; say.textContent = ""; draw(); } });
+    svg.addEventListener("click", (e) => { if (e.target === svg && !locked){ chosen = null; pick = null; say.textContent = ""; draw(); } });
 
+    /* What the table is compared with when they fill it in themselves: the
+       circuit shown, or the one they were asked to build. */
+    const filled = () => said.every(Boolean);
     function paintTable(){
       tableBox.innerHTML = "";
       const t = make("table", "lg-tt");
       const hr = make("tr");
-      names.forEach(nm => hr.appendChild(make("th", "", nm)));
-      if (target) hr.appendChild(make("th", "", "Should be"));
-      hr.appendChild(make("th", "", "Yours"));
+      names.forEach((nm, i) => { const th = make("th", "", nm); if (called[i]) th.appendChild(make("span", "lg-th", called[i])); hr.appendChild(th); });
+      /* on a task with its answers on the slides, what it should be would
+         say which of their rows are wrong */
+      const showWant = target && !fill && !locked && !noCheck;
+      if (showWant) hr.appendChild(make("th", "", "Should be"));
+      const last = make("th", "", outName || (showWant ? "Yours" : "Output"));
+      hr.appendChild(last);
       const thead = make("thead"); thead.appendChild(hr); t.appendChild(thead);
       const tb = make("tbody");
-      combos(n).forEach(v => {
+      combos(n).forEach((v, ri) => {
         const tr = make("tr");
-        v.forEach(x => tr.appendChild(make("td", "", String(x))));
-        const yours = outOf(v);
-        if (target){
-          const want = target(v);
-          tr.appendChild(make("td", "", String(want)));
-          const td = make("td", "", yours === null ? "?" : String(yours));
-          if (solved || msg.dataset.shown) td.className = yours === want ? "right" : "wrong";
+        v.forEach(x => {
+          const td = make("td", "lg-try", words[x]);
+          td.title = "Click to set the inputs to this row";
+          td.addEventListener("click", () => { v.forEach((q, i) => { values[i] = q; }); draw(); });
           tr.appendChild(td);
-        } else tr.appendChild(make("td", "", yours === null ? "?" : String(yours)));
+        });
+        const yours = outOf(v);
+        if (fill){
+          const td = make("td", "lg-fill"), pair = make("div", "lg-pair");
+          ["0", "1"].forEach(x => {
+            const one = btn("lg-pick" + (said[ri] === x ? " on" : ""), words[+x]);
+            one.setAttribute("aria-pressed", said[ri] === x ? "true" : "false");
+            one.setAttribute("aria-label", "Output " + words[+x] + " when " + names.map((nm, i) => nm + " is " + words[v[i]]).join(" and "));
+            one.addEventListener("click", () => { said[ri] = said[ri] === x ? "" : x; solved = false; delete msg.dataset.shown; msg.textContent = ""; draw(); changed(ctx); });
+            pair.appendChild(one);
+          });
+          td.appendChild(pair);
+          if (msg.dataset.shown && said[ri]) td.classList.add(said[ri] === String(target(v)) ? "right" : "wrong");
+          tr.appendChild(td);
+        } else {
+          if (showWant) tr.appendChild(make("td", "", words[target(v)]));
+          const td = make("td", "", yours === null || hideOut ? "?" : words[yours]);
+          if (showWant && (solved || msg.dataset.shown)) td.className = yours === target(v) ? "right" : "wrong";
+          tr.appendChild(td);
+        }
         if (v.every((x, i) => x === values[i])) tr.classList.add("now");
         tb.appendChild(tr);
       });
@@ -808,27 +965,45 @@
     }
     check.addEventListener("click", () => {
       const rowsAll = combos(n);
-      const bad = rowsAll.filter(v => outOf(v) !== target(v)).length;
-      solved = bad === 0;
-      msg.dataset.shown = "1";
-      msg.textContent = !wires.some(w => w.to === "out") ? "Nothing is wired to the output yet." :
-        solved ? "Your circuit matches every row." : bad + (bad === 1 ? " row does" : " rows do") + " not match yet. The red ones show where.";
+      if (fill){
+        const right = rowsAll.filter((v, i) => said[i] === String(target(v))).length, empty = said.filter(x => !x).length;
+        solved = right === rowsAll.length;
+        msg.dataset.shown = "1";
+        msg.textContent = solved ? "Every row is right." : right + " of " + rowsAll.length + " rows right." +
+          (empty ? " Fill in the empty ones." : hideOut ? " Look again at the red ones." : " Try the red ones again: set the inputs and look at the output.");
+      } else {
+        const bad = rowsAll.filter(v => outOf(v) !== target(v)).length;
+        solved = bad === 0;
+        msg.dataset.shown = "1";
+        msg.textContent = !wires.some(w => w.to === "out") ? "Nothing is wired to the output yet." :
+          solved ? "Your circuit matches every row." : bad + (bad === 1 ? " row does" : " rows do") + " not match yet. The red ones show where.";
+      }
       draw(); changed(ctx);
     });
     draw();
 
     return {
       section: s,
-      get: () => gates.length || wires.length ? { gates: gates.map(g => ({ id: g.id, t: g.t, x: Math.round(g.x), y: Math.round(g.y) })), wires: wires.slice(), solved } : null,
+      get: () => {
+        const built = !locked && (gates.length || wires.length);
+        if (!built && !said.some(Boolean)) return null;
+        return Object.assign(built ? { gates: gates.map(g => ({ id: g.id, t: g.t, x: Math.round(g.x), y: Math.round(g.y) })), wires: wires.slice() } : {},
+                             fill ? { out: said.slice() } : {}, { solved });
+      },
       set: (v) => {
-        if (!v || !Array.isArray(v.gates)) return;
+        if (!v) return;
+        if (fill && Array.isArray(v.out)) said.forEach((_, i) => { said[i] = v.out[i] === "0" || v.out[i] === "1" ? v.out[i] : ""; });
+        solved = !!v.solved;
+        if (locked || !Array.isArray(v.gates)){ draw(); return; }
         gates = v.gates.filter(g => g && GATE[g.t]).slice(0, 12).map(g => ({ id: +g.id || 0, t: g.t, x: +g.x || 130, y: +g.y || 12 }));
         nextId = gates.reduce((m, g) => Math.max(m, g.id), 0) + 1;
         wires = (Array.isArray(v.wires) ? v.wires : []).filter(w => w && typeof w.from === "string" && typeof w.to === "string");
         solved = !!v.solved;
         draw();
       },
-      done: () => target ? solved : gates.length > 0
+      done: () => fill ? (noCheck ? filled() : solved)
+        : locked ? true
+        : target && !noCheck ? solved : wires.some(w => w.to === "out")
     };
   };
 })();

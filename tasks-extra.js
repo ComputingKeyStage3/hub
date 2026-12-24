@@ -2398,6 +2398,30 @@
     }
 
     let right = false;
+    const checks = !(ctx && ctx.assessment);
+    /* A word tapped, waiting for a box to be tapped: on an iPad that is
+       easier than dragging one the length of the screen. */
+    let picked = null;
+    const paintPicked = () => {
+      let found = false;
+      trayChips().forEach(c => { const on = !found && picked !== null && c.textContent === picked; if (on) found = true; c.classList.toggle("picked", on); });
+      s.classList.toggle("label-picking", picked !== null);
+    };
+    function putPicked(i, from){
+      const word = picked, other = placed[i];
+      picked = null;
+      const moves = [{ word, from, to: i }];
+      if (other) moves.push({ word: other, from: spots[i].box.getBoundingClientRect(), to: "tray" });
+      settle(() => { placed[i] = word; }, moves);
+      paintPicked();
+    }
+    const chipOf = (word) => trayChips().find(c => c.textContent === word);
+    holder.addEventListener("click", (e) => {
+      const box = e.target.closest(".label-spot");
+      if (!box || picked === null || box.dataset.filled === "yes") return;
+      const chip = chipOf(picked);
+      if (chip) putPicked(Number(box.dataset.index), chip.getBoundingClientRect());
+    });
     function paint(){
       tray.innerHTML = "";
       /* Taken off one at a time rather than looked up, so two boxes wanting
@@ -2408,7 +2432,7 @@
         if (at >= 0){ onPicture.splice(at, 1); return; }
         tray.appendChild(make("span", "label-word", word));
       });
-      if (!tray.children.length) tray.appendChild(make("span", "hint", "Every word is on the picture."));
+      if (!tray.children.length) tray.appendChild(make("span", "hint", listed ? "Every word has been used." : "Every word is on the picture."));
       spots.forEach((sp, i) => {
         sp.box.textContent = "";
         if (placed[i]) sp.box.appendChild(make("span", "label-placed", placed[i]));
@@ -2530,12 +2554,16 @@
       side.classList.remove("over");
       const { word, from, ghost } = held;
 
-      /* Pressed and let go without moving: a box gives its word back. */
+      /* Pressed and let go without moving: a word in the list is picked up,
+         or put down again, and a box takes the word that is picked up or,
+         with nothing picked up, gives its own back. */
       if (!ghost){
-        if (from !== "tray")
-          settle(() => { delete placed[from]; }, [{ word, from: held.at, to: "tray" }]);
+        if (from === "tray"){ picked = picked === word ? null : word; paintPicked(); }
+        else if (picked !== null && chipOf(picked)) putPicked(from, chipOf(picked).getBoundingClientRect());
+        else settle(() => { delete placed[from]; }, [{ word, from: held.at, to: "tray" }]);
         return;
       }
+      picked = null; paintPicked();
       const was = ghost.getBoundingClientRect();
       const target = e.type === "pointercancel" ? null : held.spot;
       if (target !== null && target !== from){
@@ -2599,7 +2627,8 @@
         right = !!v.done;
         paint();
       },
-      done: () => right
+      /* with no Check to press, a word in every box is all there is */
+      done: () => checks ? right : spots.length > 0 && spots.every((sp, i) => !!placed[i])
     };
   };
 
@@ -3618,6 +3647,35 @@
     img.draggable = false;
     return img;
   }
+  /* A box that is picked from rather than typed in: buttons when there are
+     two or three short choices, a list otherwise. Either way it has a value
+     like a typing box, so everything that reads or marks a table reads and
+     marks this without knowing. */
+  function choiceBox(options, label, onChange){
+    if (options.length <= 3 && options.every(o => o.length <= 14)){
+      const el = make("div", "tt-choices");
+      el.setAttribute("role", "group"); el.setAttribute("aria-label", label);
+      let value = "";
+      const btns = options.map(o => {
+        const n = make("button", "tt-choice", o);
+        n.type = "button";
+        n.addEventListener("click", () => { box.value = value === o ? "" : o; onChange(); });
+        el.appendChild(n);
+        return n;
+      });
+      const box = { el: el, get value(){ return value; }, set value(v){
+        value = options.indexOf(String(v)) >= 0 ? String(v) : "";
+        btns.forEach((n, i) => { const on = options[i] === value; n.classList.toggle("on", on); n.setAttribute("aria-pressed", on ? "true" : "false"); });
+      } };
+      box.value = "";
+      return box;
+    }
+    const sel = make("select", "tt-in tt-pick");
+    sel.setAttribute("aria-label", label);
+    [""].concat(options).forEach(o => { const x = make("option", "", o || "Choose\u2026"); x.value = o; sel.appendChild(x); });
+    sel.addEventListener("change", onChange);
+    return { el: sel, get value(){ return sel.value; }, set value(v){ sel.value = options.indexOf(String(v)) >= 0 ? String(v) : ""; } };
+  }
   window.rTable = function(b, ctx){
     const s = make("section", "tabletask");
     const head = Array.isArray(b.head) ? b.head : [];
@@ -3665,14 +3723,22 @@
         if (pic) td.appendChild(pic);
         if (want.fill){
           td.className = "tt-fill";
-          const input = make(tall > 1 ? "textarea" : "input", "tt-in");
-          if (tall > 1) input.rows = tall; else input.type = "text";
-          input.autocomplete = "off"; input.autocapitalize = "off"; input.spellcheck = false;
           const side = b.sideHead && c > 0 && row[0] && !row[0].fill ? String(row[0].t || "") : "";
-          input.setAttribute("aria-label",
-            (head[c] ? head[c] + ", " : "") + (side || "row " + (r + 1)));
-          input.addEventListener("input", () => { td.dataset.verdict = ""; ctx.changed(); });
-          td.appendChild(input);
+          const label = (head[c] ? head[c] + ", " : "") + (side || "row " + (r + 1));
+          const typed = () => { td.dataset.verdict = ""; ctx.changed(); };
+          const options = (Array.isArray(want.options) ? want.options : []).map(o => String(o).trim()).filter(Boolean);
+          let input;
+          if (options.length > 1){
+            input = choiceBox(options, label, typed);
+            td.appendChild(input.el);
+          } else {
+            input = make(tall > 1 ? "textarea" : "input", "tt-in");
+            if (tall > 1) input.rows = tall; else input.type = "text";
+            input.autocomplete = "off"; input.autocapitalize = "off"; input.spellcheck = false;
+            input.setAttribute("aria-label", label);
+            input.addEventListener("input", typed);
+            td.appendChild(input);
+          }
           boxes.push({ input: input, td: td, answer: String(want.t == null ? "" : want.t).trim(), cell: want });
         } else if (pic){
           /* Under a picture the words are its caption. */
@@ -3693,7 +3759,8 @@
     const fb = make("p", "tt-said");
     fb.hidden = true;
     /* An assessment marks the table when it is handed in, so it has no Check
-       button of its own: one would put the answers on screen during the test. */
+       button of its own: one would put the answers on screen during the test.
+       The same where the answers are on the teacher's slides. */
     if (markable.length && !(ctx && ctx.assessment)){
       const row = make("div", "tt-actions");
       const btn = make("button", "btn-primary tt-check", "Check the table");
@@ -3928,7 +3995,7 @@
       if (r.ok) fb.appendChild(make("span", "", marks === 1 ? "One mark." : marks + " marks."));
       else {
         /* marked like a Short answer, which has no model answer any more */
-        fb.appendChild(make("span", "", "Check your spelling and have another go."));
+        fb.appendChild(make("span", "", /\d/.test(given) ? "Have another look and try again." : "Check your spelling and have another go."));
       }
     }
 

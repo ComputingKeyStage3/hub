@@ -98,6 +98,7 @@ function draw(slide, deck){
   }
   return d;
 }
+let tips = 0;      // each arrow head needs an id no other slide on the page has
 function element(e, deck){
   if (!e || typeof e !== "object") return null;
   const n = div("sl-el sl-" + (e.t === "pic" ? "pic" : e.t === "line" ? "line" : "box"));
@@ -114,10 +115,19 @@ function element(e, deck){
   if (e.line && e.t !== "line") n.style.border = "calc(var(--u) * " + (+e.line.w || 0.75) + ") " + (e.line.dash ? "dashed " : "solid ") + safeColour(e.line.c);
 
   if (e.t === "line"){
-    const x1 = e.flipH ? 100 : 0, x2 = e.flipH ? 0 : 100, y1 = e.flipV ? 100 : 0, y2 = e.flipV ? 0 : 100;
-    n.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="' + x1 + '" y1="' + y1 +
-      '" x2="' + x2 + '" y2="' + y2 + '" vector-effect="non-scaling-stroke" style="stroke:' + safeColour(e.c) +
-      ';stroke-width:calc(var(--u) * ' + (+e.lw || 0.75) + ')"/></svg>';
+    const acr = +e.w ? 100 : 0, down = +e.h ? 100 : 0;      // dead level or upright, not a pixel out
+    const x1 = e.flipH ? acr : 0, x2 = e.flipH ? 0 : acr, y1 = e.flipV ? down : 0, y2 = e.flipV ? 0 : down;
+    /* Measured in percentages and not with a viewBox: a level or an upright
+       line is a box with no height or no width, and a browser draws nothing
+       at all for a viewBox squeezed into that. */
+    const colour = safeColour(e.c), wide = +e.lw || 0.75;
+    const id = "sl-tip" + (++tips), size = Math.max(3, 7 / wide).toFixed(1);
+    const tip = '<marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="' + size + '" markerHeight="' + size +
+      '" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:' + colour + '"/></marker>';
+    n.innerHTML = '<svg aria-hidden="true">' + (e.from || e.to ? "<defs>" + tip + "</defs>" : "") +
+      '<line x1="' + x1 + '%" y1="' + y1 + '%" x2="' + x2 + '%" y2="' + y2 + '%" style="stroke:' + colour +
+      ';stroke-width:calc(var(--u) * ' + wide + ')' + (e.dash ? ';stroke-dasharray:calc(var(--u) * ' + wide * 4 + ') calc(var(--u) * ' + wide * 3 + ')' : "") + '"' +
+      (e.from ? ' marker-start="url(#' + id + ')"' : "") + (e.to ? ' marker-end="url(#' + id + ')"' : "") + '/></svg>';
     return n;
   }
   if (e.t === "pic"){

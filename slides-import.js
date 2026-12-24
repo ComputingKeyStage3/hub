@@ -246,6 +246,7 @@ function levelProps(sources, lvl, ctx){
     if (p.hasAttribute("marL")) set("marL", num(p, "marL", 0));
     if (p.hasAttribute("indent")) set("indent", num(p, "indent", 0));
     if (kid(p, "buFont")) set("buFont", kid(p, "buFont").getAttribute("typeface"));
+    set("buClr", kid(p, "buClrTx") ? "text" : colourIn(kid(p, "buClr"), ctx));
     if (kid(p, "buNone")) set("bu", "none");
     else if (kid(p, "buChar")) set("bu", bulletChar(kid(p, "buChar"), kid(p, "buFont")));
     else if (kid(p, "buAutoNum")) set("bu", "#");
@@ -312,6 +313,7 @@ function textHtml(txBody, sources, ctx, scale, defaults){
     const pPr = kid(p, "pPr");
     const lvl = num(pPr, "lvl", 0);
     const lp = levelProps(sources, lvl, ctx);
+    const own = defaults.ref ? levelProps(sources.slice(0, 1), lvl, ctx).color : null;
     const algn = (pPr && pPr.getAttribute("algn")) || lp.algn || "l";
     const marL = pPr && pPr.hasAttribute("marL") ? num(pPr, "marL", 0) : (lp.marL || 0);
     const indent = pPr && pPr.hasAttribute("indent") ? num(pPr, "indent", 0) : (lp.indent || 0);
@@ -338,10 +340,10 @@ function textHtml(txBody, sources, ctx, scale, defaults){
       const ital = rp && rp.hasAttribute("i") ? rp.getAttribute("i") === "1" : !!lp.i;
       const und = rp && rp.getAttribute("u") && rp.getAttribute("u") !== "none";
       const strike = rp && rp.getAttribute("strike") && rp.getAttribute("strike") !== "noStrike";
-      const colour = colourIn(kid(rp, "solidFill"), ctx) || lp.color || defaults.color;
+      const colour = colourIn(kid(rp, "solidFill"), ctx) || own || defaults.ref || lp.color || defaults.color;
       const face = fontName((kid(rp, "latin") && kid(rp, "latin").getAttribute("typeface")) || lp.font || defaults.font, ctx);
       const baseline = rp ? num(rp, "baseline", 0) : 0;
-      if (!first) first = { sz, face };
+      if (!first) first = { sz, face, colour };
       const st = ["font-size:calc(var(--u)*" + r2(sz) + ")"];
       if (colour) st.push("color:" + colour);
       if (bold) st.push("font-weight:700");
@@ -388,8 +390,14 @@ function textHtml(txBody, sources, ctx, scale, defaults){
     if (runs && bu && bu !== "none"){
       const mark = bu === "#" ? nums[lvl] + "." : bu;
       const hang = indent < 0 ? -indent : 0;
+      /* A bullet has a colour of its own, or takes the first words'. Left to
+         the page it was black, which on a dark slide is a bullet nobody can
+         see. */
+      const said = pPr && kid(pPr, "buClrTx") ? "text" : colourIn(kid(pPr, "buClr"), ctx) || lp.buClr;
+      const dot = [hang ? "width:" + r2(hang / w * 100) + "cqw" : "",
+                   said && said !== "text" ? "color:" + said : first && first.colour ? "color:" + first.colour : ""].filter(Boolean).join(";");
       if (hang) pst.push("text-indent:-" + r2(hang / w * 100) + "cqw");
-      bullet = '<span class="sl-bu"' + (hang ? ' style="width:' + r2(hang / w * 100) + 'cqw"' : "") + ">" + esc(mark) + "</span>";
+      bullet = '<span class="sl-bu"' + (dot ? ' style="' + dot + '"' : "") + ">" + esc(mark) + "</span>";
     } else if (indent > 0){
       pst.push("text-indent:" + r2(indent / w * 100) + "cqw");
     }
@@ -513,7 +521,9 @@ function shape(sp, ph, xf, ctx, out){
   /* a line, or a connector between two shapes */
   if (sp.localName === "cxnSp" || GEOM_SKIP.test(geom)){
     const line = lineOf(spPr, style, ctx) || { c: "#000000", w: 0.75 };
-    out.push(Object.assign({ t: "line", flipH: t.flipH ? 1 : undefined, flipV: t.flipV ? 1 : undefined,
+    const ln = kid(spPr, "ln");
+    const tip = (end) => { const k = ln && kid(ln, end), v = k && k.getAttribute("type"); return v && v !== "none" ? 1 : undefined; };
+    out.push(Object.assign({ t: "line", from: tip("headEnd"), to: tip("tailEnd"), dash: line.dash, flipH: t.flipH ? 1 : undefined, flipV: t.flipV ? 1 : undefined,
                              rot: t.rot ? r2(t.rot) : undefined, c: line.c, lw: line.w }, pos));
     return;
   }
@@ -531,7 +541,12 @@ function shape(sp, ph, xf, ctx, out){
                    ph ? ctx.txStyles[kind] : ctx.txStyles.other, ctx.defaultStyle];
   const bp = bodyProps([kid(tx, "bodyPr"), path(inh.layout, "txBody/bodyPr"), path(inh.master, "txBody/bodyPr")]);
   const fontRef = path(style, "fontRef");
+  /* The style a drawn box is given names a colour for its words, white on
+     most filled boxes. It beats the deck's usual colour, and only the box's
+     own list style or the words themselves beat it. Read below the deck's,
+     every hint and answer box came in black on dark green or dark blue. */
   const defaults = { sz: 18, color: colourIn(fontRef, ctx) || null,
+                     ref: ph ? null : colourIn(fontRef, ctx) || null,
                      font: kind === "title" ? "+mj-lt" : "+mn-lt" };
   const html = textHtml(tx, sources, ctx, bp.scale || 1, defaults);
   if (!fill && !line && !html) return;

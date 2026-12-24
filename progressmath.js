@@ -9,7 +9,7 @@
                        blanks:"Fill the gaps", short:"Short answer",
                        ide:"Coding task", web:"Coding task", scratch:"Coding task", image:"Photoshop task",
                        table:"Table", label:"Label a picture", hotspot:"Click the right spot",
-                       exam:"Exam question", pixels:"Pixel studio" };
+                       exam:"Exam question", pixels:"Pixel studio", sort:"Sort into groups" };
   function plainText(html){ return String(html || "").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(); }
   function normAns(x){ return String(x || "").toLowerCase().trim().replace(/\s+/g," ").replace(/[.,!?;:'"]+$/g,""); }
 
@@ -40,6 +40,20 @@
       max++;
       const given = String(placed[i] == null ? "" : placed[i]).trim();
       if (given && given.toLowerCase() === answer.toLowerCase()) got++;
+    });
+    return { got: got, max: max };
+  }
+  /* One mark a card, in the group it belongs in or one of them. The same
+     rule as window.sortMarks in activities.js, which these pages do not
+     load. */
+  function sortScore(b, v){
+    const put = (v && v.placed && typeof v.placed === "object") ? v.placed : {};
+    let got = 0, max = 0;
+    (Array.isArray(b.cards) ? b.cards : []).forEach((c, i) => {
+      const want = [].concat(c && c.group !== undefined && c.group !== null ? c.group : []).map(Number);
+      if (!want.length) return;
+      max++;
+      if (put[i] !== undefined && want.indexOf(Number(put[i])) >= 0) got++;
     });
     return { got: got, max: max };
   }
@@ -90,6 +104,7 @@
     /* nothing to mark against, so not a task with a score */
     if (b.type === "table" && !tableScore(b, null).max) return null;
     if (b.type === "label" && !labelScore(b, null).max) return null;
+    if (b.type === "sort" && !sortScore(b, null).max) return null;
     if (b.type === "pixels" && !b.target) return null;
     return { id: b.id, type: b.type, label: label,
              title: plainText(b.prompt || b.title) || label, block: b };
@@ -163,6 +178,7 @@
     }
     if (b.type === "table") return tableScore(b, v);
     if (b.type === "label") return labelScore(b, v);
+    if (b.type === "sort") return sortScore(b, v);
     if (b.type === "hotspot") return hotspotScore(b, v);
     if (b.type === "pixels") return pixelsScore(b, v);
     /* a checklist: every line counts once, whether a run ticked it or a
@@ -239,7 +255,7 @@
     if (Array.isArray(v)) return v.some(x => x !== null && x !== undefined && x !== "");
     /* A label picture saves its spots whether or not a word is in any */
     if (typeof v === "object" && v.placed && typeof v.placed === "object")
-      return Object.keys(v.placed).some(k => v.placed[k]);
+      return Object.keys(v.placed).some(k => v.placed[k] !== null && v.placed[k] !== undefined && v.placed[k] !== "");
     if (typeof v === "object") return Object.keys(v).length > 0;
     if (typeof v === "boolean") return v;
     return true;

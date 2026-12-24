@@ -78,22 +78,20 @@
      computer and the whole screen is left for the code. The pop-up is its
      own small thing rather than the lesson's modal, because steps.js is also
      loaded on steps.html, which has none. */
-  function showQr(url){
+  function showQr(url, heading){
     const back = make("div", "steps-qr-back");
     const box = make("div", "steps-qr-pop");
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", "The steps on your iPad");
+    box.setAttribute("aria-label", heading || "The steps on your iPad");
     const x = make("button", "btn-ghost iconbtn steps-qr-x", "\u2715");
     x.type = "button"; x.setAttribute("aria-label", "Close");
     box.appendChild(x);
-    box.appendChild(make("h3", "", "The steps on your iPad"));
+    box.appendChild(make("h3", "", heading || "The steps on your iPad"));
     const qr = make("div", "hp-qr");
     qr.textContent = "Making the code\u2026";
     box.appendChild(qr);
-    const how = make("p");
-    how.appendChild(make("b", "", "Open the camera on your iPad and point it at this code."));
-    how.appendChild(document.createTextNode(" Tap the link that pops up. You do not need to sign in."));
-    box.appendChild(how);
+    box.appendChild(make("p", "", "<b>Open the camera on your iPad and point it at this code.</b>"));
+    box.appendChild(make("p", "", "Tap the link that pops up. You do not need to sign in."));
     const shown = make("p", "hp-url");
     shown.textContent = url;
     box.appendChild(shown);
@@ -224,5 +222,5 @@
     return panel;
   }
 
-  window.hubSteps = { beside, panel, usable };
+  window.hubSteps = { beside, panel, usable, showQr };
 })();

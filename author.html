@@ -38,6 +38,8 @@
 <script src="dragline.js"></script>
 <script src="author-editors.js"></script>
 <script src="puzzles.js"></script>
+<script src="activities.js"></script>
+<script src="whatwhy.js"></script>
 <script src="explore3d.js"></script>
 <script src="author-extras.js"></script>
 <script src="slides.js"></script>
@@ -203,6 +205,7 @@
           <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
           <button class="pal" data-add="pick"><b>Pick one</b><span>They choose a card: a picture, words or both</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
+          <button class="pal" data-add="sort"><b>Sort into groups</b><span>Drag cards into the group each one belongs to</span></button>
           <button class="pal" data-add="explore3d"><b>Explore in 3D</b><span>Turn round a desk, click devices to find out, then sort them into a table</span></button>
         </div>
       </div>
@@ -220,6 +223,9 @@
           <button class="pal" data-add="bingame"><b>Binary game</b><span>Clear rows of binary before the pile reaches the top</span></button>
           <button class="pal" data-add="wordsearch"><b>Word search</b><span>Find the key words hidden in a grid of letters</span></button>
           <button class="pal" data-add="crossword"><b>Crossword</b><span>Key words and clues, laid out for you</span></button>
+          <button class="pal" data-add="eliminate"><b>Eliminate</b><span>Cross out every word that does not fit the clue</span></button>
+          <button class="pal" data-add="codebreak"><b>Code breaker</b><span>Numbers or binary standing for the letters of a message</span></button>
+          <button class="pal" data-add="routes"><b>Find the routes</b><span>Every way across a map, or through a network</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="media">
@@ -250,6 +256,7 @@
         <div class="palbody" hidden>
           <button class="pal" data-add="code"><b>Coding task</b><span>Python, a web page, or blocks</span></button>
           <button class="pal" data-add="trace"><b>Trace table</b><span>Follow a program line by line and fill in the values</span></button>
+          <button class="pal" data-add="algo"><b>Search and sort</b><span>Carry out a linear search, a binary search or a bubble sort</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="cyber">
@@ -266,6 +273,7 @@
           <button class="pal" data-add="binadd"><b>Binary addition</b><span>Column addition with carries</span></button>
           <button class="pal" data-add="bingame"><b>Binary game</b><span>Clear rows of binary before the pile reaches the top</span></button>
           <button class="pal" data-add="logic"><b>Logic gates</b><span>Build a circuit from gates and test it with a truth table</span></button>
+          <button class="pal" data-add="imagelab"><b>Image lab</b><span>Change a picture's pixels and bits, and watch its file size</span></button>
         </div>
       </div>
       <div class="palgroup" data-group="extra" id="palExtra">
@@ -306,6 +314,7 @@
           <button class="pal" data-add="label"><b>Label a picture</b><span>Drag words onto a picture, or beside words</span></button>
           <button class="pal" data-add="pick"><b>Pick one</b><span>They choose a card: a picture, words or both</span></button>
           <button class="pal" data-add="hotspot"><b>Click the right spot</b><span>They click a place on a picture</span></button>
+          <button class="pal" data-add="sort"><b>Sort into groups</b><span>Drag cards into the group each one belongs to</span></button>
           <button class="pal" data-add="text"><b>Paragraph</b><span>Instructions or context</span></button>
         </div>
       </div>
@@ -611,6 +620,19 @@ const BLANK = {
                      rowsText:"[1] | | 0 |\n[2] | 0 | |\n[3] | | 0 |\n[2] | 1 | |\n[3] | | 1 |\n[2] | 2 | |\n[3] | | 3 |\n[4] | | | 3" }),
   logic:    () => ({ type:"logic", title:"", task:"Build a circuit that matches the truth table.",
                      inputs:2, target:"A AND NOT B", gates:["AND","OR","NOT"], maxGates:6 }),
+  /* Made in activities.js. Each opens as something that already works, so a
+     teacher changes an example rather than filling in an empty form. */
+  sort:     () => ({ type:"sort", title:"", task:"", groups:["",""],
+                     cards:[{ text:"", group:0 }, { text:"", group:1 }], topic:"" }),
+  eliminate:() => ({ type:"eliminate", title:"", task:"Read the clue, then click every word that does not fit it. Leave the one it describes.",
+                     choices:5, words:[{ word:"", clue:"" }, { word:"", clue:"" }, { word:"", clue:"" }] }),
+  codebreak:() => ({ type:"codebreak", title:"", task:"Each number stands for a letter. Work out the hidden message.",
+                     message:"WELL DONE", show:"number", bits:5, key:true }),
+  routes:   () => ({ type:"routes", title:"", task:"Find every route from A to B. No turning back, and no dead ends.",
+                     map:"town", showTotal:false }),
+  algo:     () => ({ type:"algo", title:"", task:"", kind:"linear",
+                     items:["Alan","Bob","Carl","Dave","Ed","Fred","Geri","Hal"], find:["Dave"] }),
+  imagelab: () => ({ type:"imagelab", title:"", task:"Change how many pixels the picture has and how many bits each pixel uses. Watch what happens to the picture and to its file size." }),
   noughts:  () => ({ type:"noughts", title:"", task:"", mode:"choose",
                      questions:[{ q:"", options:["",""], answers:[0], hint:"", why:"" }] }),
   quest:    () => ({ type:"quest", title:"", task:"", theme:"islands", goal:30,
@@ -715,7 +737,7 @@ function codeTaskLabel(entry){
 
 const LABEL = { text:"Paragraph", picture:"Image", pastelink:"Paste a link", ide:"Python task", question:"Written answer", quiz:"Quiz", image:"Screenshot",
                 embed:"Video", video:"Video file", link:"Link to a site", mc:"Multiple choice", blanks:"Fill the gaps", order:"Put in order",
-                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", bingame:"Binary game", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", quest:"Quest", explore3d:"Explore in 3D", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
+                short:"Short answer", page:"Page", extension:"Extension tasks", group:"Group", choice:"Choice", frame:"Embedded page", pdfview:"PDF", binary:"Binary conversion", binadd:"Binary addition", bingame:"Binary game", notes:"Notes", helper:"Help and shortcuts", mindmap:"Mind map", revise:"Revision", board:"Whiteboard", storyboard:"Storyboard", poster:"Poster", pixels:"Pixel studio", boardgame:"Board game", swipe:"Swipe", hangman:"Hangman", noughts:"Noughts and crosses", wordsearch:"Word search", crossword:"Crossword", trace:"Trace table", logic:"Logic gates", sort:"Sort into groups", eliminate:"Eliminate", codebreak:"Code breaker", routes:"Find the routes", algo:"Search and sort", imagelab:"Image lab", quest:"Quest", explore3d:"Explore in 3D", boss:"Boss battle", label:"Label a picture", keywords:"Keyword definitions", code:"Coding task", web:"Web page", scratch:"Block coding",
                 password:"Password checker", caesar:"Caesar cipher", exam:"Exam question",
                 table:"Table", hotspot:"Click the right spot", pick:"Pick one" };
 
@@ -1198,6 +1220,26 @@ function savedChecks(checks, kinds){
       c.marks === undefined ? {} : { marks: Math.max(0, parseInt(c.marks, 10) || 0) }), kinds));
 }
 
+/* How many inputs a circuit has. One that does not say has as many as it
+   uses, which is how the lesson page reads it. */
+const logicInputsOf = (b) => [1, 2, 3].includes(Number(b.inputs)) ? Number(b.inputs)
+  : (window.logicKit && window.logicKit.inputsIn(b.show || b.target)) || 2;
+/* A task's hints, from the box they are typed in (one a line) or, until that
+   has been opened, from the lesson it came with. */
+function hintList(b){
+  const list = b.hintsText !== undefined ? String(b.hintsText).split(/\r?\n/) : (Array.isArray(b.hints) ? b.hints : []);
+  return list.map(h => String(h || "").trim()).filter(Boolean).slice(0, 6);
+}
+/* A code breaker's message is typed in words and saved as each letter's place
+   in the alphabet, which is all the lesson page needs; and back again. */
+const messageToCode = (text) => String(text || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean)
+  .map(w => w.split("").map(l => l.charCodeAt(0) - 64));
+const codeToMessage = (code) => (Array.isArray(code) ? code : []).map(w => (Array.isArray(w) ? w : [])
+  .map(n => String.fromCharCode(64 + Math.max(1, Math.min(26, Number(n) || 1)))).join("")).join(" ");
+/* A list typed one a line, or as it came. */
+const typedList = (text, was) => (text !== undefined ? String(text).split(/\r?\n/) : (Array.isArray(was) ? was : []))
+  .map(x => String(x == null ? "" : x).trim()).filter(Boolean);
+
 function compileOne(b, id, target){
   id = blockId(b, id);
   noteCompiledId(b, id);
@@ -1221,6 +1263,11 @@ function compileOne(b, id, target){
     /* And whether two wrong tries are enough to carry on. Written either
        way once chosen, because left alone it depends on the kind of task. */
     if (x && b && (b.coverTries === true || b.coverTries === false)) x.coverTries = b.coverTries;
+    /* The answers are on the teacher's slides, so no Check; and what a
+       student who is stuck can ask for. Any kind of task can have either. */
+    if (x && b && b.noCheck === true) x.noCheck = true;
+    const hints = x && b ? hintList(b) : [];
+    if (hints.length) x.hints = hints;
     target.push(x);
   };
   if (b.type === "page"){
@@ -1531,9 +1578,65 @@ function compileOne(b, id, target){
     }
     else if (b.type === "logic")
       push({ type:"logic", id, title: b.title || "", task: b.task || "",
-        inputs: b.inputs === 3 ? 3 : 2, target: String(b.target || "").trim(),
+        inputs: logicInputsOf(b), target: String(b.target || "").trim(),
         gates: (Array.isArray(b.gates) && b.gates.length ? b.gates : ["AND","OR","NOT"]),
-        maxGates: Math.max(1, Math.min(12, parseInt(b.maxGates, 10) || 6)) });
+        maxGates: Math.max(1, Math.min(12, parseInt(b.maxGates, 10) || 6)),
+        /* a circuit drawn for them, and what is left for them to do with it */
+        show: String(b.show || "").trim() || undefined,
+        fill: b.fill === true ? true : undefined,
+        hideOut: b.hideOut === true ? true : undefined,
+        /* what the inputs and the output are called, and what 0 and 1 are */
+        names: (b.names || []).some(x => String(x || "").trim()) ? b.names.slice(0, 3).map(x => String(x || "").trim()) : undefined,
+        out: String(b.out || "").trim() || undefined,
+        words: (b.words || []).length === 2 && b.words.every(x => String(x || "").trim())
+               && b.words.join() !== "0,1" ? b.words.map(x => String(x).trim()) : undefined });
+    else if (b.type === "sort"){
+      /* A group with no name is left out, so the cards are pointed at where
+         their groups end up rather than where they were. */
+      const at = [];
+      const groups = [];
+      (b.groups || []).forEach((g, i) => {
+        const name = String(g && typeof g === "object" ? g.name || "" : g || "").trim();
+        if (name){ at[i] = groups.length; groups.push(name); }
+      });
+      const cards = (b.cards || []).map(c => {
+        if (!c) return null;
+        const card = keepArrays({ text: String(c.text || "").trim(), imgId: c.imgId || "",
+                                  url: c.imgId ? "" : String(c.url || "").trim(), alt: String(c.alt || "").trim(),
+                                  hint: String(c.hint || "").trim() });
+        if (!card.text && !card.imgId && !card.url) return null;
+        const right = (Array.isArray(c.group) ? c.group : [c.group])
+          .filter(g => g !== undefined && g !== null && g !== "").map(g => at[Number(g)]).filter(g => g !== undefined);
+        if (right.length) card.group = right.length === 1 ? right[0] : right;
+        return card;
+      }).filter(Boolean);
+      push(keepArrays({ type:"sort", id, title: b.title || "", task: b.task || "", groups, cards,
+        topic: lesson.assessment ? b.topic : "" }));
+    }
+    else if (b.type === "eliminate")
+      push(keepArrays({ type:"eliminate", id, title: b.title || "", task: b.task || "",
+        choices: Math.max(3, Math.min(6, parseInt(b.choices, 10) || 5)),
+        words: (b.words || []).map(x => ({ word: String((x && x.word) || "").trim().slice(0, 40), clue: String((x && x.clue) || "").trim() }))
+                              .filter(x => x.word && x.clue) }));
+    else if (b.type === "codebreak")
+      push(keepArrays({ type:"codebreak", id, title: b.title || "", task: b.task || "",
+        code: b.message !== undefined ? messageToCode(b.message) : (b.code || []),
+        show: b.show === "binary" ? "binary" : "number",
+        bits: b.show === "binary" ? Math.max(5, Math.min(8, parseInt(b.bits, 10) || 5)) : undefined,
+        key: b.key === false ? false : undefined }));
+    else if (b.type === "routes")
+      push(keepArrays({ type:"routes", id, title: b.title || "", task: b.task || "",
+        /* a map drawn in the lesson file itself comes through untouched */
+        map: b.map && typeof b.map === "object" ? b.map : b.map === "network" ? "network" : "town",
+        showTotal: b.showTotal === true ? true : undefined }));
+    else if (b.type === "algo")
+      push(keepArrays({ type:"algo", id, title: b.title || "", task: b.task || "",
+        kind: b.kind === "binary" || b.kind === "bubble" ? b.kind : "linear",
+        items: typedList(b.itemsText, b.items).slice(0, 26),
+        find: b.kind === "bubble" ? undefined : typedList(b.findText, b.find).slice(0, 8) }));
+    else if (b.type === "imagelab")
+      push(keepArrays({ type:"imagelab", id, title: b.title || "", task: b.task || "",
+        goals: b.goals === false ? false : undefined }));
     else if (b.type === "bingame")
       push({ type:"bingame", id, title: b.title || "", task: b.task || "",
         mode: b.mode === "toBinary" || b.mode === "toDenary" ? b.mode : "both",
@@ -1646,10 +1749,13 @@ function compileOne(b, id, target){
       push(keepArrays({ type:"binadd", id, title: b.title || "", task: b.task || "",
         bits: Number(b.bits) || 8, count: Number(b.count) || 3,
         showPlace: b.showPlace !== false, showCarry: b.showCarry !== false,
-        pairs: String(b.pairs || "").split(/\n/).map(line => {
-          const two = line.split(/[+,]/).map(x => parseInt(x.trim(), 10));
-          return (two.length === 2 && !isNaN(two[0]) && !isNaN(two[1])) ? two : null;
-        }).filter(Boolean) }));
+        denary: b.denary === true ? true : undefined, overflow: b.overflow === true ? true : undefined,
+        /* Typed as one sum a line, but a lesson that has only been reopened
+           still holds them as pairs of numbers: read as words, those came
+           out as nothing, and saving it again lost every sum. */
+        pairs: (Array.isArray(b.pairs) ? b.pairs.map(two => (Array.isArray(two) ? two : []).map(Number))
+                                       : String(b.pairs || "").split(/\n/).map(line => line.split(/[+,]/).map(x => parseInt(x.trim(), 10))))
+          .filter(two => two.length === 2 && two.every(n => !isNaN(n) && n >= 0)) }));
     else if (b.type === "picture")
       /* Only the settings that are not the ordinary ones are written out, so a
          picture nobody has changed the shape of stays the three lines it was.
@@ -1762,6 +1868,7 @@ function compileOne(b, id, target){
     else if (b.type === "blanks")
       push(keepArrays({ type:"blanks", id, prompt: b.prompt || "", text: b.text || "", rich: b.rich ? true : undefined,
         distractors: (b.distractors || "").split(/\s*,\s*/).filter(Boolean),
+        bank: b.bank === true ? true : undefined, check: b.check === true ? true : undefined,
         topic: lesson.assessment ? b.topic : "" }));
     else if (b.type === "order")
       push(keepArrays({ type:"order", id, prompt: b.prompt || "",
@@ -1797,6 +1904,9 @@ function compileOne(b, id, target){
           if (o.full === true && (kept.imgId || kept.url)) kept.full = true;
           const also = (Array.isArray(o.also) ? o.also : []).map(x => String(x == null ? "" : x).trim()).filter(Boolean);
           if (o.fill && text && also.length) kept.also = also;
+          /* choices to pick from in place of typing; the answer is one of them */
+          const options = (Array.isArray(o.options) ? o.options : []).map(x => String(x == null ? "" : x).trim()).filter(Boolean);
+          if (o.fill && options.length > 1) kept.options = options;
           out.push(kept);
         }
         return out;
@@ -2674,7 +2784,7 @@ function askCoverHold(b, arr){
    boss. Asked by kind rather than whether answers are set yet, so the choice
    is there while the task is still being written. */
 function coverTriesMatter(b){
-  return !!b && (["short","table","label","hotspot","boss"].indexOf(b.type) >= 0 || (b.type === "pixels" && !!b.target));
+  return !!b && (["short","table","label","hotspot","sort","boss"].indexOf(b.type) >= 0 || (b.type === "pixels" && !!b.target));
 }
 /* The pass mark, as a percentage or a number of questions. This used to sit
    under every quiz, set to 70% whether anyone wanted one or not. */
@@ -4692,8 +4802,13 @@ function openLessonOptions(){
     const paintArbor = () => { secArbor.hidden = !lesson.homework; };
 
     /* ---- what and why ----
-       Said once for the whole lesson, and shown to students where the
-       lesson page puts it, rather than typed into a task on every page. */
+       Said once for the whole lesson, and shown to students at the top of
+       its first page, rather than typed into a task on every page.
+
+       A lesson with neither shows students the words from its slides
+       (whatwhy.js), so the boxes start with those. Changing one makes both
+       the lesson's own: with only one saved, the other would go missing. */
+    const fromSlides = !lesson.what && !lesson.why && window.hubWhatWhy ? window.hubWhatWhy.of(lesson) : null;
     const secWhy = optSection("What and why");
     [["what", "What we are learning", "One sentence. What students will be able to do by the end"],
      ["why", "Why it matters", "One sentence. Why this is worth learning"],
@@ -4701,10 +4816,14 @@ function openLessonOptions(){
      ["careerLink", "Careers link", "Optional. A National Careers Service page, starting https://"]].forEach(([key, label, hint]) => {
       const w = el("div","bfield");
       w.appendChild(el("label","",label));
-      const inp = el(key === "careerLink" ? "input" : "textarea"); inp.value = lesson[key] || "";
+      const inp = el(key === "careerLink" ? "input" : "textarea"); inp.value = lesson[key] || (fromSlides && fromSlides[key]) || "";
       if (key !== "careerLink") inp.rows = 2;
       inp.placeholder = hint;
-      inp.addEventListener("input", () => { lesson[key] = inp.value.trim() ? inp.value : ""; saveDraft(); schedulePreview(); });
+      inp.addEventListener("input", () => {
+        if (fromSlides && !lesson.what && !lesson.why) Object.assign(lesson, fromSlides);
+        lesson[key] = inp.value.trim() ? inp.value : "";
+        saveDraft(); schedulePreview();
+      });
       w.appendChild(inp); secWhy.appendChild(w);
     });
     box.appendChild(secWhy);
@@ -6715,6 +6834,8 @@ function fromCompiled(data, meta){
     if (made && b && ["attempted","partial","full"].includes(b.gate)) made.gate = b.gate;
     if (made && b && b.coverHold === false) made.coverHold = false;
     if (made && b && (b.coverTries === true || b.coverTries === false)) made.coverTries = b.coverTries;
+    if (made && b && b.noCheck === true) made.noCheck = true;
+    if (made && b && Array.isArray(b.hints) && b.hints.length) made.hints = b.hints.slice();
     /* A checklist line saved with no kind (switched over from Teacher before
        that was put right) is repaired as it opens, so the lesson is fixed by
        opening it and saving it again. */
@@ -6783,7 +6904,7 @@ function fromCompiled(data, meta){
                wasKeywords: converted, note:b.note || "", topic:b.topic || "" };
     }
     if (b.type === "blanks") return { type:"blanks", prompt:b.prompt || "", text:b.text || "", rich: !!b.rich,
-      distractors:(b.distractors || []).join(", "), topic:b.topic || "" };
+      distractors:(b.distractors || []).join(", "), bank: b.bank === true, check: b.check === true, topic:b.topic || "" };
     /* A saved cipher holds only the coded text and a hash, never the message.
        Trying all 25 shifts and hashing each one finds the shift the teacher
        used, and with it the message, so it can be edited like anything else.

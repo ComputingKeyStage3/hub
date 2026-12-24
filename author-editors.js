@@ -303,11 +303,30 @@ function editorKit(b, body, ctx){
            paintHead: ctx.paintHead, finish };
 }
 
+/* The kinds with a Check button of their own, which "The answers are on my
+   slides" takes away. A fill the gaps has one only when it is asked for, in
+   its own settings. */
+const CHECKED = ["quiz","short","table","label","hotspot","exam","binary","binadd","crossword","trace","logic","sort","codebreak"];
+/* The kinds with something to be stuck on. */
+const HINTED = CHECKED.concat(["mc","pick","order","blanks","question","caesar","ide","web","scratch","pixels","routes","algo",
+                               "eliminate","imagelab","wordsearch","hangman","mindmap","poster","storyboard","keywords"]);
+
 /* Fill in a task's body. Called by card() for every open task. */
 function editTask(b, body, ctx){
   const k = editorKit(b, body, ctx);
   const edit = EDITORS[b.type];
   if (edit) edit(b, k);
+  if (HINTED.indexOf(b.type) >= 0 && !(lesson.assessment && !lesson.practical && !openArray())){
+    if (b.hintsText === undefined) b.hintsText = (Array.isArray(b.hints) ? b.hints : []).join("\n");
+    k.F("Hints, one a line (optional)", "hintsText", { area:true, rows:3,
+      help:"Shown one at a time under the instructions, when a student presses Stuck? Get a hint. Start with a nudge and end with the most help." });
+  }
+  /* A test and a home learning mark themselves at the end, so there is no
+     Check on the page to take away. Kept on show where a saved task has it
+     set, so it can always be turned off again. */
+  if (b.noCheck === true || (CHECKED.indexOf(b.type) >= 0 && !lesson.assessment && !lesson.homework && !openArray()))
+    k.settings(() => k.toggleRow([["noCheck", "The answers are on my slides", false]], "Checking",
+      "On, there is no Check button, so nobody can see the answers before you show them. Their work is still saved and marked for you. A cover lesson keeps its Check button, because you are not there to show the slides."));
   /* Written here rather than in each editor, because in a Cover lesson every
      task can have one. */
   if (lesson.cover && b.type !== "page" && b.type !== "extension")
@@ -421,6 +440,12 @@ const TASK_ICONS = {
   ide:       '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
   web:       '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 13l-2 2 2 2M14 13l2 2-2 2"/>',
   scratch:   '<path d="M4 5h4l1 1.5h2L12 5h8v5h-8l-1 1.5H9L8 10H4z"/><path d="M4 14h4l1 1.5h2L12 14h6v5H4z"/>',
+  sort:      '<rect x="3" y="11" width="8" height="9" rx="1.5"/><rect x="13" y="11" width="8" height="9" rx="1.5"/><path d="M7 3v5M4.8 6L7 8.2 9.2 6"/>',
+  algo:      '<path d="M5 20v-5M10 20v-8M15 20V9M20 20V4"/>',
+  eliminate: '<rect x="3" y="7.5" width="18" height="9" rx="2"/><path d="M6 19L18 5"/>',
+  routes:    '<circle cx="5" cy="18.5" r="2"/><circle cx="19" cy="5.5" r="2"/><path d="M7 18.5h7a3.5 3.5 0 0 0 0-7h-4a3 3 0 0 1 0-6h7"/>',
+  codebreak: '<circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3M16 7l3 3M13.5 9.5l2 2"/>',
+  imagelab:  '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
   password:  '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   caesar:    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21"/>',
   binary:    '<rect x="4" y="5" width="5" height="14" rx="2.5"/><path d="M15 7l2-2v14M14 19h6"/>',
@@ -1703,7 +1728,7 @@ EDITORS.mc = function(b, k){
 };
 
 EDITORS.blanks = function(b, k){
-  const { F, R, add, settings } = k;
+  const { F, R, add, settings, toggleRow } = k;
   /* A rich box, not a line: an instruction is often a sentence or two, and
      a one-line input hid most of what was being typed. */
   R("Instruction (optional)", "prompt", { rows:2 });
@@ -1736,8 +1761,10 @@ EDITORS.blanks = function(b, k){
     w.appendChild(withHelp(ed, "Put the answers in double brackets: The [[cat]] sat on the [[mat]]."));
     add(w);
   }
-  F("Extra wrong words for the dropdowns", "distractors");
+  F(b.bank === true ? "Extra wrong words for the word bank" : "Extra wrong words for the dropdowns", "distractors");
   settings(() => {
+    toggleRow([["bank", "Word bank", false], ["check", "Check my words button", false]], "How it works",
+      "With a word bank, the words sit in a box and are dragged into the gaps. Without one, each gap is a dropdown. The button only shows in a lesson, never in a test.");
     if (topicTags()) F("Topic tag", "topic");
   });
 };
@@ -2421,14 +2448,34 @@ EDITORS.trace = function(b, k){
    they may use. The truth table it makes is shown, so a typo is seen here
    rather than by a class. */
 EDITORS.logic = function(b, k){
-  const { F, add, redraw } = k;
+  const { F, add, redraw, toggleRow, settings } = k;
   F("Heading (optional)", "title");
   F("Instruction (optional)", "task", { area:true, rows:2 });
+  /* Drawn for them: the circuit cannot be changed, only switched on and off,
+     and its output column can be left for them to fill in. */
+  const shown = b.show !== undefined;
+  const mode = el("div","bfield");
+  mode.appendChild(el("label","","What they do"));
+  const mr = el("div","brow");
+  [[false,"Build a circuit"],[true,"Work out a circuit you give them"]].forEach(pair => {
+    const btn = el("button","btn-ghost bmini2" + (shown === pair[0] ? " right" : ""), pair[1]);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      if (pair[0] === shown) return;
+      if (pair[0]){ b.show = b.target || "A AND B"; b.fill = true; b.target = ""; }
+      else { b.target = b.show || ""; delete b.show; delete b.fill; delete b.hideOut; }
+      saveDraft(); redraw(); schedulePreview();
+    });
+    mr.appendChild(btn);
+  });
+  mode.appendChild(mr);
+  add(mode);
   const iw = el("div","bfield");
   iw.appendChild(el("label","","Inputs"));
   const ir = el("div","brow");
-  [[2,"A and B"],[3,"A, B and C"]].forEach(pair => {
-    const btn = el("button","btn-ghost bmini2" + ((b.inputs === 3 ? 3 : 2) === pair[0] ? " right" : ""), pair[1]);
+  const inputs = logicInputsOf(b);
+  [[1,"A"],[2,"A and B"],[3,"A, B and C"]].forEach(pair => {
+    const btn = el("button","btn-ghost bmini2" + (inputs === pair[0] ? " right" : ""), pair[1]);
     btn.type = "button";
     btn.addEventListener("click", () => { b.inputs = pair[0]; saveDraft(); redraw(); schedulePreview(); });
     ir.appendChild(btn);
@@ -2438,19 +2485,59 @@ EDITORS.logic = function(b, k){
   const table = el("div","bhelp lg-preview");
   const showTable = () => {
     table.innerHTML = "";
-    const n = b.inputs === 3 ? 3 : 2;
-    if (!String(b.target || "").trim()){ table.textContent = "No target: they build whatever they like and see its truth table."; return; }
+    const n = inputs, words = String((shown ? b.show : b.target) || "");
+    if (!words.trim()){ table.textContent = shown ? "Write the circuit above." : "No target: they build whatever they like and see its truth table."; return; }
     let f = null;
-    try{ f = window.parseLogic ? window.parseLogic(b.target) : null; }catch(e){ table.textContent = "Not understood yet: " + e.message; return; }
+    try{ f = window.parseLogic ? window.parseLogic(words) : null; }catch(e){ table.textContent = "Not understood yet: " + e.message; return; }
     if (!f){ table.textContent = ""; return; }
     const rows = Array.from({ length: 1 << n }, (_, r) => Array.from({ length: n }, (_, j) => (r >> (n - 1 - j)) & 1));
-    if (/\bC\b/i.test(b.target) && n === 2){ table.textContent = "It uses C, so choose three inputs."; return; }
+    const uses = window.logicKit ? window.logicKit.inputsIn(words) : 0;
+    if (uses > n){ table.textContent = "It uses " + "ABC"[uses - 1] + ", so choose " + (uses === 3 ? "three" : "two") + " inputs."; return; }
     table.textContent = "Truth table: " + rows.map(v => v.join("") + " gives " + f(v)).join(", ");
   };
-  F("What the circuit should do (optional)", "target", { placeholder:"A AND NOT B", then: showTable,
+  if (shown) F("The circuit", "show", { placeholder:"A AND NOT B", then: showTable,
+    help:"Written with AND, OR, NOT, XOR, NAND, NOR and brackets, for example (A OR B) AND NOT C. It is drawn for them from this." });
+  else F("What the circuit should do (optional)", "target", { placeholder:"A AND NOT B", then: showTable,
     help:"Written with AND, OR, NOT, XOR, NAND, NOR and brackets, for example (A OR B) AND NOT C. Leave it empty for a circuit to explore freely." });
   add(table);
   showTable();
+  if (shown) toggleRow([["fill", "They fill in the output column", false], ["hideOut", "Hide the circuit's own output", false]], "Truth table",
+    "With the output hidden, switching the inputs does not give the answer away.");
+  /* what each input stands for, for a circuit that is about something */
+  settings(() => {
+    const nw = el("div","bfield");
+    const nh = el("div","brow");
+    nh.appendChild(el("label","","What the inputs and the output are called"));
+    nh.appendChild(helpDot("Optional. For example: Door open, Alarm set, and Siren for the output."));
+    nw.appendChild(nh);
+    const nr = el("div","brow");
+    if (!Array.isArray(b.names)) b.names = [];
+    ["A","B","C"].slice(0, inputs).forEach((l, i) => {
+      const input = el("input"); input.type = "text"; input.value = b.names[i] || ""; input.placeholder = "Input " + l;
+      input.setAttribute("aria-label", "What input " + l + " is called");
+      input.addEventListener("input", () => { while (b.names.length < i) b.names.push(""); b.names[i] = input.value; saveDraft(); schedulePreview(); });
+      nr.appendChild(input);
+    });
+    const outName = el("input"); outName.type = "text"; outName.value = b.out || ""; outName.placeholder = "Output";
+    outName.setAttribute("aria-label", "What the output is called");
+    outName.addEventListener("input", () => { b.out = outName.value; saveDraft(); schedulePreview(); });
+    nr.appendChild(outName);
+    nw.appendChild(nr);
+    add(nw);
+    const onOff = Array.isArray(b.words) && b.words.join() === "OFF,ON";
+    const ww = el("div","bfield");
+    ww.appendChild(el("label","","What 0 and 1 are shown as"));
+    const wr = el("div","brow");
+    [[false,"0 and 1"],[true,"OFF and ON"]].forEach(pair => {
+      const btn = el("button","btn-ghost bmini2" + (onOff === pair[0] ? " right" : ""), pair[1]);
+      btn.type = "button";
+      btn.addEventListener("click", () => { if (pair[0]) b.words = ["OFF","ON"]; else delete b.words; saveDraft(); redraw(); schedulePreview(); });
+      wr.appendChild(btn);
+    });
+    ww.appendChild(wr);
+    add(ww);
+  });
+  if (shown) return;
   const gw = el("div","bfield");
   gw.appendChild(el("label","","Gates they can use"));
   const gr = el("div","brow");
@@ -2470,6 +2557,205 @@ EDITORS.logic = function(b, k){
   gw.appendChild(gr);
   add(gw);
   F("Most gates allowed", "maxGates", { num:true, help:"1 to 12." });
+};
+
+/* ---------- the tasks in activities.js ---------- */
+
+/* A list of rows, each a card, a word or a clue, with a Remove on each and
+   one button under them for another. paintRow(row, item, index) fills one in. */
+function rowsField(k, label, help, list, paintRow, moreWords, fresh, least){
+  const { add, redraw } = k;
+  const w = el("div","bfield");
+  const head = el("div","brow");
+  head.appendChild(el("label","", label + " (" + list.length + ")"));
+  if (help) head.appendChild(helpDot(help));
+  w.appendChild(head);
+  list.forEach((item, i) => {
+    const row = el("div","x3d-edit");
+    paintRow(row, item, i);
+    if (list.length > (least || 0)){
+      const rm = el("button","btn-ghost bmini2","Remove");
+      rm.type = "button";
+      rm.addEventListener("click", () => { list.splice(i, 1); saveDraft(); redraw(); schedulePreview(); });
+      (row.querySelector(".brow:last-child") || row).appendChild(rm);
+    }
+    w.appendChild(row);
+  });
+  const more = el("button","btn-ghost bmini2", moreWords);
+  more.type = "button";
+  more.addEventListener("click", () => { list.push(fresh()); saveDraft(); redraw(); });
+  w.appendChild(more);
+  add(w);
+}
+/* One line typed into a field of an item in a list. */
+function lineBox(item, key, placeholder, then){
+  const input = el("input");
+  input.type = "text"; input.value = item[key] || ""; input.placeholder = placeholder;
+  input.setAttribute("aria-label", placeholder);
+  input.addEventListener("input", () => { item[key] = input.value; saveDraft(); schedulePreview(); if (then) then(); });
+  return input;
+}
+
+/* Sort into groups. A card can be right in more than one group, so its
+   buttons are on and off rather than one of several, and a card with none
+   pressed is one that is never marked. */
+EDITORS.sort = function(b, k){
+  const { F, add, redraw, settings } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  b.groups = (Array.isArray(b.groups) ? b.groups : ["", ""]).map(g => String(g && typeof g === "object" ? g.name || "" : g || ""));
+  if (!Array.isArray(b.cards)) b.cards = [];
+  const belongs = (c) => (Array.isArray(c.group) ? c.group : [c.group]).filter(g => g !== undefined && g !== null && g !== "").map(Number);
+  const file = (c, list) => { if (!list.length) delete c.group; else c.group = list.length === 1 ? list[0] : list; };
+  /* the group's name is on a button on every card, and is put right as it is
+     typed: drawing the whole editor again would lose the box being typed in */
+  const named = [];
+  const gw = el("div","bfield");
+  const gh = el("div","brow");
+  gh.appendChild(el("label","","Groups"));
+  gh.appendChild(helpDot("From 2 to 6. Each one is a box on the page to drag cards into."));
+  gw.appendChild(gh);
+  b.groups.forEach((name, i) => {
+    named[i] = [];
+    const row = el("div","brow");
+    const input = el("input");
+    input.type = "text"; input.value = name; input.placeholder = "Group " + (i + 1);
+    input.setAttribute("aria-label", "Name of group " + (i + 1));
+    input.addEventListener("input", () => {
+      b.groups[i] = input.value;
+      named[i].forEach(btn => { btn.textContent = input.value || "Group " + (i + 1); });
+      saveDraft(); schedulePreview();
+    });
+    row.appendChild(input);
+    if (b.groups.length > 2){
+      const rm = el("button","btn-ghost bmini","✕");
+      rm.type = "button"; rm.title = "Remove this group";
+      rm.addEventListener("click", () => {
+        b.groups.splice(i, 1);
+        b.cards.forEach(c => file(c, belongs(c).filter(g => g !== i).map(g => g > i ? g - 1 : g)));
+        saveDraft(); redraw(); schedulePreview();
+      });
+      row.appendChild(rm);
+    }
+    gw.appendChild(row);
+  });
+  if (b.groups.length < 6){
+    const more = el("button","btn-ghost bmini2","+ Add a group");
+    more.type = "button";
+    more.addEventListener("click", () => { b.groups.push(""); saveDraft(); redraw(); });
+    gw.appendChild(more);
+  }
+  add(gw);
+  rowsField(k, "Cards", "Press the group each card belongs in. Press two if it would be right in either, and none if it should not be marked. The hint shows when a card is checked in the wrong group.",
+    b.cards, (row, c, i) => {
+      const top = el("div","brow");
+      if (c.imgId || c.url){ const img = el("img","tt-ed-pic"); img.src = pictureSrc(c); img.alt = ""; img.style.maxHeight = "44px"; top.appendChild(img); }
+      top.appendChild(lineBox(c, "text", "Card " + (i + 1)));
+      row.appendChild(top);
+      const sides = el("div","brow");
+      b.groups.forEach((name, g) => {
+        const on = belongs(c).indexOf(g) >= 0;
+        const btn = el("button","btn-ghost bmini2" + (on ? " right" : ""), name || "Group " + (g + 1));
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.addEventListener("click", () => {
+          file(c, on ? belongs(c).filter(x => x !== g) : belongs(c).concat([g]).sort());
+          saveDraft(); redraw(); schedulePreview();
+        });
+        named[g].push(btn);
+        sides.appendChild(btn);
+      });
+      row.appendChild(lineBox(c, "hint", "Hint (optional)"));
+      row.appendChild(sides);
+    }, "+ Add a card", () => ({ text:"", group:0 }), 1);
+  settings(() => { if (topicTags()) F("Topic tag", "topic", { help:"Used for Strength and Target feedback." }); });
+};
+
+/* Eliminate: key words and what each one means. The wrong words on every
+   clue are the others in this list, so there is nothing more to write. */
+EDITORS.eliminate = function(b, k){
+  const { F, pickRow } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (!Array.isArray(b.words)) b.words = [];
+  rowsField(k, "Words and clues", "At least three. Each clue is shown with its own word and some of the others, and they click every word it does not describe.",
+    b.words, (row, x, i) => {
+      const line = el("div","brow");
+      line.appendChild(lineBox(x, "word", "Word " + (i + 1)));
+      row.appendChild(line);
+      const under = el("div","brow");
+      under.appendChild(lineBox(x, "clue", "Clue"));
+      row.appendChild(under);
+    }, "+ Add a word", () => ({ word:"", clue:"" }), 3);
+  if (b.choices === undefined) b.choices = 5;
+  pickRow("Words on each clue", "choices", [[3,"3"],[4,"4"],[5,"5"],[6,"6"]], "More words make it harder.");
+};
+
+/* Code breaker: the message is typed in words. What is saved is each
+   letter's place in the alphabet (compile), so it is turned back into words
+   the first time a saved one is opened. */
+EDITORS.codebreak = function(b, k){
+  const { F, pickRow, toggleRow, add } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (b.message === undefined) b.message = codeToMessage(b.code);
+  const coded = el("p","bhelp");
+  const show = () => {
+    const code = messageToCode(b.message);
+    coded.textContent = code.length ? "They see: " + code.slice(0, 4).map(w => w.join(" ")).join("  /  ") + (code.length > 4 ? " …" : "") : "";
+  };
+  F("The hidden message", "message", { area:true, rows:2, then: show, help:"Letters and spaces only. Every letter becomes a number: A is 1, B is 2, and so on to Z, which is 26." });
+  add(coded); show();
+  pickRow("What they decode", "show", [["number","Numbers"],["binary","Binary"]], "In binary, each letter has to be converted to denary first.");
+  if (b.show === "binary") pickRow("Bits for each letter", "bits", [[5,"5"],[6,"6"],[7,"7"],[8,"8"]]);
+  toggleRow([["key", "Show the key (A = 1, B = 2)", true]], "Help");
+};
+
+/* Find the routes: which map. How many there are is said here, because it is
+   the answer and working it out by hand is easy to get wrong. */
+EDITORS.routes = function(b, k){
+  const { F, pickRow, toggleRow, add } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (b.map && typeof b.map === "object") add(el("p","bhelp","This one has a map of its own, written in the lesson file."));
+  else pickRow("Map", "map", [["town","Roads in a town"],["network","A computer network"]]);
+  if (window.routesOn){
+    const map = window.routeMapOf(b);
+    add(el("p","bhelp", "The answer: " + window.routesOn(map, b.from || map.from, b.to || map.to).length + " different routes."));
+  }
+  toggleRow([["showTotal", "Tell them how many there are", false]], "Help", "Off, they are asked to say when they think they have found them all.");
+};
+
+/* Search and sort: which one, the list, and what to look for. */
+EDITORS.algo = function(b, k){
+  const { F, pickRow, add } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  if (b.itemsText === undefined) b.itemsText = (b.items || []).join("\n");
+  if (b.findText === undefined) b.findText = (b.find || []).join("\n");
+  pickRow("Which one", "kind", [["linear","Linear search"],["binary","Binary search"],["bubble","Bubble sort"]],
+    "In a search they turn over one card at a time, choosing the right one to look at next. In a bubble sort they decide whether each pair should swap.");
+  const said = el("p","bhelp");
+  const show = () => {
+    const kit = window.algoKit, items = typedList(b.itemsText), find = typedList(b.findText);
+    if (!kit || b.kind === "bubble"){ said.textContent = ""; return; }
+    said.textContent = find.map(x => {
+      const looked = kit[b.kind === "binary" ? "binary" : "linear"](items, x);
+      return x + (items.some(y => !kit.compare(x, y)) ? " takes " + looked.length + (looked.length === 1 ? " check" : " checks") : " is not in the list");
+    }).join(". ") + (find.length ? "." : "");
+  };
+  F("The list, one a line", "itemsText", { area:true, rows:6, then: show,
+    help: b.kind === "binary" ? "Words or numbers. A binary search needs them in order, so they are put in order for you." : "Words or numbers, in the order they start in." });
+  if (b.kind !== "bubble") F("What to find, one a line", "findText", { area:true, rows:3, then: show, help:"They search for each of these in turn." });
+  add(said); show();
+};
+
+/* Image lab: nothing to write. */
+EDITORS.imagelab = function(b, k){
+  const { F, toggleRow } = k;
+  F("Heading (optional)", "title");
+  F("Instruction (optional)", "task", { area:true, rows:2 });
+  toggleRow([["goals", "Things to try, ticked off as they do them", true]], "Help");
 };
 
 /* Noughts and crosses: who they play, then the questions, which are a
@@ -3132,8 +3418,14 @@ EDITORS.binary = EDITORS.binadd = function(b, k){
     F("Set numbers (optional)", "numbers", { help:"Separate with commas, e.g. 13, 200. Left empty, numbers are made up each time." });
     settings(() => toggleRow([["showPlace","Place values", true]]));
   } else {
-    F("Set sums (optional)", "pairs", { help:"One per line, e.g. 10 + 5. Left empty, sums are made up each time." });
-    settings(() => toggleRow([["showPlace","Place values", true], ["showCarry","Row for carrying", true]]));
+    /* saved as pairs of numbers, typed as sums */
+    if (Array.isArray(b.pairs)) b.pairs = b.pairs.map(two => (Array.isArray(two) ? two : []).join(" + ")).join("\n");
+    F("Set sums (optional)", "pairs", { area:true, rows:4, help:"One per line, e.g. 10 + 5. Left empty, sums are made up each time." });
+    settings(() => {
+      toggleRow([["showPlace","Place values", true], ["showCarry","Row for carrying", true]]);
+      toggleRow([["denary","A denary box beside each row", false], ["overflow","Ask whether it overflows", false]], "Extra boxes",
+        "The denary boxes are for checking a sum by turning it into ordinary numbers. The overflow question is yes or no.");
+    });
   }
 };
 
@@ -3410,6 +3702,18 @@ EDITORS.table = function(b, k){
       });
       also.appendChild(inp);
       bar.appendChild(also);
+      const choose = el("label","tt-ed-also");
+      choose.appendChild(el("span","","Choices"));
+      const list = el("input");
+      list.placeholder = "Left empty they type. Or choices, split with /";
+      list.value = (cell.options || []).join(" / ");
+      list.addEventListener("input", () => {
+        const opts = list.value.split("/").map(x => x.trim()).filter(Boolean);
+        if (opts.length) cell.options = opts; else delete cell.options;
+        changed();
+      });
+      choose.appendChild(list);
+      bar.appendChild(choose);
     }
 
     const rowGroup = el("div","tt-ed-group");

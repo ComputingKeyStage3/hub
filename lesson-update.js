@@ -30,7 +30,8 @@
     "picture","video","pastelink","frame","web","pdfview","scratch","binary","binadd","bingame",
     "board","storyboard","label","notes","mindmap","keywords","helper",
     "mc","pick","order","blanks","short","ide","page","exam","table","hotspot",
-    "extension","group","choice","poster","boss","pixels","boardgame","swipe","quest","explore3d","revise","hangman","noughts","wordsearch","crossword","trace","logic"];
+    "extension","group","choice","poster","boss","pixels","boardgame","swipe","quest","explore3d","revise","hangman","noughts","wordsearch","crossword","trace","logic",
+    "sort","eliminate","codebreak","routes","algo","imagelab"];
   const LAST = "hub_lastUpdate";
   const COPY_DAYS = 30;
 

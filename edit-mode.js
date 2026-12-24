@@ -768,7 +768,7 @@
         const cell = T.rows[r][c];
         const kind = line("This cell");
         const wordsBtn = tool("cv-seg" + (!cell.fill ? " on" : ""), "Words", "Words they read", () => {
-          if (!cell.fill) return; cell.fill = false; delete cell.also; send(true, keep);
+          if (!cell.fill) return; cell.fill = false; delete cell.also; delete cell.options; send(true, keep);
         });
         const boxBtn = tool("cv-seg" + (cell.fill ? " on" : ""), "Answer box", "A box they type into", () => {
           if (cell.fill) return; cell.fill = true; send(true, keep);
@@ -786,6 +786,17 @@
             send(false);
           });
           also.appendChild(input);
+          const choose = line("Choices");
+          const picks = document.createElement("input");
+          picks.className = "cv-ttinput";
+          picks.placeholder = "Left empty they type. Or choices, with commas between";
+          picks.value = (cell.options || []).join(", ");
+          picks.addEventListener("input", () => {
+            const list = picks.value.split(",").map(x => x.trim()).filter(Boolean);
+            if (list.length) cell.options = list; else delete cell.options;
+            send(false);
+          });
+          choose.appendChild(picks);
         }
         const pic = line("Picture");
         if (cell.imgId || cell.url){
@@ -1252,7 +1263,7 @@
    "image","photoshop","blender","embed","video","pdfview","frame","link","notes","helper",
    "mindmap","revise","board","poster","pixels","boardgame","hangman","noughts","wordsearch","crossword","trace","logic","quest","explore3d",
    "swipe","boss","storyboard","keywords","label","hotspot","binary","binadd","bingame","table",
-   "password","caesar"].forEach(t => { BRIEF[t] = [true, true]; });
+   "password","caesar","sort","eliminate","codebreak","routes","algo","imagelab"].forEach(t => { BRIEF[t] = [true, true]; });
   BRIEF.text = [true, false];
   ["question", "boss"].forEach(t => { BRIEF[t] = [true, false]; });
   delete BRIEF.picture;       // a picture's words are its caption, under it

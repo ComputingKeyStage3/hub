@@ -74,6 +74,8 @@
     if (b.type === "hotspot") return true;
     if (b.type === "pixels") return !!b.target;
     if (b.type === "label") return Array.isArray(b.spots) && b.spots.length > 0;
+    /* a sort with no groups set on its cards has nothing to check */
+    if (b.type === "sort") return (b.cards || []).some(c => c && c.group !== undefined && c.group !== null);
     if (b.type === "short"){
       const list = window.shortAnswer ? window.shortAnswer.accepted(b) : b.answers;
       return Array.isArray(list) && list.length > 0;
@@ -109,7 +111,7 @@
         const ticked = v && Array.isArray(v.checked) ? v.checked.filter(Boolean).length : 0;
         return n && ticked < n ? "Answer every question in the quiz." : "";
       }
-      case "short": case "table": case "label": case "hotspot": {
+      case "short": case "table": case "label": case "hotspot": case "sort": {
         /* Nothing to get right, such as a table of open boxes: having a go is
            all there is, and it has no Check, so it keeps Finished. */
         if (!selfCheck(b)) return ctx.started(b, v) ? "" : "Fill this in.";
@@ -123,6 +125,7 @@
         return b.type === "table" ? "Fill in the table and press Check the table."
              : b.type === "label" ? (b.layout === "list" ? "Drag each word into its box and press Check my labels." : "Label the picture and press Check my labels.")
              : b.type === "hotspot" ? "Click on the picture and press Check my answer."
+             : b.type === "sort" ? "Put every card in a group and press Check my groups."
              : "Answer the question and press Check answer.";
       }
       case "blanks": {
@@ -197,7 +200,24 @@
       case "trace":
         return v && Number(v.tries) > 0 ? "" : "Fill in the table and check it.";
       case "logic":
+        /* a circuit drawn for them is only its output column to fill in, or
+           nothing at all to do */
+        if (String(b.show || "").trim())
+          return b.fill !== true || (v && Array.isArray(v.out) && v.out.some(x => x !== "" && x !== null && x !== undefined)) ? "" : "Fill in the output column.";
         return v && Array.isArray(v.gates) && v.gates.length ? "" : "Build a circuit.";
+      /* The tasks in activities.js. Each is a fair go at it rather than all
+         of it, the same as the games above. */
+      case "eliminate":
+        return v && Number(v.played) > 0 ? "" : "Play until you have beaten a few clues.";
+      case "codebreak":
+        return v && (v.done || (Array.isArray(v.letters) && v.letters.filter(Boolean).length >= 5)) ? "" : "Work out some of the hidden message.";
+      case "routes":
+        return v && Array.isArray(v.found) && v.found.length ? "" : "Find a route across the map.";
+      case "algo":
+        return v && (v.sorted || Object.keys(v.found || {}).length || Number(v.passes) > 0) ? ""
+             : b.kind === "bubble" ? "Sort the list." : "Search for the first one.";
+      case "imagelab":
+        return v ? "" : "Try some different pictures.";
       case "noughts":
         return v && (Number(v.games) > 0 || Number(v.asked) >= 5) ? "" : "Play a game.";
       case "bingame":
@@ -216,7 +236,8 @@
   /* Whether a task is something to do rather than something to read. Reading
      has nothing to finish, so only Understood ends it. */
   const WORK = ["quiz","short","table","blanks","order","mc","pick","hotspot","label","question",
-                "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest","explore3d","hangman","noughts","bingame","wordsearch","crossword","trace","logic"];
+                "storyboard","mindmap","board","notes","choice","group","poster","boss","pixels","boardgame","swipe","quest","explore3d","hangman","noughts","bingame","wordsearch","crossword","trace","logic",
+                "sort","eliminate","codebreak","routes","algo","imagelab"];
   const isWork = (b) => !!b && WORK.indexOf(b.type) >= 0 && !b.demo && !(b.type === "pixels" && b.viewOnly === true);
   /* Everything right, so there is nothing left to decide and Finished can be
      pressed for them. A quiz waits for its score to be up, and a short answer
@@ -231,7 +252,7 @@
     const sc = ctx.score(b, v);
     if (!sc || !sc.max || sc.got < sc.max) return false;
     if (b.type === "quiz") return !!(v && v.done);
-    if (b.type === "short" || b.type === "table") return !ctx.checked || ctx.checked(b.id);
+    if (b.type === "short" || b.type === "table" || b.type === "sort") return !ctx.checked || ctx.checked(b.id);
     return true;
   }
   function listNeed(blocks, ctx){
