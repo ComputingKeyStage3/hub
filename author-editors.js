@@ -2278,7 +2278,7 @@ EDITORS.explore3d = function(b, k){
   };
   choice("Scene", "What they turn round and click on. Each scene comes with its own things to find and words about them.",
          Object.keys(kit.SCENES).map(key => [key, kit.SCENES[key].name]), b.scene || "desk", (v) => { b.scene = v; });
-  choice("Sort into a table", "Everything they find goes into a tray, and they drag each one into Input devices or Output devices. Nothing is marked: put the answers on a slide.",
+  choice("Sort into a table", "For each thing they click on, they choose Input or Output and it goes into that column. They can drag it to the other column but not take it out. Nothing is marked: put the answers on a slide.",
          [[true, "Yes"], [false, "No, just explore"]], b.sort !== false, (v) => { b.sort = v; });
   if (b.sort !== false)
     choice("\u201cWhat might this be used for?\u201d boxes", "A box beside each device in the table. They can use the words they found or what they already know.",

@@ -10883,6 +10883,10 @@ function zoomablePictures(root){
     img.dataset.zoomable = "1";
     const add = () => {
       if ((img.naturalWidth || 0) < 120 || (img.naturalHeight || 0) < 60) return;
+      /* A small picture that is an answer to choose, such as a logic gate:
+         the button sat on the end of it and hid the circle that tells a NOT
+         gate from the others. A big one, a screenshot say, keeps it. */
+      if (img.closest(".opt") && img.naturalWidth < 400) return;
       if (img.parentElement && img.parentElement.classList.contains("zoomwrap")) return;
       const wrap = el("span","zoomwrap");
       if (img.classList.contains("picimg") || getComputedStyle(img).display === "block") wrap.classList.add("block");

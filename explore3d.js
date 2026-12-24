@@ -14,6 +14,11 @@
    What is saved is small: which things were found, which column each was
    put in, and the "What might this be used for?" words.
      { found:[key], put:{ key:"input" }, used:{ key:"words" } }
+   With a table, a thing counts as found once it is in a column, and it
+   cannot be taken out again, only moved to the other one. There used to be
+   a tray for things found and not sorted, and an X that put them back in
+   it. Neither helped anyone, so a card shut early leaves the thing on the
+   desk with no tick, still to be clicked.
    Nothing is marked here. The answers are on the slides, so there is no
    Check button and a thing in the wrong column says nothing.
 
@@ -788,7 +793,7 @@
         const k = make("button", "x3d-kind", kind === "input" ? "Input" : "Output");
         k.type = "button";
         k.setAttribute("aria-pressed", "false");
-        k.addEventListener("click", () => { if (!open) return; put[open] = kind; changed(); paintAsk(); paintSort(); });
+        k.addEventListener("click", () => { if (open) move(open, kind); });
         kinds[kind] = k;
         row.appendChild(k);
       });
@@ -828,18 +833,11 @@
     s.appendChild(flat);
 
     /* ---- the sorting table ---- */
-    let tray = null, trayList = null, cols = {}, picked = null;
+    let cols = {}, picked = null, moveHelp = null;
     if (sort){
       const sortBox = make("div", "x3d-sort");
-      tray = make("div", "x3d-tray");
-      tray.dataset.kind = "";
-      const th = make("div", "x3d-tray-head");
-      th.appendChild(make("b", "", "Devices you have found"));
-      th.appendChild(make("span", "x3d-tray-help", "Devices you have not added yet. Drag one into the table, or tap it and then tap where it goes."));
-      tray.appendChild(th);
-      trayList = make("div", "x3d-tray-list");
-      tray.appendChild(trayList);
-      sortBox.appendChild(tray);
+      moveHelp = make("p", "x3d-move-help", "Changed your mind? Drag a device to the other column, or tap it and then tap the other column.");
+      moveHelp.hidden = true;
       const table = make("div", "x3d-cols");
       COLS.forEach(([kind, label]) => {
         const col = make("div", "x3d-col");
@@ -854,12 +852,9 @@
         cols[kind] = { col, rows };
         table.appendChild(col);
       });
+      sortBox.appendChild(moveHelp);
       sortBox.appendChild(table);
       s.appendChild(sortBox);
-      tray.addEventListener("click", (e) => {
-        if (!picked || e.target.closest(".x3d-chip")) return;
-        move(picked, "");
-      });
     }
 
     const changed = () => { touched = true; if (ctx.changed) ctx.changed(); };
@@ -913,7 +908,7 @@
     function pick(key){
       if (!byKey[key]) return;
       const fresh = found.indexOf(key) < 0;
-      if (fresh){ found.push(key); changed(); paintAll(); }
+      if (fresh && !sort){ found.push(key); changed(); paintAll(); }
       if (view) view.glow(null);
       if (!broken) hint.classList.add("x3d-gone");
       show(key);
@@ -1014,9 +1009,6 @@
       r.dataset.key = key;
       const top = make("div", "x3d-row-top");
       top.appendChild(chip(key));
-      const back = iconBtn("x3d-back", "close", "", "Take it out of the table");
-      back.addEventListener("click", () => move(key, ""));
-      top.appendChild(back);
       r.appendChild(top);
       if (usedFor){
         const ta = make("textarea", "x3d-used");
@@ -1034,19 +1026,16 @@
       return r;
     }
     function move(key, kind){
-      if (kind) put[key] = kind; else delete put[key];
+      put[key] = kind;
+      if (found.indexOf(key) < 0) found.push(key);
       picked = null;
       changed();
-      paintSort();
+      paintAll();
       if (open === key) paintAsk();
     }
     function paintSort(){
       if (!sort) return;
-      trayList.innerHTML = "";
-      const loose = found.filter(k => byKey[k] && !put[k]);
-      loose.forEach(k => trayList.appendChild(chip(k)));
-      if (!loose.length) trayList.appendChild(make("span", "x3d-empty",
-        found.length >= list.length ? "Every device is in the table." : found.length ? "Nothing waiting here. Go and find another device on the desk." : "Devices you click on in the desk will appear here."));
+      moveHelp.hidden = !found.length;
       COLS.forEach(([kind]) => {
         const { col, rows } = cols[kind];
         /* the words being typed stay put: only redraw the rows that changed */
@@ -1055,7 +1044,7 @@
         if (want.join() !== have.join() || !rows.firstChild){
           rows.innerHTML = "";
           want.forEach(k => rows.appendChild(row(k)));
-          if (!want.length) rows.appendChild(make("span", "x3d-empty", "Drag a device here"));
+          if (!want.length) rows.appendChild(make("span", "x3d-empty", "Nothing here yet."));
         }
         rows.querySelectorAll(".x3d-row").forEach(r => {
           const ta = r.querySelector("textarea");
@@ -1064,7 +1053,6 @@
         rows.querySelectorAll(".x3d-chip").forEach(c => c.classList.toggle("picked", c.dataset.key === picked));
         col.classList.toggle("x3d-target", !!picked && put[picked] !== kind);
       });
-      tray.classList.toggle("x3d-target", !!picked && !!put[picked]);
     }
 
     /* Dragging a chip with the mouse or a finger. A press that never moved
@@ -1076,7 +1064,7 @@
       let ghost = null, over = null;
       const zoneAt = (x, y) => {
         const hit = document.elementFromPoint(x, y);
-        return hit ? hit.closest(".x3d-col, .x3d-tray") : null;
+        return hit ? hit.closest(".x3d-col") : null;
       };
       const mv = (ev) => {
         if (!ghost){
@@ -1104,8 +1092,8 @@
         dragging = null;
         if (over){
           over.classList.remove("x3d-over");
-          const kind = over.dataset.kind || "";
-          if ((put[key] || "") !== kind) move(key, kind);
+          const kind = over.dataset.kind;
+          if (put[key] !== kind) move(key, kind);
         }
         /* the click that follows a drag is swallowed above; on a finger
            there may not be one, so clear the mark shortly after */
@@ -1201,6 +1189,9 @@
         found = (Array.isArray(v.found) ? v.found : []).filter(k => byKey[k]).filter((k, i, a) => a.indexOf(k) === i);
         put = {}; used = {};
         Object.keys(v.put || {}).forEach(k => { if (found.indexOf(k) >= 0 && (v.put[k] === "input" || v.put[k] === "output")) put[k] = v.put[k]; });
+        /* work saved while there was a tray: anything left in it goes back to
+           being unfound, or it would be counted with nowhere to see it */
+        if (sort) found = found.filter(k => put[k]);
         Object.keys(v.used || {}).forEach(k => { if (byKey[k]) used[k] = String(v.used[k] || "").slice(0, USED_MAX); });
         touched = true;
         if (found.length) hint.classList.add("x3d-gone");
